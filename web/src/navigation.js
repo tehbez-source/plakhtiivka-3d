@@ -55,6 +55,8 @@ export function createNavigation({ camera, dom, ground, data, onChange }) {
     pitch = clamp(pitch - dy * k, -1.5, 1.5);
   };
   const lock = () => {
+    // only with a mouse: on a touch screen a captured pointer would block the stick
+    if (!matchMedia('(any-pointer: fine)').matches || matchMedia('(pointer: coarse)').matches) return;
     // not available in every browser: then dragging still turns the view
     try { dom.requestPointerLock?.()?.catch?.(() => {}); } catch { /* refused */ }
   };
@@ -103,8 +105,8 @@ export function createNavigation({ camera, dom, ground, data, onChange }) {
     knob.style.transform = `translate(${stick.x * k * 0.6}px, ${stick.y * k * 0.6}px)`;
   };
   const release = () => { stick.x = stick.y = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); hold(e); e.stopPropagation(); });
-  pad.addEventListener('pointermove', (e) => { if (pad.hasPointerCapture(e.pointerId)) hold(e); });
+  pad.addEventListener('pointerdown', (e) => { try { pad.setPointerCapture(e.pointerId); } catch { /* the finger is followed over the stick only */ } hold(e); e.stopPropagation(); });
+  pad.addEventListener('pointermove', (e) => { if (stick.x || stick.y || pad.hasPointerCapture(e.pointerId)) hold(e); });
   pad.addEventListener('pointerup', release);
   pad.addEventListener('pointercancel', release);
   for (const b of document.querySelectorAll('[data-lift]')) {

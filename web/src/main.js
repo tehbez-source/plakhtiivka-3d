@@ -88,6 +88,7 @@ const nav = createNavigation({
     for (const id of ['walk', 'drone', 'free']) $(id).classList.toggle('on', id === mode);
     $('help').textContent = helpText(locked);
     $('hud').hidden = !mode || mode === 'walk';
+    $('lifts').hidden = mode === 'walk';
   },
 });
 const helpText = (locked = document.pointerLockElement === renderer.domElement) => {
