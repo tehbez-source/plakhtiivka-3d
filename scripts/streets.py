@@ -29,11 +29,11 @@ SURFACE = {
     '233964628': lambda la, lo: 5 if la < 46.0800 else 4,
     '233964636': 4,
     '233964631': 4,
-    '233962812': lambda la, lo: 5 if la > 46.1014 else 1,
+    '233962812': 1,   # Lesi Ukrainky north: not in the grading tenders, colour like the crushed-stone streets
     # graded by the council
     '233965708': 5, '233965698': 5, '233964635': 5, '823199087': 5, '233965707': 5,
     # other long streets, from the imagery
-    '233962822': lambda la, lo: 5 if la > 46.1060 else 1,
+    '233962822': lambda la, lo: 5 if la > 46.1000 else 1,   # Myru: graded from house 175 on
     '233963682': 1, '233962817': 1, '233962814': 1, '233962819': 1, '233962820': 1, '233962821': 5,
     # centre and cross streets
     '233962815': 4, '856264356': 4, '856264357': 4, '856264358': 5, '856264360': 4, '856264359': 4, '856264361': 4,
@@ -66,20 +66,24 @@ MAIN_HIGHWAY_WIDTH = 9.0
 #   Also: the district register of shelters of 2023 (bd-rda.od.gov.ua) puts Myru 134b and 140 at kindergarten No. 2,
 #   Soborna 61, 70 and Soniachna 57 at school No. 2; dom.ria.com pairs old and new names (Kirova = Soniachna,
 #   Kuibysheva = Soborna, Sverdlova = Nezalezhnosti, Lenina = Tsentralna)
+#   Lengths: the postcode directories (postindex.pp.ua, postcode.in.ua) list the house numbers and the old names:
+#   Lesi Ukrainky (Andrieieva) to 250, Myru to 320, Soborna (Kuibysheva) to 308, Nezalezhnosti (Sverdlova) to 240,
+#   Soniachna (Kirova) to 341, Tsentralna (Lenina) to 406, Molodizhna (Kalinina) to 137, Shevchenka to 52.
+#   Dwellings counted along the ways of the model agree: Tsentralna south 164 (school No. 167 at its end), Soniachna 314;
+#   hence Myru = 233964631 + 233962822 (306), Lesi Ukrainky = 233964636 + 233962812 (263; the user says that the
+#   western street was called Andrieieva), Soborna = 233964628 + 233963682 + 233962820 (293),
+#   Nezalezhnosti = 233965708 + 233962817 + 1079101337 (236).
 # Sources: delengine.com/uk/plakhtiivka-17405/novaposhta, indexy.com.ua/l-15451-s-plakhtiivka.html, the tenders above.
 # way id -> (Ukrainian, English, sure)
 NAMES = {
     **dict.fromkeys(('1079101364', '1079101362', '161757683'), ('вул. Центральна', 'Tsentralna St', True)),
     '233962816': ('вул. Сонячна', 'Soniachna St', True),
-    '233964628': ('вул. Соборна', 'Soborna St', True),
+    **dict.fromkeys(('233964628', '233963682', '233962820'), ('вул. Соборна', 'Soborna St', True)),
     '233964635': ('вул. Шевченка', 'Shevchenka St', True),
-    '233964631': ('вул. Миру', 'Myru St', True),
-    # north of the kindergarten two streets run side by side. The user, who knows the village, says that 233962812 is not
-    # Myru, so its northern part is taken to be the other one, which begins next to kindergarten No. 2 (Myru 134b)
-    '233962822': ('вул. Миру (північ)', 'Myru St (north)', False),
-    '233965708': ('вул. Незалежності', 'Nezalezhnosti St', True),
+    **dict.fromkeys(('233964631', '233962822'), ('вул. Миру', 'Myru St', True)),
+    **dict.fromkeys(('233965708', '233962817', '1079101337'), ('вул. Незалежності', 'Nezalezhnosti St', True)),
     '233965698': ('вул. Молодіжна', 'Molodizhna St', True),
-    '233964636': ('вул. Лесі Українки', 'Lesi Ukrainky St', True),
+    **dict.fromkeys(('233964636', '233962812'), ('вул. Лесі Українки', 'Lesi Ukrainky St', True)),
 }
 
 
