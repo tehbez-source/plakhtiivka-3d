@@ -15,7 +15,7 @@ One entry per building (or group of buildings around one point):
                      roofc='#2f8a76', wallc='#cfcdc4',
                      win='public',                # 'public' | 'house' | 'barn' | 'shop' | 'arched' | 'none'
                      floors=2)])
-Other keys may be added; build.py passes every part through unchanged apart from the coordinates."""
+canopy=True: only a flat roof on posts with fuel pumps under it. Other keys may be added; build.py passes every part through unchanged apart from the coordinates."""
 import math
 from common import xz
 
@@ -319,13 +319,13 @@ BUILDINGS = [
     # ------------------------------------------------------------------ East Grain Elevator Granaries
     # (22 silos and elevator tower remain drawn by world.js)
     dict(id='elev2', lat=46.102600, lon=29.732800, parts=[
-        dict(x=-22.0, z=0.6, L=49.2, W=8.5, ang=106.9, eave=4.6, roof='gable', rise=2.0,
+        dict(x=-21.3, z=1.3, L=49.8, W=8.5, ang=107.0, eave=4.6, roof='gable', rise=2.0,
              roofc='#9ca19a', wallc='#cfccc2', rmat='slate', mat='masonry', win='barn', floors=1, pilasters=True),
-        dict(x=31.1, z=14.4, L=52.6, W=15.0, ang=107.8, eave=5.2, roof='gable', rise=2.6,
+        dict(x=32.2, z=15.0, L=53.2, W=13.8, ang=107.6, eave=5.2, roof='gable', rise=2.6,
              roofc='#8f938a', wallc='#cbc8be', rmat='slate', mat='masonry', win='barn', floors=1, pilasters=True, vents=3),
         dict(x=34.6, z=-106.3, L=71.5, W=19.0, ang=107.1, eave=5.6, roof='gable', rise=3.0,
              roofc='#92958b', wallc='#c8c5bb', rmat='slate', mat='masonry', win='barn', floors=1, pilasters=True, vents=4),
-        dict(x=71.0, z=-107.0, L=60.0, W=15.1, ang=107.4, eave=5.2, roof='gable', rise=2.6,
+        dict(x=68.6, z=-100.1, L=60.9, W=15.8, ang=107.6, eave=5.2, roof='gable', rise=2.6,
              roofc='#8e9289', wallc='#cbc8be', rmat='slate', mat='masonry', win='barn', floors=1, pilasters=True, vents=3),
         dict(x=-17.4, z=84.9, L=13.3, W=12.4, ang=108.8, eave=4.0, roof='gable', rise=2.0,
              roofc='#898d85', wallc='#d2cec4', rmat='slate', mat='masonry', win='barn', floors=1),
@@ -336,16 +336,16 @@ BUILDINGS = [
     # ------------------------------------------------------------------ Giant East Grain Depot & Hangars
     dict(id='depot_east', lat=46.103000, lon=29.734800, parts=[
         # Massive silver-white corrugated metal grain hangar (~111 x 44 m, fixing jagged auto-footprint)
-        dict(x=-12.5, z=-36.0, L=111.0, W=44.0, ang=16.3, eave=7.2, roof='gable', rise=4.4,
+        dict(x=-13.0, z=-29.6, L=114.4, W=43.8, ang=18.0, eave=7.2, roof='gable', rise=4.4,
              roofc='#d6dce0', wallc='#cfd4d8', rmat='metal', mat='masonry',
              win='barn', floors=1, pilasters=True, vents=5),
-        dict(x=61.5, z=3.5, L=73.7, W=26.6, ang=107.6, eave=5.8, roof='gable', rise=3.4,
+        dict(x=61.0, z=8.4, L=73.4, W=25.8, ang=108.2, eave=5.8, roof='gable', rise=3.4,
              roofc='#a8b0b4', wallc='#cfd2d4', rmat='metal', mat='masonry',
              win='barn', floors=1, pilasters=True, vents=4),
-        dict(x=45.6, z=62.8, L=49.0, W=20.9, ang=107.6, eave=5.2, roof='gable', rise=2.8,
+        dict(x=43.7, z=68.8, L=47.0, W=21.0, ang=108.2, eave=5.2, roof='gable', rise=2.8,
              roofc='#8e928b', wallc='#c8c5bc', rmat='slate', mat='masonry',
              win='barn', floors=1, pilasters=True, vents=3),
-        dict(x=26.4, z=116.6, L=65.2, W=25.1, ang=107.6, eave=5.4, roof='gable', rise=3.0,
+        dict(x=24.5, z=123.6, L=67.4, W=22.7, ang=108.0, eave=5.4, roof='gable', rise=3.0,
              roofc='#8c9088', wallc='#c8c5bc', rmat='slate', mat='masonry',
              win='barn', floors=1, pilasters=True, vents=3),
     ]),
@@ -388,6 +388,15 @@ BUILDINGS = [
              roofc='#8a8e88', wallc='#cbc7bd', rmat='slate', mat='masonry', win='barn', floors=1, join_u1=4.8, no_win=['u+']),
     ]),
 
+    # ------------------------------------------------------------------ Filling station at the southern road
+    # one roof in 2018 and 2024: a low shop at the back and the higher canopy with the pumps in front of it
+    dict(id='fuel', lat=46.078850, lon=29.705100, parts=[
+        dict(x=-0.4, z=-7.9, L=10.2, W=5.8, ang=1.0, eave=3.3, roof='flat', rise=0.5,
+             roofc='#9fa9ab', wallc='#e6e4dc', rmat='metal', mat='plaster', win='shop', floors=1),
+        dict(x=-0.4, z=1.6, L=12.7, W=8.4, ang=91.0, eave=4.6, roof='flat', rise=0.4,
+             roofc='#a9b4b8', wallc='#e6e4dc', rmat='metal', mat='plaster', win='none', floors=1, canopy=True),
+    ]),
+
     # ------------------------------------------------------------------ Twin 143 m NW Livestock Sheds
     dict(id='farm_nw', lat=46.106400, lon=29.708000, parts=[
         dict(x=-22.6, z=-14.6, L=143.4, W=22.5, ang=120.5, eave=4.2, roof='gable', rise=3.1,
@@ -414,6 +423,14 @@ BUILDINGS = [
              roofc='#8c9089', wallc='#cac6bc', rmat='slate', mat='masonry', win='barn', floors=1, pilasters=True),
     ]),
 ]
+
+# Round steel silos of both elevators and the tank park, traced one by one: middle in local metres, radius
+SILOS = ([(812.0 + 2.07 * k, -223.0 - 6.3 * k, 2.9) for k in range(12)]                       # east elevator, west row
+         + [(819.8 + 2.05 * k, -220.6 - 6.2 * k, 3.0) for k in range(11) if k != 7]           # east row, one place is empty
+         + [(273.0, -381.0, 4.7), (283.4, -379.7, 4.7), (294.2, -378.2, 4.7), (302.3, -356.0, 3.4), (309.4, -354.0, 3.3), (326.0, -350.0, 3.4),
+            (297.0, -347.0, 2.9), (304.4, -345.6, 2.8), (311.6, -344.4, 2.9), (318.7, -343.0, 2.9), (326.0, -341.6, 2.9), (332.4, -340.2, 2.8),
+            (338.9, -338.6, 2.8), (345.4, -337.4, 2.6), (351.4, -336.0, 2.3), (295.6, -339.2, 2.7), (317.5, -335.6, 3.0), (324.4, -334.6, 2.9),
+            (331.9, -332.6, 2.2), (337.6, -331.9, 2.7), (343.0, -331.0, 2.1), (334.4, -346.9, 2.8), (340.8, -345.6, 2.7), (346.8, -344.2, 2.3)])
 
 
 def corners(building, part):

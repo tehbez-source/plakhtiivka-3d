@@ -2,7 +2,7 @@ export const STRINGS = {
   uk: {
     title: 'Плахтіївка 3D', village: 'Плахтіївка', subtitle: 'Одеська область · 3D-карта', menu: 'Меню',
     overview: 'Усе село', centre: 'Центр', walk: 'Прогулянка', relief: 'Висоти:', time: 'Час', reliefMap: 'Карта рельєфу', m: 'м',
-    legend: 'Висота над рівнем моря', contours: 'Горизонталі через 2 м, жирні через 10 м. Модель GEDTM30, крок близько 30 м.',
+    legend: 'Висота над рівнем моря', contours: 'Горизонталі через 2 м, жирні через 10 м. Моделі Copernicus GLO-30 і GEDTM30 (крок 30 м), уточнені лазерними висотами ICESat-2. Похибка близько 0,3 м у полі та 0,6 м серед забудови.',
     spots: { highest: 'Найвища точка', lowest: 'Найнижча точка', lake: 'Водосховище', church: 'Церква', dk: 'Будинок культури', lyceum: 'Ліцей', school2: 'Ліцей №2', cemetery: 'Кладовище', farm: 'Ферми' },
     labels: 'підписи', boundary: 'межа', trees: 'дерева',
     help: 'Ліва кнопка: обертати · права: рухати · колесо: наблизити · WASD: переміщення · подвійний клік: координати',
@@ -20,12 +20,12 @@ export const STRINGS = {
     altitude: 'Висота близько % м над рівнем моря', copy: 'Скопіювати координати', copied: 'Скопійовано',
     report: 'Повідомити про помилку', reportTitle: 'Помилка на карті:', reportBody: 'Точка: %\n\nЩо не так і як має бути:\n\n(можна додати фото)',
     loading: 'Будую село…',
-    credits: 'Дані: © учасники OpenStreetMap (ODbL) · Microsoft Building Footprints (ODbL) · рельєф GEDTM30 © OpenGeoHub (CC BY 4.0) · кольори та дерева за знімками Esri World Imagery (Esri, Maxar)',
+    credits: 'Дані: © учасники OpenStreetMap (ODbL) · Microsoft Building Footprints (ODbL) · рельєф: Copernicus DEM © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, надано ЄС та ESA за програмою Copernicus; GEDTM30 © OpenGeoHub (CC BY 4.0); ICESat-2 (NASA) · дерева: Canopy Height Map v2, Meta і WRI (CC BY 4.0) · кольори за знімками Esri World Imagery (Esri, Maxar)',
   },
   en: {
     title: 'Plakhtiivka 3D', village: 'Plakhtiivka', subtitle: 'Odesa Oblast · 3D map', menu: 'Menu',
     overview: 'Whole village', centre: 'Centre', walk: 'Walk', relief: 'Heights:', time: 'Time', reliefMap: 'Relief map', m: 'm',
-    legend: 'Height above sea level', contours: 'Contour lines every 2 m, bold every 10 m. GEDTM30 model, about 30 m grid.',
+    legend: 'Height above sea level', contours: 'Contour lines every 2 m, bold every 10 m. Copernicus GLO-30 and GEDTM30 models (30 m grid), refined with ICESat-2 laser heights. Error about 0.3 m in the open, 0.6 m among buildings.',
     spots: { highest: 'Highest point', lowest: 'Lowest point', lake: 'Reservoir', church: 'Church', dk: 'House of Culture', lyceum: 'Lyceum', school2: 'Lyceum No. 2', cemetery: 'Cemetery', farm: 'Farm' },
     labels: 'labels', boundary: 'boundary', trees: 'trees',
     help: 'Left button: rotate · right: pan · wheel: zoom · WASD: move · double click: coordinates',
@@ -43,6 +43,6 @@ export const STRINGS = {
     altitude: 'About % m above sea level', copy: 'Copy coordinates', copied: 'Copied',
     report: 'Report a mistake', reportTitle: 'Mistake on the map:', reportBody: 'Point: %\n\nWhat is wrong and how it should be:\n\n(photos are welcome)',
     loading: 'Building the village…',
-    credits: 'Data: © OpenStreetMap contributors (ODbL) · Microsoft Building Footprints (ODbL) · terrain GEDTM30 © OpenGeoHub (CC BY 4.0) · colours and trees from Esri World Imagery (Esri, Maxar)',
+    credits: 'Data: © OpenStreetMap contributors (ODbL) · Microsoft Building Footprints (ODbL) · terrain: Copernicus DEM © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; GEDTM30 © OpenGeoHub (CC BY 4.0); ICESat-2 (NASA) · trees: Canopy Height Map v2, Meta and WRI (CC BY 4.0) · colours from Esri World Imagery (Esri, Maxar)',
   },
 };

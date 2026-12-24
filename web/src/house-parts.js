@@ -153,25 +153,29 @@ export function addMainWalls(wallM, f, l, w, y0, e, roof, rise, shedRise, wallCo
   }
 }
 
+// `og` is the overhang at the -u and +u ends (0 where the roof runs into the next part of the house, which also has no
+// bargeboards then). `patch` = { u, mesh, col, su, sv }: from u to the +u end the covering is another one.
 // 3D Roof with true outward/upward metric UVs, fascia boards, gable bargeboards, soffits, and ridge/hip caps.
-export function addRoof(roofM, trimM, f, l, w, e, roof, rise, shedRise, o, og, roofCol, su, sv, fasciaCol, soffitCol, ridgeCol, fasciaH) {
+export function addRoof(roofM, trimM, f, l, w, e, roof, rise, shedRise, o, og, roofCol, su, sv, fasciaCol, soffitCol, ridgeCol, fasciaH, patch = null) {
+  const [og0, og1] = og;
   if (roof === 2) {
     // Shed roof sloping down from +v (high) to -v (low)
     const yLo = e - 0.08, yHi = e + shedRise + 0.04;
-    const p0 = f(-l - og, -w - o, yLo), p1 = f(l + og, -w - o, yLo);
-    const p2 = f(l + og, w + o, yHi), p3 = f(-l - og, w + o, yHi);
-    const rLen = (2 * (l + og)) * su;
-    const rSlp = Math.hypot(2 * (w + o), yHi - yLo) * sv;
-    // Outward/upward winding: (-u,+v) -> (+u,+v) -> (+u,-v) -> (-u,-v) => p3,p2,p1,p0; wait: let's keep v_tex running UP slope (from p0..p1 to p3..p2)
-    // Cross(p1-p0, p2-p0) = (+u) x (+v, +dy) = (+u) x (+v) + (+u)x(+dy) -> e_u x e_v = -e_y!!
-    // So upward normal with v_tex going UP slope is p1 -> p0 -> p3 -> p2!
-    // Check: (p0-p1)=(-u), (p3-p1)=(..., +v, +dy). (-e_u) x (e_v) = +e_y, (-e_u) x (+dy e_y) = -dy e_v (outward toward low side!). YES!
-    roofM.quadUV(p1, p0, p3, p2, roofCol, [0, 0], [rLen, 0], [rLen, rSlp], [0, rSlp], 0.94, 0.94, 1.02, 1.02);
+    const p0 = f(-l - og0, -w - o, yLo), p1 = f(l + og1, -w - o, yLo);
+    const p2 = f(l + og1, w + o, yHi), p3 = f(-l - og0, w + o, yHi);
+    // upward normal with v_tex running up the slope: p1 -> p0 -> p3 -> p2
+    const lane = (u0, u1, m, col, su, sv) => {
+      const len = (u1 - u0) * su, slp = Math.hypot(2 * (w + o), yHi - yLo) * sv;
+      m.quadUV(f(u1, -w - o, yLo), f(u0, -w - o, yLo), f(u0, w + o, yHi), f(u1, w + o, yHi), col,
+        [0, 0], [len, 0], [len, slp], [0, slp], 0.94, 0.94, 1.02, 1.02);
+    };
+    lane(-l - og0, patch ? patch.u : l + og1, roofM, roofCol, su, sv);
+    if (patch) lane(patch.u, l + og1, patch.mesh, patch.col, patch.su, patch.sv);
 
     // 4-sided fascia thickness
     const fh = fasciaH;
-    const q0 = f(-l - og, -w - o, yLo - fh), q1 = f(l + og, -w - o, yLo - fh);
-    const q2 = f(l + og, w + o, yHi - fh), q3 = f(-l - og, w + o, yHi - fh);
+    const q0 = f(-l - og0, -w - o, yLo - fh), q1 = f(l + og1, -w - o, yLo - fh);
+    const q2 = f(l + og1, w + o, yHi - fh), q3 = f(-l - og0, w + o, yHi - fh);
     trimM.quad(q1, q0, p0, p1, fasciaCol);
     trimM.quad(q3, q2, p2, p3, fasciaCol);
     trimM.quad(q2, q1, p1, p2, fasciaCol);
@@ -186,47 +190,49 @@ export function addRoof(roofM, trimM, f, l, w, e, roof, rise, shedRise, o, og, r
 
   if (roof === 0) {
     // GABLE ROOF
-    const Lr = l + og, Wr = w + o;
-    const e0 = f(-Lr, -Wr, ye), e1 = f(Lr, -Wr, ye), e2 = f(Lr, Wr, ye), e3 = f(-Lr, Wr, ye);
-    const r0 = f(-Lr, 0, yRidge), r1 = f(Lr, 0, yRidge);
-    const uLen = (2 * Lr) * su;
-    const vSlp = Math.hypot(Wr, yRidge - ye) * sv;
-
-    // +v slope: e3 -> e2 -> r1 -> r0 (outward +v and +y)
-    roofM.quadUV(e3, e2, r1, r0, roofCol, [0, 0], [uLen, 0], [uLen, vSlp], [0, vSlp], 0.94, 0.94, 1.02, 1.02);
-    // -v slope: e1 -> e0 -> r0 -> r1 (outward -v and +y)
-    roofM.quadUV(e1, e0, r0, r1, roofCol, [0, 0], [uLen, 0], [uLen, vSlp], [0, vSlp], 0.94, 0.94, 1.02, 1.02);
+    const La = -l - og0, Lb = l + og1, Wr = w + o;
+    const e0 = f(La, -Wr, ye), e1 = f(Lb, -Wr, ye), e2 = f(Lb, Wr, ye), e3 = f(La, Wr, ye);
+    const r0 = f(La, 0, yRidge), r1 = f(Lb, 0, yRidge);
+    const lane = (u0, u1, m, col, su, sv) => {
+      const uLen = (u1 - u0) * su, vSlp = Math.hypot(Wr, yRidge - ye) * sv, a = f(u0, 0, yRidge), b = f(u1, 0, yRidge);
+      // +v slope, then -v slope (outward and up)
+      m.quadUV(f(u0, Wr, ye), f(u1, Wr, ye), b, a, col, [0, 0], [uLen, 0], [uLen, vSlp], [0, vSlp], 0.94, 0.94, 1.02, 1.02);
+      m.quadUV(f(u1, -Wr, ye), f(u0, -Wr, ye), a, b, col, [0, 0], [uLen, 0], [uLen, vSlp], [0, vSlp], 0.94, 0.94, 1.02, 1.02);
+    };
+    lane(La, patch ? patch.u : Lb, roofM, roofCol, su, sv);
+    if (patch) lane(patch.u, Lb, patch.mesh, patch.col, patch.su, patch.sv);
 
     // Eave fascia boards (+v and -v)
-    const f0 = f(-Lr, -Wr, ye - fh), f1 = f(Lr, -Wr, ye - fh), f2 = f(Lr, Wr, ye - fh), f3 = f(-Lr, Wr, ye - fh);
+    const f0 = f(La, -Wr, ye - fh), f1 = f(Lb, -Wr, ye - fh), f2 = f(Lb, Wr, ye - fh), f3 = f(La, Wr, ye - fh);
     trimM.quad(f3, f2, e2, e3, fasciaCol);
     trimM.quad(f1, f0, e0, e1, fasciaCol);
 
     // Horizontal under-eave soffits closing overhang back to main walls
-    trimM.quad(f(-Lr, w, ye - fh), f(Lr, w, ye - fh), f2, f3, soffitCol);
-    trimM.quad(f(Lr, -w, ye - fh), f(-Lr, -w, ye - fh), f0, f1, soffitCol);
+    trimM.quad(f(La, w, ye - fh), f(Lb, w, ye - fh), f2, f3, soffitCol);
+    trimM.quad(f(Lb, -w, ye - fh), f(La, -w, ye - fh), f0, f1, soffitCol);
 
     // Gable bargeboards (вітровики) + underside gable soffits on both +u and -u ends
-    const rf0 = f(-Lr, 0, yRidge - fh * 1.05), rf1 = f(Lr, 0, yRidge - fh * 1.05);
-    // +u gable end bargeboards
-    trimM.quad(f2, rf1, r1, e2, fasciaCol);
-    trimM.quad(rf1, f1, e1, r1, fasciaCol);
-    // -u gable end bargeboards
-    trimM.quad(f0, rf0, r0, e0, fasciaCol);
-    trimM.quad(rf0, f3, e3, r0, fasciaCol);
-    // Underside verge soffits
-    trimM.quad(f(l, w, ye - fh), f(l, 0, yRidge - fh * 1.05), rf1, f2, soffitCol);
-    trimM.quad(f(l, 0, yRidge - fh * 1.05), f(l, -w, ye - fh), f1, rf1, soffitCol);
-    trimM.quad(f(-l, -w, ye - fh), f(-l, 0, yRidge - fh * 1.05), rf0, f0, soffitCol);
-    trimM.quad(f(-l, 0, yRidge - fh * 1.05), f(-l, w, ye - fh), f3, rf0, soffitCol);
+    const rf0 = f(La, 0, yRidge - fh * 1.05), rf1 = f(Lb, 0, yRidge - fh * 1.05);
+    if (og1 > 0) {
+      trimM.quad(f2, rf1, r1, e2, fasciaCol);
+      trimM.quad(rf1, f1, e1, r1, fasciaCol);
+      trimM.quad(f(l, w, ye - fh), f(l, 0, yRidge - fh * 1.05), rf1, f2, soffitCol);
+      trimM.quad(f(l, 0, yRidge - fh * 1.05), f(l, -w, ye - fh), f1, rf1, soffitCol);
+    }
+    if (og0 > 0) {
+      trimM.quad(f0, rf0, r0, e0, fasciaCol);
+      trimM.quad(rf0, f3, e3, r0, fasciaCol);
+      trimM.quad(f(-l, -w, ye - fh), f(-l, 0, yRidge - fh * 1.05), rf0, f0, soffitCol);
+      trimM.quad(f(-l, 0, yRidge - fh * 1.05), f(-l, w, ye - fh), f3, rf0, soffitCol);
+    }
 
     // Raised ridge cap (коньок)
     const rcW = 0.14, rcH = 0.065;
-    const rcA = f(-Lr - 0.03, 0, yRidge + rcH), rcB = f(Lr + 0.03, 0, yRidge + rcH);
-    const rcP0 = f(-Lr - 0.03, rcW, yRidge - rcW * slope + 0.02);
-    const rcP1 = f(Lr + 0.03, rcW, yRidge - rcW * slope + 0.02);
-    const rcN0 = f(-Lr - 0.03, -rcW, yRidge - rcW * slope + 0.02);
-    const rcN1 = f(Lr + 0.03, -rcW, yRidge - rcW * slope + 0.02);
+    const rcA = f(La - 0.03, 0, yRidge + rcH), rcB = f(Lb + 0.03, 0, yRidge + rcH);
+    const rcP0 = f(La - 0.03, rcW, yRidge - rcW * slope + 0.02);
+    const rcP1 = f(Lb + 0.03, rcW, yRidge - rcW * slope + 0.02);
+    const rcN0 = f(La - 0.03, -rcW, yRidge - rcW * slope + 0.02);
+    const rcN1 = f(Lb + 0.03, -rcW, yRidge - rcW * slope + 0.02);
     trimM.quad(rcP0, rcP1, rcB, rcA, ridgeCol);
     trimM.quad(rcN1, rcN0, rcA, rcB, ridgeCol);
   } else {

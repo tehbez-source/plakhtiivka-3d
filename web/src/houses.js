@@ -9,6 +9,7 @@ import {
 
 // Roof palette indices that correspond to painted metal tile / corrugated metal (others are asbestos-cement slate).
 const METAL_ROOFS = new Set([4, 5, 6, 7, 8, 12, 13, 14, 15, 16]);
+const metalRoof = (k) => METAL_ROOFS.has(k) || k >= 64; // scripts/buildings.py puts the measured shades of sheet there
 
 const FRAME_COLS = ['#f5f3ec', '#f3f1ea', '#eeece4', '#4d82b0', '#3f765a', '#b6b1a4'];
 const SHUTTER_COLS = ['#5b89b0', '#45765c', '#6c4d38', '#738b7d', '#4c6d8e', '#dfd5be'];
@@ -19,8 +20,32 @@ const GABLE_WOOD = ['#cfd3d2', '#dfd5be', '#cfdce2', '#d7cbb4'];
 // Classic Plakhtiivka blue-painted eave boards, bargeboards & gutters (cf. olx/11unjB_01/04, YlLw0_08/10/11, gr_135.jpg)
 const BLUE_FASCIA = ['#2f7db8', '#3c8bc4', '#4c98cc', '#2772ad'];
 
+// Walls of a farm building that has lost its roof: bare masonry, broken off at uneven heights.
+function buildRuin(m, b) {
+  const [x, z, L, W, ang, , , , , , gmin, gmax] = b;
+  const f = frame(x, z, ang), floor = (gmin + gmax) / 2, y0 = gmin - 0.5, h = hash2(x, z), t = 0.42;
+  m.setGy(floor);
+  const wall = (u0, v0, u1, v1, seed) => {
+    const len = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(len / 5.5)), along = Math.abs(u1 - u0) > 0.1;
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n, p = f(u0 + (u1 - u0) * k, v0 + (v1 - v0) * k, 0);
+      const top = 1.7 + (((h >>> ((i * 3 + seed) % 24)) & 7) / 7) * 1.1, col = tint('#b9b3a4', 0.93 + ((h >>> ((i + seed) % 20)) & 3) * 0.03);
+      m.masonry.boxUV(p[0], p[2], along ? len / n : t, along ? t : len / n, ang, y0, floor + top, col, tint(col, 1.08), UV_SCALE.masonryU, UV_SCALE.masonryV, 0.88, 1.0);
+    }
+  };
+  const l = L / 2 - t / 2, w = W / 2 - t / 2;
+  wall(-l - t / 2, -w, l + t / 2, -w, 1);
+  wall(-l - t / 2, w, l + t / 2, w, 5);
+  wall(-l, -w + t / 2, -l, w - t / 2, 9);
+  wall(l, -w + t / 2, l, w - t / 2, 13);
+}
+
 function buildHouse(m, data, layout, b, idx) {
-  const [x, z, L, W, ang, wh, roof, rc, wc, kind, gmin, gmax, inside] = b;
+  if (b[6] === 4) { buildRuin(m, b); return; }
+  // tie: 1 and 2 the -u and +u end runs into the next part of the house, 4 a wing or annex without its own entrance
+  // span: width that sets the height of the roof (a wing wider than its house must not rise above it)
+  // from `split` (metres from the middle) to the +u end the roof has the colour rc2
+  const [x, z, L, W, ang, wh, roof, rc, wc, kind, gmin, gmax, inside, tie = 0, split = null, rc2 = 0, span = W] = b;
   const f = frame(x, z, ang);
   const floor = (gmin + gmax) / 2;
   m.setGy(floor);
@@ -33,7 +58,7 @@ function buildHouse(m, data, layout, b, idx) {
     ? tint(['#b5afa2', '#aba69a', '#bfb9ac', '#a6a399'][(h >>> 2) & 3], varK)
     : tint(data.walls[wc] || '#ebe6da', varK);
   const roofCol = tint(data.roofs[rc] || '#8f938f', 0.96 + (((h >>> 5) & 31) / 31) * 0.08);
-  const isMetal = METAL_ROOFS.has(rc);
+  const isMetal = metalRoof(rc);
   const roofM = isMetal ? m.metal : m.slate;
   const rsu = isMetal ? UV_SCALE.metalU : UV_SCALE.slateU;
   const rsv = isMetal ? UV_SCALE.metalV : UV_SCALE.slateV;
@@ -53,8 +78,10 @@ function buildHouse(m, data, layout, b, idx) {
   const e = floor + wh;
   const l = L / 2, w = W / 2;
   const o = inside ? (kind === 1 ? 0.42 : (kind === 3 ? 0.46 : 0.24)) : 0.16;
-  const og = inside ? (kind === 1 ? 0.36 : (kind === 3 ? 0.40 : 0.20)) : 0.14;
-  const rise = Math.min(Math.max(W * (kind === 2 ? 0.22 : 0.32), 0.7), 3.3);
+  const ogFree = inside ? (kind === 1 ? 0.36 : (kind === 3 ? 0.40 : 0.20)) : 0.14;
+  const og = [tie & 1 ? 0 : ogFree, tie & 2 ? 0 : ogFree];
+  const freeEnd = (s) => !(tie & (s > 0 ? 2 : 1));
+  const rise = Math.min(Math.max(span * (kind === 2 ? 0.22 : 0.32), 0.7), 3.3);
   const shedRise = Math.min(Math.max(W * 0.16, 0.45), 1.35);
 
   const frameCol = kind === 1 ? FRAME_COLS[(h >>> 10) % FRAME_COLS.length] : '#f4f3ee';
@@ -76,7 +103,10 @@ function buildHouse(m, data, layout, b, idx) {
   addMainWalls(wallM, f, l, w, y0, e, roof, rise, shedRise, wallCol, wsu, wsv, wallM, gableCol);
 
   // 2. 3D Roof with fascia, soffits, bargeboards, and ridge/hip caps
-  addRoof(roofM, m.trim, f, l, w, e, roof, rise, shedRise, o, og, roofCol, rsu, rsv, fasciaCol, soffitCol, ridgeCol, fasciaH);
+  addRoof(roofM, m.trim, f, l, w, e, roof, rise, shedRise, o, og, roofCol, rsu, rsv, fasciaCol, soffitCol, ridgeCol, fasciaH,
+    split === null ? null : metalRoof(rc2)
+      ? { u: split, mesh: m.metal, col: tint(data.roofs[rc2], 1), su: UV_SCALE.metalU, sv: UV_SCALE.metalV }
+      : { u: split, mesh: m.slate, col: tint(data.roofs[rc2], 1), su: UV_SCALE.slateU, sv: UV_SCALE.slateV });
 
   if (!inside) return;
 
@@ -239,9 +269,10 @@ function buildHouse(m, data, layout, b, idx) {
     const gutCol = blueEave ? tint(fasciaCol, 1.06) : (isMetal ? '#f1efe8' : '#aeb4b2');
     const slope = rise / Math.max(w, 0.5);
     const ye = e - Math.min(o * slope, 0.24);
-    const gLen = 2 * (l + (roof === 0 ? og : o)) + 0.08;
+    const g0 = roof === 0 ? og[0] : o, g1 = roof === 0 ? og[1] : o;
+    const gLen = 2 * l + g0 + g1 + 0.08;
     for (const s of [-1, 1]) {
-      const gp = f(0, s * (w + o + 0.04), 0);
+      const gp = f((g1 - g0) / 2, s * (w + o + 0.04), 0);
       m.detail.box(gp[0], gp[2], gLen, 0.09, ang, ye - 0.11, ye - 0.02, gutCol, '#484d50');
     }
     const dsU = st.streetEnd * (l - 0.12);
@@ -257,6 +288,7 @@ function buildHouse(m, data, layout, b, idx) {
   // Horizontal cornice band on gable ends + decorated street-facing gable
   if (roof === 0) {
     for (const endS of [-1, 1]) {
+      if (!freeEnd(endS)) continue;
       const face = endS > 0 ? 'u+' : 'u-';
       const base = endS * l;
       const isStreet = endS === st.streetEnd;
@@ -300,6 +332,7 @@ function buildHouse(m, data, layout, b, idx) {
     const nEndWin = W >= 8.4 ? 3 : (W >= 4.4 ? 2 : 1);
     const endPositions = nEndWin === 3 ? [-W * 0.29, 0, W * 0.29] : (nEndWin === 2 ? [-W * 0.22, W * 0.22] : [0]);
     for (const endS of [-1, 1]) {
+      if (!freeEnd(endS)) continue;
       const face = endS > 0 ? 'u+' : 'u-';
       const isStreet = st.endFacing && endS === st.streetEnd;
       if (!isStreet && (h % 5 === 0)) continue;
@@ -320,7 +353,7 @@ function buildHouse(m, data, layout, b, idx) {
   let verandaSide = 0, verU0 = 0, verU1 = 0;
   let porchSide = 0, porchU = 0;
 
-  if (L >= 6.5) {
+  if (L >= 6.5 && !(tie & 4)) {
     const prefSide = st.endFacing ? (((h >>> 3) & 1) ? 1 : -1) : -st.streetSide;
     const trySides = [prefSide, -prefSide];
 
@@ -379,7 +412,7 @@ function buildHouse(m, data, layout, b, idx) {
         const u = -((nLong - 1) * step) / 2 + i * step;
         if (verandaSide === s && u > verU0 - 0.65 && u < verU1 + 0.65) continue;
         if (porchSide === s && Math.abs(u - porchU) < 1.55) continue;
-        if (!verandaSide && !porchSide && s === 1 && i === (nLong >> 1)) {
+        if (!verandaSide && !porchSide && !(tie & 4) && s === 1 && i === (nLong >> 1)) {
           const tDoor = u;
           addDoor(m.detail, m.glass, f, face, w, tDoor, floor + 0.05, Math.min(2.1, wh - 0.45), 0.48, doorCol, '#f1efe8', true);
           continue;
@@ -398,7 +431,7 @@ function buildHouse(m, data, layout, b, idx) {
   }
 
   // Chimneys with crowns and rain caps (1 on normal houses, 2 on long Bessarabian houses L >= 18m)
-  if (roof !== 2) {
+  if (roof !== 2 && !(tie & 4)) {
     const brickCh = (h & 4) ? '#9a5842' : '#c7c0b2';
     const capCol = isMetal ? tint(roofCol, 0.78) : '#5b6166';
     const isPipe = (h >>> 19) % 10 < 3;

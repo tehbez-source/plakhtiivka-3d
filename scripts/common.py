@@ -25,6 +25,10 @@ def latlon(x, z):
     return LAT0 - z / MZ, LON0 + x / MX
 
 
+# service loops of OpenStreetMap that are paved yards on the picture, not roads: they would cross a building
+NOT_ROADS = {'1079101313'}
+
+
 def load_osm():
     root = ET.parse(ROOT / 'data/osm/osm.xml').getroot()
     nodes, ntags, ways = {}, [], []
@@ -35,6 +39,8 @@ def load_osm():
         if t:
             ntags.append((t, p))
     for w in root.findall('way'):
+        if w.get('id') in NOT_ROADS:
+            continue
         t = {a.get('k'): a.get('v') for a in w.findall('tag')}
         pts = [nodes[r.get('ref')] for r in w.findall('nd') if r.get('ref') in nodes]
         ways.append((w.get('id'), t, pts))

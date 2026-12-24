@@ -12,6 +12,7 @@ export function createTrees(data, height) {
   const { hi, mid, lo } = buildSpeciesGeometries();
   const material = getTreeMaterial();
   const nKinds = hi.length;
+  const tall = hi.map((g) => { g.computeBoundingBox(); return g.boundingBox.max.y; }); // height of each kind at scale 1
 
   // Bucket trees by (species kind, spatial cell) for tight frustum culling & LOD switching
   const buckets = new Map();
@@ -50,7 +51,7 @@ export function createTrees(data, height) {
     const palette = SPECIES_TINTS[kind];
 
     for (let i = 0; i < n; i++) {
-      const [x, z, s] = list[i];
+      const [x, z, s, , h] = list[i];
       const y = height(x, z);
       // Store X/Z relative to cell centre (Y stays exact world height so setRelief works identically!)
       dummy.position.set(x - cellX, y - 0.16, z - cellZ);
@@ -61,7 +62,8 @@ export function createTrees(data, height) {
       );
       // Keep horizontal base scale compatible with roads.js whitewash (s * 0.85)
       const sx = s * (0.82 + rnd() * 0.07);
-      const sy = s * (0.78 + rnd() * 0.28);
+      // height from the canopy map, kept within shapes the model can take
+      const sy = THREE.MathUtils.clamp((h + 0.16) / tall[kind], s * 0.6, s * 1.75) * (0.95 + rnd() * 0.1);
       const sz = s * (0.82 + rnd() * 0.07);
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();

@@ -486,6 +486,25 @@ function buildPart(m, part, elev) {
   const { joinU0, joinU1, hip0, hip1 } = roofEndFlags(part);
   const shedSign = part.open_face === 'v-' ? -1 : 1;
 
+  if (part.canopy) {
+    // Filling station: a flat roof on six posts, two pump islands under it
+    const c = f(0, 0, 0);
+    m.trim.box(c[0], c[2], L, W, ang, e, e + 0.55, '#eceeec', roofCol);
+    for (const u of [-l + 0.9, 0, l - 0.9]) for (const v of [-w + 0.7, w - 0.7]) {
+      const p = f(u, v, 0);
+      m.trim.box(p[0], p[2], 0.28, 0.28, ang, y0, e, '#d9dcda');
+    }
+    for (const u of [-l * 0.42, l * 0.42]) {
+      const p = f(u, 0, 0);
+      m.masonry.boxUV(p[0], p[2], 1.1, 3.4, ang, y0, floor + 0.16, '#a9a69e', '#c6c3ba', UV_SCALE.masonryU, UV_SCALE.masonryV);
+      for (const v of [-0.8, 0.8]) {
+        const q = f(u, v, 0);
+        m.detail.box(q[0], q[2], 0.5, 0.75, ang, floor + 0.16, floor + 1.75, '#c9352c', '#e8e8e4');
+      }
+    }
+    return;
+  }
+
   // 1. Main walls + gable/shed infill
   addBigWalls(wallM, f, l, w, y0, e, part, wallCol, wsu, wsv, shedSign);
 

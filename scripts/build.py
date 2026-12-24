@@ -29,83 +29,14 @@ R = lambda v: round(float(v), 1)
 R2 = lambda v: round(float(v), 2)
 
 # ---------------------------------------------------------------- terrain
-# GEDTM30: a bare-earth model, so roofs and tree crowns need no filtering (see fetch_dtm.py)
-dtm = np.load(ROOT / 'data/dem/gedtm30_window.npz')
-dem, px = dtm['h'].astype(np.float64), float(dtm['px'])
-lon_a, lat_a = float(dtm['lon']), float(dtm['lat'])
-
-nx, nz = (X1 - X0) // STEP + 1, (Z1 - Z0) // STEP + 1
-GX, GZ = np.meshgrid(X0 + np.arange(nx) * STEP, Z0 + np.arange(nz) * STEP)
-col = ((LON0 + GX / MX) - lon_a) / px - 0.5
-row = (lat_a - (LAT0 - GZ / MZ)) / px - 0.5
-c0, r0 = np.floor(col).astype(int), np.floor(row).astype(int)
-fc, fr = col - c0, row - r0
-H = (dem[r0, c0] * (1 - fc) * (1 - fr) + dem[r0, c0 + 1] * fc * (1 - fr)
-     + dem[r0 + 1, c0] * (1 - fc) * fr + dem[r0 + 1, c0 + 1] * fc * fr)
-
-# The model is a radar surface with trees and houses taken out; what is left of them shows as bumps of a metre or so.
-# Cells under buildings and crowns get little weight, then the ground is averaged over about 30 m, which keeps the
-# valley and the slopes and removes steps between neighbouring houses.
-def blur(a, sigma):
-    r = int(3 * sigma) + 1
-    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
-    k /= k.sum()
-    for ax in (0, 1):
-        pad = [(r, r) if i == ax else (0, 0) for i in (0, 1)]
-        a = np.apply_along_axis(lambda v: np.convolve(v, k, 'valid'), ax, np.pad(a, pad, 'edge'))
-    return a
-
-
-cover = np.zeros_like(H)
-for g in B.raw_footprints(ways):
-    i, j = int(round((g.centroid.x - X0) / STEP)), int(round((g.centroid.y - Z0) / STEP))
-    if 0 <= i < nx and 0 <= j < nz:
-        cover[j, i] += g.area
-for x, z, rad, _ in json.loads((ROOT / 'data/trees_found.json').read_text()):
-    i, j = int(round((x - X0) / STEP)), int(round((z - Z0) / STEP))
-    if 0 <= i < nx and 0 <= j < nz:
-        cover[j, i] += 2.5 * rad ** 2
-trust = 1 / (1 + (blur(cover, 0.8) / 45) ** 2) + 0.04
-raw = H
-H = blur(H * trust, 1.7) / blur(trust, 1.7)
-# asphalt squares are nearly flat: each is laid on its own mean plane
-for ring in centre.PLAZAS:
-    g = Polygon(ring).buffer(0)
-    near = shapely.distance(shapely.points(GX, GZ), g)
-    m = near < 12
-    A = np.stack([GX[m], GZ[m], np.ones(m.sum())], 1)
-    plane = (np.stack([GX, GZ, np.ones_like(GX)], -1) @ np.linalg.lstsq(A, H[m], rcond=None)[0])
-    k = np.clip(1 - near / 45, 0, 1) ** 2 * (3 - 2 * np.clip(1 - near / 45, 0, 1))
-    H = H * (1 - k) + plane * k
-print('relief: change against the raw model, metres, 50/95/99 %:', np.percentile(np.abs(H - raw), [50, 95, 99]).round(2))
-
-
-def height(x, z):
-    i = min(max((x - X0) / STEP, 0), nx - 1.001)
-    j = min(max((z - Z0) / STEP, 0), nz - 1.001)
-    a, b = int(i), int(j)
-    u, v = i - a, j - b
-    return float(H[b, a] * (1 - u) * (1 - v) + H[b, a + 1] * u * (1 - v)
-                 + H[b + 1, a] * (1 - u) * v + H[b + 1, a + 1] * u * v)
-
+# the ground surface is made in relief.py; heights are metres above `base`
+import relief
+terrain = relief.Terrain(ways)
+nx, nz, GX, GZ = relief.nx, relief.nz, relief.GX, relief.GZ
+H, height = terrain.H, terrain.height
 
 # ---------------------------------------------------------------- water
-water_polys, water = [], []
-for wid, t, pts in ways:
-    if t.get('natural') == 'water' and len(pts) > 3:
-        g = Polygon(pts).buffer(0)
-        if not g.intersects(box(X0, Z0, X1, Z1)):
-            continue
-        shore = [height(*p) for p in pts if X0 < p[0] < X1 and Z0 < p[1] < Z1]
-        level = float(np.percentile(shore, 25))
-        inside = shapely.contains_xy(g, GX, GZ)
-        H[inside] = np.minimum(H[inside], level - 1.2)
-        water_polys.append(g)
-        water.append(dict(level=R(level), ring=[[R(x), R(z)] for x, z in g.simplify(3).exterior.coords]))
-base = float(np.floor(H.min()))
-H -= base
-for w in water:
-    w['level'] = R(w['level'] - base)
+water_polys, water, base = terrain.water_polys, terrain.water, terrain.base
 
 
 # ---------------------------------------------------------------- roads
@@ -171,26 +102,15 @@ def landuse(*vals, key='landuse'):
 
 
 # ---------------------------------------------------------------- river crossings and dam
-CHANNEL = dict(bed=3.5, top=9.0, depth=2.4)
-river_lines = [LineString(st['p']) for st in streams]
-river_zone = unary_union([g.buffer(CHANNEL['top']) for g in river_lines])
-shapely.prepare(river_zone)
-crossings = []
-for r, (pts, w) in zip(roads, road_geo):
-    for i in range(len(pts) - 1):
-        seg = LineString(pts[i:i + 2])
-        for g in river_lines:
-            q = seg.intersection(g)
-            if q.is_empty or q.geom_type != 'Point' or any(math.hypot(q.x - c[0], q.y - c[1]) < 25 for c in crossings):
-                continue
-            # road direction over a longer stretch than one segment
-            u, v = np.array(pts[max(i - 1, 0)]), np.array(pts[min(i + 2, len(pts) - 1)])
-            d = (v - u) / max(np.linalg.norm(v - u), 1e-6)
-            crossings.append([R(q.x), R(q.y), round(float(d[0]), 4), round(float(d[1]), 4), w / 2, int(r['c'] == 0 or w >= 7.5 or q.distance(Point(*xz(46.09512, 29.71442))) < 250)])
 dam_line = []
 for wid, t, pts in ways:
     if t.get('waterway') == 'dam' and len(pts) > 1:
         dam_line = [[R(x), R(z)] for x, z in pts]
+# the river bed, the graded streets and the dam are laid into the ground (relief.py); streams get their water heights
+CHANNEL, crossings = terrain.shape(roads, road_geo, streams, dam_line)
+river_lines = [LineString(st['p']) for st in streams]
+river_zone = unary_union([g.buffer(CHANNEL['top']) for g in river_lines])
+shapely.prepare(river_zone)
 if water and dam_line:
     lake = max(range(len(water_polys)), key=lambda i: water_polys[i].area)
     water[lake]['dam'] = 1
@@ -221,14 +141,12 @@ for p in ((840, 663), (874, 678)):
 elevator = [from_panel(1286, 722, *east)]
 
 # ---------------------------------------------------------------- buildings
-foot = B.footprints(ways)
-# buildings the automatic outlines missed, found on the satellite reference (detect_sheds.py)
-sheds_file = ROOT / 'data/sheds.json'
-sheds = [Polygon([xz(la, lo) for la, lo in ring]) for ring in json.loads(sheds_file.read_text())] if sheds_file.exists() else []
-n_known = len(foot)
-foot = B.fitted(foot + sheds)
-shed_ids = {id(g) for g in foot[n_known:]}
-foot = [g for g in foot if not any(g.distance(Point(p)) < 2 for p in centre.NOT_BUILDINGS)]
+# roofs traced on the satellite reference (detect_roofs.py, fit_buildings.py) with the hand corrections on top
+parts_b = B.tidy(B.load_parts())
+parts_b = [p for p in parts_b if not any(B.poly(p).distance(Point(q)) < 2 for q in centre.NOT_BUILDINGS)]
+foot = [B.poly(p) for p in parts_b]
+# the round silos as traced one by one; of the list above only the rusty tanks stay
+silos = [(x, z, r, 10 if r > 4 else 8.5, 0) for x, z, r in big_buildings.SILOS] + [s for s in silos if s[4]]
 # lanes that were measured a few metres off run into houses: such a stretch is moved over until it is clear of them
 ftree = STRtree(foot)
 moved = 0
@@ -271,30 +189,32 @@ def lorry(g):
 
 
 n_all = len(foot)
-foot = [g for g in foot if not lorry(g)]
+parts_b = [p for g, p in zip(foot, parts_b) if p.get('hand') or p['L'] * p['W'] > 40 or not lorry(g)]
+foot = [B.poly(p) for p in parts_b]
 print('parked lorries dropped:', n_all - len(foot))
 # outlines lying on a carriageway are parked vehicles or heaps mistaken for roofs
 carriageway = unary_union([LineString(p).buffer(max(w / 2 - 0.3, 1.0)) for p, w in road_geo])
 shapely.prepare(carriageway)
 on_road = [carriageway.intersects(g) and carriageway.intersection(g).area > 0.35 * g.area for g in foot]
 print('outlines on the road dropped:', sum(on_road))
-foot = [g for g, bad in zip(foot, on_road) if not bad]
+parts_b = [p for p, bad in zip(parts_b, on_road) if not bad or p.get('hand')]
 # large buildings traced by hand replace the automatic outlines they cover
 big_polys = [Polygon(big_buildings.corners(e, part)) for e in big_buildings.BUILDINGS for part in e['parts']]
 if big_polys:
     big_geo = unary_union(big_polys)
-    foot = [g for g in foot if g.intersection(big_geo).area < 0.3 * g.area]
+    parts_b = [p for p in parts_b if B.poly(p).intersection(big_geo).area < 0.3 * p['L'] * p['W']]
+foot = [B.poly(p) for p in parts_b]
 lm = {m['id']: m for m in LANDMARKS}
 for m in LANDMARKS:
     m['x'], m['z'] = centre.OBJECTS[m['object']]['p'] if 'object' in m else xz(m['lat'], m['lon'])
 
 church_pt = Point(lm['church']['x'], lm['church']['z'])
 dk_pt = Point(lm['dk']['x'], lm['dk']['z'])
-dk_fp = min((g for g in foot if g.distance(dk_pt) < 25), key=lambda g: (g.area < 500, g.distance(dk_pt)))
+dk_fp = min((g for g in B.footprints(ways) if g.distance(dk_pt) < 25), key=lambda g: (g.area < 500, g.distance(dk_pt)))  # its axis and plan were checked against the picture
 silo_geo = unary_union([Point(x, z).buffer(r) for x, z, r, h, c in silos])
 
 imagery = [Imagery('data/imagery/wayback2023'), Imagery()]
-roof_index = dict(zip(map(id, foot), B.roof_tones(imagery, foot)))
+B.roof_tones(parts_b, *imagery)
 out_b, kept = [], []
 # footprints wrongly detected on the two monument plots
 plots = unary_union([Point(*xz(46.094810, 29.718060)).buffer(8), Point(*xz(46.095846, 29.714210)).buffer(6)])
@@ -307,46 +227,94 @@ def palette(colours, hex_):
 
 
 farm_zone = unary_union(landuse('farmyard', 'industrial'))
-for g in foot:
+houses_of = {}
+for p, g in zip(parts_b, foot):
     c = g.centroid
-    if g is dk_fp or c.distance(church_pt) < 17 or g.intersects(silo_geo) or plots.intersects(g):
+    if c.distance(church_pt) < 17 or g.intersection(dk_fp).area > 0.3 * g.area or g.intersection(silo_geo).area > 0.2 * g.area or plots.intersects(g):
         continue
     kept.append(g)
-    inside = bound.buffer(25).contains(c)
-    area = g.area
-    style = None
-    for m in LANDMARKS:
-        s = m.get('style')
-        if s and area >= s['min_area'] and c.distance(Point(m['x'], m['z'])) < s['radius']:
-            style = s
-    farm = farm_zone.contains(c) or area > 450
-    shed = id(g) in shed_ids  # a small one that was found this way is an outbuilding, not a dwelling
-    colour = int(roof_index[id(g)])
+    houses_of.setdefault(p['group'], []).append((p, g))
+for members in houses_of.values():
+    members.sort(key=lambda m: -m[1].area)
+    # what touches stands on one floor level, unless the yard climbs too much for that
+    level = {}
+    for p, g in members:
+        h = [height(*q) for q in list(g.exterior.coords)[:4]]
+        level[id(p)] = (min(h), max(h))
+    low, high = min(v[0] for v in level.values()), max(v[1] for v in level.values())
+    one_level = high - low < 1.3
     wall = int(rng.choice([0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 7]))
-    # one building has one height, one roof and one floor level, whatever it is made of
-    parts = B.join(B.rects(g))
-    if style:
-        kind, wh, roof = 3, 3.4 * style['floors'], (1 if style['floors'] > 1 else 0)
-    elif area < 38:
-        kind, wh, roof = 0, rng.uniform(1.9, 2.4), 2
-    elif shed and area < 70 and not farm:
-        kind, wh, roof = 0, rng.uniform(2.1, 2.7), int(rng.choice([0, 2]))
-    elif farm:
-        kind, wh, roof = 2, rng.uniform(3.0, 4.2), 0
-    elif area < 85:
-        kind, wh, roof = 0, rng.uniform(2.2, 2.8), 0
-    else:
-        kind, wh = 1, rng.uniform(2.8, 3.4)
-        # nearly every long roof in the picture has two slopes; four slopes go with compact new houses
-        roof = int(len(parts) == 1 and parts[0][2] < 1.45 * parts[0][3] and colour in B.METAL)
-    h = [height(cx + a * math.cos(ang) * L / 2 - b * math.sin(ang) * W / 2,
-                cz + a * math.sin(ang) * L / 2 + b * math.cos(ang) * W / 2)
-         for cx, cz, L, W, ang in parts for a in (-1, 1) for b in (-1, 1)]
-    roofc = palette(B.ROOFS, style['roof']) if style else colour
-    wallc = palette(B.WALLS, style['wall']) if style else (8 if kind == 2 or (kind == 0 and rng.random() < 0.4) else wall)
-    for cx, cz, L, W, ang in parts:
-        item = [R(cx), R(cz), R(L), R(W), round(ang, 3), R(wh), roof, roofc, wallc, kind, R(min(h)), R(max(h)), int(inside)]
+    made = {}
+    barn = any(p['L'] * p['W'] > 450 for p, _ in members)
+    # the pieces of one house come right after their main body, lean-tos last: they take their heights from it
+    for p, g in sorted(members, key=lambda m: (m[0]['lean'] is not None, m[0].get('line') is not None, -m[1].area)):
+        c = g.centroid
+        inside = bound.buffer(25).contains(c)
+        body = g.area + sum(q['L'] * q['W'] for q, _ in members if q.get('line') is p)
+        style = None
+        for m in LANDMARKS:
+            s = m.get('style')
+            if s and body >= s['min_area'] and c.distance(Point(m['x'], m['z'])) < s['radius']:
+                style = s
+        farm = barn or farm_zone.contains(c) or body > 450
+        roof, host = p['roof'], p.get('line') or p['lean']
+        of = made.get(id(host)) if host is not None else None
+        if p.get('line') is not None and of:
+            kind, wh = of['kind'], of['wh']                        # one long roof in two pieces
+        elif p['lean'] is not None and of:
+            kind = 0
+            wh = max(of['wh'] - min(max(p['W'] * 0.16, 0.45), 1.35) - 0.15, 1.7)
+        elif style:
+            kind, wh = 3, 3.4 * style['floors']
+        elif farm and body > 60:
+            kind, wh = 2, rng.uniform(3.0, 4.2)
+        elif body < 38 or roof == B.MONO and body < 60:
+            kind, wh = 0, rng.uniform(1.9, 2.4)
+        elif body < 85 and not (p['tie'] & 4 and any(q['L'] * q['W'] >= 85 for q, _ in members)):
+            kind, wh = 0, rng.uniform(2.2, 2.8)
+        elif body < 85:
+            kind, wh = 1, 2.9                                      # wing of a house
+        else:
+            kind, wh = 1, rng.uniform(2.8, 3.4)
+        if p['tie'] & 4 and not style:
+            near_house = [made[id(q)] for q, _ in members if id(q) in made and made[id(q)]['kind'] in (1, 2) and B.poly(q, 0.3).intersects(g)]
+            if near_house:
+                kind, wh = near_house[0]['kind'], near_house[0]['wh']
+        # four slopes cannot be told apart from two in the picture; they go with compact new houses under sheet
+        if kind == 1 and roof == B.GABLE and not p['tie'] and p['L'] < 1.45 * p['W'] and B.is_metal(p['rc']) and p['split'] is None:
+            roof = B.HIP
+        made[id(p)] = dict(kind=kind, wh=wh)
+        ang = p['ang']
+        if roof == B.MONO and 'high' in p and (p['high'][0] - p['x']) * -math.sin(ang) + (p['high'][1] - p['z']) * math.cos(ang) < 0:
+            ang += math.pi                                         # the high side of a one-slope roof is +v
+            p['tie'] = p['tie'] & 4 | (p['tie'] & 1) << 1 | (p['tie'] & 2) >> 1
+            if p['split'] is not None:
+                p['split'], p['rc'], p['rc2'] = -p['split'], p['rc2'], p['rc']
+        ang = (ang + math.pi) % (2 * math.pi) - math.pi
+        # the outline is the roof; the walls stand back by the overhang (web/src/houses.js)
+        o, og = ((0.42, 0.36) if kind == 1 else (0.46, 0.40) if kind == 3 else (0.24, 0.20)) if inside else (0.16, 0.14)
+        if roof == B.RUIN:
+            o = og = 0.0
+        if roof == B.HIP:
+            og = o
+        ends = [0 if p['tie'] & b else og for b in (1, 2)]
+        L, W = p['L'] - ends[0] - ends[1], p['W'] - 2 * o
+        shift = (ends[0] - ends[1]) / 2
+        cx, cz = p['x'] + shift * math.cos(ang), p['z'] + shift * math.sin(ang)
+        roofc = palette(B.ROOFS, style['roof']) if style else p['rc']
+        wallc = palette(B.WALLS, style['wall']) if style else (8 if kind == 2 or (kind == 0 and rng.random() < 0.4) else wall)
+        lo, hi = (low, high) if one_level else level[id(host)] if host is not None and id(host) in level else level[id(p)]
+        item = [R2(cx), R2(cz), R2(L), R2(W), round(ang, 4), R(wh), roof, roofc, wallc, kind, R(lo), R(hi), int(inside)]
+        two = p['split'] is not None and not style
+        if p['tie'] or two:
+            item.append(p['tie'])
+        if two or 'span' in p:
+            item += [R2(p['split'] - shift) if two else None, p['rc2'] if two else 0]
+        if 'span' in p:                                            # wing wider than its house: roof as high as over this width
+            item.append(R2(p['span']))
         out_b.append(item)
+print('building parts:', len(out_b), 'wings', sum(p['tie'] & 4 > 0 for p in parts_b), 'lean-tos', sum(p['lean'] is not None for p in parts_b),
+      'roofs two slopes / four / one / none', [sum(b[6] == k for b in out_b) for k in (0, 1, 2, 4)])
 
 big = []
 for e in big_buildings.BUILDINGS:
@@ -395,9 +363,14 @@ for r in roads:
         edges.append(LineString([a, b_]).buffer(max(wa, wb) / 2 + 1.5))
 blocked = unary_union([squares, river_zone] + edges + big_polys)
 streets_for_fences = [(p, w) for r, (p, w) in zip(roads, road_geo) if r['c'] <= 1 and w >= 3.4]
-fences, corridors = FN.build(imagery, streets_for_fences, kept, blocked, drives, bound, rng)
+fences, corridors = FN.build(imagery, streets_for_fences, kept, unary_union([blocked] + [Point(*xz(la, lo)).buffer(r) for la, lo, r in centre.NO_FENCES]),
+                             drives, bound, rng, homes=[g for g in kept if g.area < 420 and not farm_zone.contains(g.centroid)])
 for pts, style, colour in centre.FENCES:
-    fences += [[*map(R2, a), *map(R2, b_), colour, style] for a, b_ in zip(pts, pts[1:])]
+    for a, b_ in zip(pts, pts[1:]):                     # a shed in the line of a fence takes its place
+        run = LineString([a, b_])
+        for k in btree.query(run, predicate='intersects'):
+            run = run.difference(kept[k])
+        fences += [[*map(R2, q.coords[0]), *map(R2, q.coords[-1]), colour, style] for q in getattr(run, 'geoms', [run]) if q.length > 0.3]
 print('fences', len(fences), 'driveways', len(drives))
 
 # ---------------------------------------------------------------- yard details
@@ -448,9 +421,8 @@ keep_clear += [Point(*xz(46.09585, 29.71322)).buffer(3.5)] + [LineString(p).buff
 keep_clear += [LineString([p[:2], p[2:4]]).buffer(0.7) for p in fences] + [Point(*xz(46.094400, 29.719540)).buffer(8)] + paved
 keep_clear += [dk_fp, silo_geo.buffer(1.5)] + landuse('pitch', key='leisure')
 church_fp = [g for g in foot if g.distance(church_pt) < 3]
-trees = T.build(sampler, bound, kept + [dk_fp] + church_fp, [(p, max(r['ws'])) for r, (p, w) in zip(roads, road_geo)], water_polys, landuse('wood', 'scrub', key='natural'),
-                landuse('orchard'), landuse('cemetery'), keep_clear)
-trees = [[R(x), R(z), round(float(s), 2), k] for x, z, s, k in trees if X0 + 5 < x < X1 - 5 and Z0 + 5 < z < Z1 - 5]
+trees = T.build(kept + [dk_fp] + church_fp, [(p, max(r['ws'])) for r, (p, w) in zip(roads, road_geo)], water_polys, keep_clear)
+trees = [[R(x), R(z), round(float(s), 2), k, R(h)] for x, z, s, k, h in trees if X0 + 5 < x < X1 - 5 and Z0 + 5 < z < Z1 - 5]
 
 
 # ---------------------------------------------------------------- street furniture
@@ -512,7 +484,7 @@ shapely.prepare(blocked)
 trees = [t for t in trees if not blocked.contains(Point(t[0], t[1]))]
 lines_near = STRtree([LineString(p) for p, w in road_geo])
 whitewashed = []
-for i, (x, z, s, k) in enumerate(trees):
+for i, (x, z, *_) in enumerate(trees):
     pt = Point(x, z)
     j = lines_near.nearest(pt)
     if bound.contains(pt) and lines_near.geometries[j].distance(pt) < road_geo[j][1] / 2 + 6.5 and rng2.random() < 0.75:
@@ -611,7 +583,7 @@ scene = dict(
     textures=textures, drives=drives, big=big, streets=street_names, buildings=out_b, roofs=B.ROOFS, walls=B.WALLS, trees=trees, roads=roads, streams=streams,
     water=water, fences=fences, silos=[[R(x), R(z), r, h, c] for x, z, r, h, c in silos],
     elevator=[[R(x), R(z)] for x, z in elevator], towers=nodes('man_made', 'water_tower'),
-    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=nodes('amenity', 'fuel'), stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES,
+    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=[], stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES,
         gate=centre.CHURCH_GATE, objects={k: dict(x=R2(o['p'][0]), z=R2(o['p'][1]), ang=round(math.radians(o['ang']), 4), y=R2(height(*o['p']))) for k, o in centre.OBJECTS.items()}),
     pylons=nodes('power', 'tower'), power=power, graves=graves, pitches=pitches, churchFence=church_fence, plazas=plazas, channel=CHANNEL, crossings=crossings, dam=dam_line,
     range=[R(H.min()), R(H.max())], poles=poles, wires=wires, drops=drops, sidewalks=sidewalks, whitewashed=whitewashed, pergolas=pergolas, porches=porches, paths=paths, stones=stones, garden=garden,

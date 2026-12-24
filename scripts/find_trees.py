@@ -1,101 +1,94 @@
-"""Find tree crowns on the March 2023 satellite reference and write data/trees_found.json.
+"""Find the tree crowns of the whole map and write data/trees_found.json: [[x, z, radius, height], ...] in metres.
 
-First a mask of foliage: green, darker than grass and vegetables, uneven in tone (grass is smooth). Then the mask is
-packed with crowns: the largest circles that fit come first, so a single tree gives one crown of its own size and a
-dense orchard gives many. Lush meadows and winter crops look much the same in May; the picture of March 2024 tells
-them apart (tree_filter.py). Needs scipy. Output: [[x, z, radius, luminance], ...] in local metres, read by trees.py.
+Trees are where the canopy height map (fetch_canopy.py) sees vegetation of 1 m and more; it was estimated from the same
+picture of April 2018 that serves as the reference here, so nothing has to be shifted. The picture itself trims the
+blurred edges of that map on bright ground and adds small trees that stand alone on bare soil. The mask is then packed with crowns: the largest circles that fit come first, so
+a single tree gives one crown of its own size and a dense orchard gives many. Needs scipy.
 
-  python -I -X utf8 scripts/find_trees.py [preview.png LAT LON SIZE_M]..."""
+  python -I -X utf8 scripts/find_trees.py [out.json]"""
 import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
+from shapely.strtree import STRtree
 from common import *
 from z18 import Imagery
+from fetch_canopy import Canopy
 import buildings as B
-from tree_filter import tree_like
+import big_buildings as big
 
-im = Imagery('data/imagery/wayback2023')
-RMIN, RMAX = 1.3, 4.3                                    # crown radius, metres
-area = Polygon(boundary()).buffer(20)
-H, W = im.M.shape[:2]
-
-
-def paint(polys):
-    m = Image.new('L', (W, H))
-    d = ImageDraw.Draw(m)
-    for g in polys:
-        x, y = im.px(*np.array(g.exterior.coords).T)
-        d.polygon(list(zip(x.tolist(), y.tolist())), fill=1)
-    return np.asarray(m) > 0
+RMIN, RMAX = 1.1, 5.5      # crown radius, metres
+LOW = 0.9                  # metres: grass and crops read 0 there, small fruit trees and bushes 1 to 2
+EDGE = 0.3                 # a crown ends where the height falls below this share of its top: the map is blurred
+MPP, TILE, PAD = 0.4, 400, 24
+DISC = np.hypot(*np.mgrid[-9:10, -9:10]) <= 9   # 3.6 m around
 
 
-inside = paint([area])
-sheds = [Polygon([xz(la, lo) for la, lo in r]) for r in json.loads((ROOT / 'data/sheds.json').read_text())]
-# roofs, and the shadow that lies along their north-west side in this picture
-roofs = B.footprints(load_osm()[1]) + sheds
-roof = paint(roofs)
-shadow = ndimage.shift(roof.astype(np.uint8), (-5, -2), order=0) > 0
-found = []
-T, PAD = 1024, 40
-for ty in range(0, H, T):
-    for tx in range(0, W, T):
-        y0, x0 = max(ty - PAD, 0), max(tx - PAD, 0)
-        sl = np.s_[y0:ty + T + PAD, x0:tx + T + PAD]
-        ok = inside[sl]
-        if not ok.any():
-            continue
-        tile = im.M[sl].astype(np.float32)
-        r, g, b = (ndimage.gaussian_filter(tile[..., k], 1.0) for k in range(3))
-        lum = (r + g + b) / 3
-        raw = tile.mean(2)
-        near = ndimage.gaussian_filter(raw, 3.0)
-        rough = np.sqrt(np.maximum(ndimage.gaussian_filter(raw ** 2, 3.0) - near ** 2, 0))
-        green = g - np.maximum(r, b)
-        # the darker, the less roughness is needed; bright green must be very uneven to be foliage
-        leaf = (green > 2.5) & (lum > 9) & (lum < 30 + 2.6 * rough) & (lum < 66) & (rough > 3.2)
-        leaf &= ok & ~roof[sl] & (tile.max(2) > 0)
-        leaf &= ~(shadow[sl] & (green < 9))
-        leaf = ndimage.binary_opening(leaf, np.ones((3, 3)))
-        dist = ndimage.distance_transform_edt(leaf) * im.mpp
-        dist = ndimage.gaussian_filter(dist, 0.8)
-        while True:                                       # largest free circle, again and again
-            top = (dist == ndimage.maximum_filter(dist, 9)) & (dist >= RMIN * 0.78)
-            pts = sorted(((dist[i, j], i, j) for i, j in zip(*np.nonzero(top))), reverse=True)
-            if not pts:
-                break
-            for d, i, j in pts:
-                if dist[i, j] <= 0:
-                    continue
-                rad = min(d * 1.12, RMAX)
-                q = int(np.ceil(rad / im.mpp * 1.55))
-                a, e = slice(max(i - q, 0), i + q + 1), slice(max(j - q, 0), j + q + 1)
-                yy, xx = np.ogrid[a.start - i:min(a.stop, dist.shape[0]) - i, e.start - j:min(e.stop, dist.shape[1]) - j]
-                gap = np.sqrt(yy ** 2 + xx ** 2) * im.mpp - rad * 0.86
-                dist[a, e] = np.minimum(dist[a, e], np.maximum(gap, 0))
-                if ty <= y0 + i < ty + T and tx <= x0 + j < tx + T:
-                    found.append((x0 + j, y0 + i, rad, float(lum[i, j])))
-keep = []
-for px, py, rad, l in found:
-    x, z = im.local(px + 0.5, py + 0.5)
-    keep.append([round(float(x), 1), round(float(z), 1), round(float(rad), 1), int(l)])
 
-sure = tree_like(keep, im)
-keep = [k for k, p in zip(keep, sure) if p > 0.5]
-(ROOT / 'data/trees_found.json').write_text(json.dumps(keep, separators=(',', ':')))
-print('crowns', len(keep), 'radius percentiles', np.percentile([k[2] for k in keep], [10, 50, 90]))
+def lone(c, green, lum, where):
+    """Small trees the height map lost: compact green spots, clearly darker than the bare ground around them."""
+    spot = where & (green > 11) & (lum < ndimage.uniform_filter(lum, 25) - 12)
+    spot &= ndimage.uniform_filter((green > 4).astype(np.float32), 33) < 0.4
+    spot = ndimage.binary_opening(spot, np.ones((3, 3)))
+    lab, count = ndimage.label(spot)
+    if not count:
+        return spot
+    ids = np.arange(1, count + 1)
+    area = ndimage.sum(spot, lab, ids) * MPP ** 2
+    inner = ndimage.maximum(ndimage.distance_transform_edt(spot) * MPP, lab, ids)
+    good = (area > 3) & (area < 45) & (inner > 0.9) & (np.pi * inner ** 2 > 0.5 * area)
+    return np.concatenate([[False], good])[lab]
 
-for k in range(1, len(sys.argv) - 3, 4):
-    cx, cz = xz(float(sys.argv[k + 1]), float(sys.argv[k + 2]))
-    half, n = float(sys.argv[k + 3]) / 2, 1200
-    X, Z = np.meshgrid(np.linspace(cx - half, cx + half, n), np.linspace(cz - half, cz + half, n))
-    pic = Image.fromarray(np.clip(im.sample(X, Z), 0, 255).astype(np.uint8))
-    d, s = ImageDraw.Draw(pic), n / (2 * half)
-    for x, z, rad, _ in keep:
-        if abs(x - cx) < half and abs(z - cz) < half:
-            u, v = (x - cx + half) * s, (z - cz + half) * s
-            d.ellipse([u - rad * s, v - rad * s, u + rad * s, v + rad * s], outline=(255, 230, 0))
-    pic.save(sys.argv[k])
+
+if __name__ == '__main__':
+    im, canopy = Imagery('data/imagery/wayback2023'), Canopy('v2')
+    roofs = [B.poly(p) for p in B.load_parts()] + [Polygon(big.corners(b, q)).buffer(0) for b in big.BUILDINGS for q in b['parts']]
+    rtree = STRtree(roofs)
+    keep, n = [], int((TILE + 2 * PAD) / MPP)
+    for tz in range(Z0, Z1, TILE):
+        for tx in range(X0, X1, TILE):
+            X, Z = np.meshgrid(tx - PAD + (np.arange(n) + 0.5) * MPP, tz - PAD + (np.arange(n) + 0.5) * MPP)
+            h = canopy.at(X, Z)
+            c = im.sample(X, Z)
+            seen = c.max(2) > 0
+            c = np.stack([ndimage.gaussian_filter(c[..., k], 1.0) for k in range(3)], -1)
+            lum, green = c.mean(2), c[..., 1] - np.maximum(c[..., 0], c[..., 2])
+            roof = Image.new('L', (n, n))
+            d = ImageDraw.Draw(roof)
+            for k in rtree.query(box(tx - PAD, tz - PAD, tx + TILE + PAD, tz + TILE + PAD)):
+                d.polygon([((x - tx + PAD) / MPP, (z - tz + PAD) / MPP) for x, z in roofs[k].exterior.coords], fill=1)
+            crown_top = ndimage.maximum_filter(h, footprint=DISC)
+            leaf = (h >= np.maximum(LOW, EDGE * crown_top)) & (np.asarray(roof) == 0)
+            leaf &= ~(seen & (lum > 62) & (green < 6) & (h < 6))      # pale ground, roofs and roads under the blurred edge
+            leaf = ndimage.binary_opening(leaf, np.ones((3, 3)))
+            leaf |= lone(c, green, lum, seen & (np.asarray(roof) == 0) & (h < LOW)) & ~ndimage.binary_dilation(leaf, iterations=2)
+            dist = ndimage.gaussian_filter(ndimage.distance_transform_edt(leaf) * MPP, 0.8)
+            # where crowns touch, the top of each stands out in the height: circles start there
+            top_h = ndimage.gaussian_filter(h, 1.5)
+            weight = 0.12 * np.clip(top_h - ndimage.uniform_filter(top_h, 21), -2, 2)
+            while True:                                               # largest free circle, again and again
+                rank = np.where(dist > 0, dist + weight, 0)
+                top = (rank == ndimage.maximum_filter(rank, 9)) & (dist >= RMIN * 0.8)
+                pts = sorted(((dist[i, j], i, j) for i, j in zip(*np.nonzero(top))), reverse=True)
+                if not pts:
+                    break
+                for r, i, j in pts:
+                    if dist[i, j] <= 0:
+                        continue
+                    rad = min(r * 1.05, RMAX)
+                    q = int(np.ceil(rad / MPP * 1.9))
+                    a, e = slice(max(i - q, 0), i + q + 1), slice(max(j - q, 0), j + q + 1)
+                    yy, xx = np.ogrid[a.start - i:min(a.stop, n) - i, e.start - j:min(e.stop, n) - j]
+                    away = np.sqrt(yy ** 2 + xx ** 2) * MPP
+                    tall = max(float(h[a, e][away <= max(rad, 1.2)].max()), 1.6 * rad)
+                    dist[a, e] = np.minimum(dist[a, e], np.maximum(away - rad * 0.88, 0))
+                    x, z = float(X[i, j]), float(Z[i, j])
+                    if tx <= x < tx + TILE and tz <= z < tz + TILE:
+                        keep.append([round(x, 1), round(z, 1), round(float(rad), 1), round(tall, 1)])
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'data/trees_found.json'
+    out.write_text(json.dumps(keep, separators=(',', ':')))
+    a = np.array(keep)
+    print('crowns', len(keep), 'radius', np.percentile(a[:, 2], [10, 50, 90]), 'height', np.percentile(a[:, 3], [10, 50, 90, 99]))

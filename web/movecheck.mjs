@@ -19,8 +19,8 @@ const cam = () => page.evaluate(() => window.__cam().map((v) => +v.toFixed(2)));
 for (const mode of ['walk', 'drone', 'free']) {
   if (mode === 'walk') await page.click('#walk'); else await page.keyboard.press(mode === 'drone' ? 'Digit2' : 'Digit3');
   await wait(700);
+  await page.mouse.move(800, 400); await wait(100); // back from where the last mode left it, before measuring
   const a = await cam(), locked = await page.evaluate(() => !!document.pointerLockElement);
-  await page.mouse.move(800, 400);
   for (let i = 1; i <= 20; i++) { await page.mouse.move(800 + i * 12, 400 + i * 2); await wait(16); } // no button pressed
   const b = await cam();
   await page.keyboard.down('KeyW'); await wait(2500); await page.keyboard.up('KeyW');

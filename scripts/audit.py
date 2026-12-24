@@ -3,7 +3,7 @@
   python -I -X utf8 scripts/audit.py list                       # the squares, 200 m each, with what stands in them
   python -I -X utf8 scripts/audit.py CELL... [--out DIR] [--new] [--scene FILE]
 
-For every square a picture DIR/CELL.png: left the bare picture of March 2023, right the same with the model drawn over
+For every square a picture DIR/CELL.png: left the bare picture of April 2018, right the same with the model drawn over
 it. Violet: buildings, orange: large buildings, red: fences, green: gates, yellow: road edges, cyan dots: trees, white:
 bus stops and poles. Grid labels are metres from the middle of the square (x east, z south); the title gives its
 latitude and longitude. --new shows the picture of March 2024 on the left (leafless, off-nadir: roofs lie about 4 m to
@@ -87,6 +87,6 @@ for name in a.cells:
             d.text((u + 2, 9), str(g), fill=(255, 255, 0)); d.text((11, u - 5), str(g), fill=(255, 255, 0))
         sheet.paste(im, (q * (N + 10), 20))
     la, lo = latlon(cx, cz)
-    ImageDraw.Draw(sheet).text((6, 4), f'{name}   middle {la:.6f}, {lo:.6f}   local x={cx:.1f} z={cz:.1f}   left: {"2024" if a.new else "2023"}, right: 2023 with the model', fill=(255, 255, 255))
+    ImageDraw.Draw(sheet).text((6, 4), f'{name}   middle {la:.6f}, {lo:.6f}   local x={cx:.1f} z={cz:.1f}   left: {"2024" if a.new else "2018"}, right: 2018 with the model', fill=(255, 255, 255))
     sheet.save(out / f'{name}.png')
     print(out / f'{name}.png')

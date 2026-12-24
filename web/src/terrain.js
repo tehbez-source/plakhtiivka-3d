@@ -1,4 +1,4 @@
-// Ground surface: the 30 m terrain model, the river bed cut into it, and the relief-map colouring.
+// Ground surface: the height grid, the river channel and the dam shaped on it, and the relief-map colouring.
 import * as THREE from 'three';
 
 const SUB = 10; // cells along the river are split this many times, enough to shape the channel
@@ -41,39 +41,70 @@ export function createTerrain(data) {
       : h(i + 1, j + 1) + (h(i, j + 1) - h(i + 1, j + 1)) * (1 - u) + (h(i + 1, j) - h(i + 1, j + 1)) * (1 - v);
   };
 
+  // The river: every stretch of its line knows the height of the water, the width of the channel between the tops
+  // of its banks and the run of a bank (short for the concrete walls of the spillway).
   const river = bins(40), solid = bins(40);
-  for (const { p: line } of data.streams) for (let i = 0; i < line.length - 1; i++) {
-    const a = line[i], b = line[i + 1], m = ch.top + 12;
-    river.add(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, [a, b]);
+  for (const st of data.streams) for (let i = 0; i < st.p.length - 1; i++) {
+    const a = st.p[i], b = st.p[i + 1], m = ch.top + 12;
+    const seg = st.y
+      ? { a, b, ya: st.y[i], yb: st.y[i + 1], wa: st.ws[i], wb: st.ws[i + 1], ra: st.r[i], rb: st.r[i + 1] }
+      : { a, b, wa: ch.top * 2, wb: ch.top * 2, ra: ch.top - ch.bed, rb: ch.top - ch.bed }; // scene without a water profile
+    river.add(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, seg);
   }
-  // road embankments and the dam are left uncut
+  // road embankments are left uncut: the water passes under them in pipes
   for (const c of data.crossings) solid.add(c[0] - 20, c[1] - 20, c[0] + 20, c[1] + 20, c);
-  for (let i = 0; i < data.dam.length - 1; i++) {
-    const a = data.dam[i], b = data.dam[i + 1];
-    solid.add(Math.min(a[0], b[0]) - 12, Math.min(a[1], b[1]) - 12, Math.max(a[0], b[0]) + 12, Math.max(a[1], b[1]) + 12, { a, b });
-  }
 
   const riverDistance = (x, z) => {
     let d = 1e9;
-    for (const [a, b] of river.at(x, z) || []) d = Math.min(d, segmentDistance(x, z, a, b));
+    for (const s of river.at(x, z) || []) d = Math.min(d, segmentDistance(x, z, s.a, s.b));
     return d;
   };
 
-  const carve = (x, z) => {
-    const d = riverDistance(x, z);
-    if (d >= ch.top) return 0;
-    for (const c of solid.at(x, z) || []) {
-      if (c.a) {
-        if (segmentDistance(x, z, c.a, c.b) < 9) return 0;
-        continue;
-      }
-      const [cx, cz, dx, dz, hw] = c, rx = x - cx, rz = z - cz;
-      if (Math.abs(rx * dx + rz * dz) < 16 && Math.abs(rz * dx - rx * dz) < hw + 1.2) return 0;
+  // the channel cut into ground of height h
+  const channel = (x, z, h) => {
+    let d = 1e9, near = null, at = 0;
+    for (const s of river.at(x, z) || []) {
+      const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / l2));
+      const q = Math.hypot(x - s.a[0] - dx * t, z - s.a[1] - dz * t);
+      if (q < d) { d = q; near = s; at = t; }
     }
-    return ch.depth * Math.min(1, (ch.top - d) / (ch.top - ch.bed));
+    if (!near) return h;
+    const top = (near.wa + (near.wb - near.wa) * at) / 2;
+    if (d >= top) return h;
+    for (const [cx, cz, dx, dz, hw] of solid.at(x, z) || []) {
+      const rx = x - cx, rz = z - cz;
+      if (Math.abs(rx * dx + rz * dz) < 16 && Math.abs(rz * dx - rx * dz) < hw + 1.2) return h;
+    }
+    const run = Math.min(near.ra + (near.rb - near.ra) * at, top - 0.6);
+    const k = Math.min(1, (top - d) / run), slope = k * k * (3 - 2 * k);
+    const bed = near.ya === undefined ? h - ch.depth : near.ya + (near.yb - near.ya) * at - (ch.water ?? 0.35);
+    return h - Math.max(0, h - bed) * slope;
   };
 
-  const height = (x, z) => base(x, z) - carve(x, z);
+  // The dam of the reservoir: an embankment with a flat crest, gentler on the side of the water.
+  const dam = ch.dam;
+  const damBox = dam && dam.line.reduce((q, [x, z]) => [Math.min(q[0], x), Math.min(q[1], z), Math.max(q[2], x), Math.max(q[3], z)], [1e9, 1e9, -1e9, -1e9]);
+  const damDistance = (x, z) => {
+    if (!dam || x < damBox[0] - 45 || x > damBox[2] + 45 || z < damBox[1] - 45 || z > damBox[3] + 45) return null;
+    let d = 1e9, wet = false;
+    for (let i = 0; i < dam.line.length - 1; i++) {
+      const a = dam.line[i], b = dam.line[i + 1], q = segmentDistance(x, z, a, b);
+      if (q < d) { d = q; wet = ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) * dam.side > 0; }
+    }
+    return { d, wet };
+  };
+  const damHeight = (x, z) => {
+    const q = damDistance(x, z);
+    return q ? dam.crest - Math.max(0, q.d - dam.half) / (q.wet ? dam.wet : dam.dry) : -1e9;
+  };
+
+  const height = (x, z) => channel(x, z, Math.max(base(x, z), damHeight(x, z)));
+  const fineHere = (x, z) => {
+    if (riverDistance(x, z) < ch.top + 11) return true;
+    const q = damDistance(x, z);
+    return !!q && q.d < 34;
+  };
 
   let lo = 1e9, hi = -1e9;
   for (let k = 0; k < H.length; k++) { lo = Math.min(lo, H[k] / 10); hi = Math.max(hi, H[k] / 10); }
@@ -143,7 +174,7 @@ export function createTerrain(data) {
       if (n === undefined) {
         const x = t.x0 + i0 * t.step + a * fine, z = t.z0 + j0 * t.step + b * fine;
         n = pos.length / 3;
-        pos.push(x, a % SUB || b % SUB ? height(x, z) : h(i0 + a / SUB, j0 + b / SUB) - carve(x, z), z);
+        pos.push(x, height(x, z), z);
         uv.push(a / (cw * SUB), 1 - b / (chn * SUB));
         seen.set(key, n);
       }
@@ -151,7 +182,7 @@ export function createTerrain(data) {
     };
     for (let j = 0; j < chn; j++) for (let i = 0; i < cw; i++) {
       const x = t.x0 + (i0 + i + 0.5) * t.step, z = t.z0 + (j0 + j + 0.5) * t.step;
-      const n = riverDistance(x, z) < ch.top + 11 ? SUB : 1, s = SUB / n;
+      const n = fineHere(x, z) ? SUB : 1, s = SUB / n;
       for (let q = 0; q < n; q++) for (let p = 0; p < n; p++) {
         const a = i * SUB + p * s, b = j * SUB + q * s;
         const v00 = vertex(a, b), v10 = vertex(a + s, b), v01 = vertex(a, b + s), v11 = vertex(a + s, b + s);

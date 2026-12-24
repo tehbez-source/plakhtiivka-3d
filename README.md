@@ -33,7 +33,7 @@
 
 ## Що справжнє, а що умовне
 
-- **За супутником:** дороги та їхня ширина, місце й розмір будинків, лінії парканів, дерева, колір дахів, центр села.
+- **За супутником:** дороги та їхня ширина, місце й розмір будинків, лінії парканів, місце й висота дерев, колір дахів, центр села.
 - **За фото:** церква, Будинок культури, ліцеї, садки, амбулаторія, сільрада, пам’ятники, парк, в’їзна стела.
 - **Умовно:** висота й оздоблення звичайних будинків, вид і колір парканів, породи дерев, що росте на городах.
 
@@ -43,7 +43,11 @@
 
 - Дороги, водойми, частина будинків: © учасники [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
 - Контури будинків: Microsoft Building Footprints, ODbL.
-- Рельєф: GEDTM30, © OpenGeoHub, CC BY 4.0.
+- Рельєф, змінений і поєднаний із трьох джерел:
+  - Copernicus DEM GLO-30: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Установи програми Copernicus не відповідають за це використання даних.
+  - GEDTM30, © OpenGeoHub, CC BY 4.0.
+  - Лазерні висоти ICESat-2 (ATL03), NASA / NSIDC.
+- Дерева, їхнє місце й висота: High Resolution Canopy Height Maps v2 (CHMv2), Meta та World Resources Institute, CC BY 4.0; змінено: виділено окремі крони.
 - Супутникові знімки Esri World Imagery (Esri, Maxar) використано лише як зразок для звірки, у карту їх не вбудовано.
 - Покриття вулиць: закупівлі сільради на [Prozorro](https://prozorro.gov.ua/).
 

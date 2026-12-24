@@ -1,4 +1,4 @@
-// The river in its cut channel: water, reeds, road crossings and the reservoir dam.
+// The river in its channel: water, reeds, road crossings, the concrete spillway and the dam of the reservoir.
 import * as THREE from 'three';
 import { Mesher, frame, lambert, relief } from './mesher.js';
 
@@ -18,34 +18,58 @@ const normalAt = (p, i) => {
   return [-dz / d, dx / d];
 };
 
-function water(data, terrain, group) {
-  const { depth } = data.channel;
-  const pos = [], ground = [];
-  for (const { p: line } of data.streams) {
-    const p = resample(line, 4);
-    const edge = (i, s) => {
-      const n = normalAt(p, i), x = p[i][0] + n[0] * s, z = p[i][1] + n[1] * s;
-      const bed = terrain.base(p[i][0], p[i][1]) - depth;
-      return { v: [x, bed + 0.35, z], g: bed };
-    };
-    for (let i = 0; i < p.length - 1; i++) {
-      const a = edge(i, -2.6), b = edge(i, 2.6), c = edge(i + 1, 2.6), d = edge(i + 1, -2.6);
-      for (const q of [a, b, c, a, c, d]) { pos.push(...q.v); ground.push(q.g); }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  const base = new Float32Array(pos);
-  geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
-  geo.computeVertexNormals();
-  geo.computeBoundingSphere();
-  relief.push({ geo, base, ground: new Float32Array(ground) });
-  const mesh = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: '#4d7373', shininess: 70, specular: '#88aab8', side: THREE.DoubleSide }));
-  mesh.receiveShadow = true;
-  group.add(mesh);
+// Stream lines with what the scene knows at each point: water height, channel width, run of the bank.
+// A scene without a water profile gets the old fixed channel.
+function profiles(data, terrain) {
+  const ch = data.channel;
+  return data.streams.filter((st) => st.p.length > 1).map((st) => ({
+    p: st.p,
+    y: st.y || st.p.map(([x, z]) => terrain.base(x, z) - ch.depth + 0.35),
+    w: st.ws || st.p.map(() => ch.top * 2),
+    r: st.r || st.p.map(() => ch.top - ch.bed),
+  }));
 }
 
-// Tufts of reeds on the bed and lower banks.
-function reeds(data, terrain, group) {
+// Surfaces that are part of the ground (water, concrete, the faces of the dam): when the relief is exaggerated
+// every vertex rises with its own height, as the terrain does.
+class Ground {
+  constructor() { this.pos = []; this.col = []; this.c = new THREE.Color(); }
+
+  quad(a, b, c, d, col) {
+    this.c.set(col);
+    for (const q of [a, b, c, a, c, d]) { this.pos.push(q[0], q[1], q[2]); this.col.push(this.c.r, this.c.g, this.c.b); }
+  }
+
+  mesh(material) {
+    const geo = new THREE.BufferGeometry();
+    const base = new Float32Array(this.pos), ground = new Float32Array(base.length / 3);
+    for (let i = 0; i < ground.length; i++) ground[i] = base[i * 3 + 1];
+    geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    relief.push({ geo, base, ground });
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+}
+
+function water(lines, group) {
+  const g = new Ground();
+  for (const { p, y, w, r } of lines) {
+    const edge = (i, s) => {
+      const n = normalAt(p, i), top = w[i] / 2, half = top - Math.min(r[i], top - 0.6) + (r[i] < 1 ? 0 : 0.3);
+      return [p[i][0] + n[0] * s * half, y[i], p[i][1] + n[1] * s * half];
+    };
+    for (let i = 0; i < p.length - 1; i++) g.quad(edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1), '#ffffff');
+  }
+  const material = new THREE.MeshPhongMaterial({ color: '#4d7373', shininess: 70, specular: '#88aab8', side: THREE.DoubleSide });
+  group.add(g.mesh(material));
+}
+
+// Tufts of reeds on the bed and the lower banks, as wide as the channel is.
+function reeds(data, lines, terrain, group) {
   const tuft = [];
   for (let k = 0; k < 5; k++) {
     const a = k * 2.4, r = 0.28 * (k % 3) / 2, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1 + 0.35 * ((k * 7) % 3) / 2;
@@ -61,17 +85,18 @@ function reeds(data, terrain, group) {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const spots = [];
-  const { bed, top } = data.channel;
-  for (const { p: line } of data.streams) {
-    const p = resample(line, 1.6);
-    p.forEach((q, i) => {
-      const n = normalAt(p, i);
+  for (const { p, w, r } of lines) for (let i = 0; i < p.length - 1; i++) {
+    if (r[i] < 1) continue; // concrete
+    const top = w[i] / 2, bed = top - Math.min(r[i], top - 0.6);
+    const len = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]), n = normalAt(p, i);
+    for (let k = 0; k < len / 1.6; k++) {
+      const t = rnd();
       for (const side of [-1, 1]) {
         if (rnd() < 0.3) continue;
-        const s = side * (2.3 + rnd() * (bed - 2.3 + (rnd() < 0.3 ? (top - bed) * 0.5 : 0.6)));
-        spots.push([q[0] + n[0] * s + rnd() - 0.5, q[1] + n[1] * s + rnd() - 0.5]);
+        const s = side * (Math.max(bed - 0.4, 0.3) + rnd() * (rnd() < 0.35 ? top - bed : 0.9));
+        spots.push([p[i][0] + (p[i + 1][0] - p[i][0]) * t + n[0] * s + rnd() - 0.5, p[i][1] + (p[i + 1][1] - p[i][1]) * t + n[1] * s + rnd() - 0.5]);
       }
-    });
+    }
   }
   // blocks of 600 m so that off-screen reeds are not drawn
   const blocks = new Map();
@@ -105,11 +130,18 @@ function reeds(data, terrain, group) {
 }
 
 // Embankment crossing: concrete head walls with culvert openings, parapets or railings along the road.
-function crossings(data, terrain, m) {
-  const { depth, top } = data.channel;
+function crossings(data, lines, terrain, m) {
+  const water = data.channel.water ?? 0.35;
   for (const [x, z, dx, dz, hw, main] of data.crossings) {
     const ang = Math.atan2(dz, dx), f = frame(x, z, ang); // u along the road, v along the river
     const deck = terrain.base(x, z);
+    // the channel where the road crosses it
+    let top = data.channel.top, bed = deck - data.channel.depth, best = 1e9;
+    for (const { p, y, w } of lines) for (let i = 0; i < p.length; i++) {
+      const d = Math.hypot(p[i][0] - x, p[i][1] - z);
+      if (d < best) { best = d; top = w[i] / 2; bed = y[i] - water; }
+    }
+    const depth = Math.max(deck - bed, 1.2);
     m.gy = deck;
     const half = top + 1.5, wall = hw + 2.8;
     const box = (u, v, lu, lv, y0, y1, col, cap = col) => {
@@ -120,19 +152,20 @@ function crossings(data, terrain, m) {
       // deep enough to stay closed when the relief is exaggerated
       box(0, s * wall, half * 2, 0.55, -depth * 3, 0.12, '#a9a69c', '#c9c6bc');
       box(0, s * (wall + 0.03), half * 2 + 0.2, 0.66, 0.02, 0.22, '#c4c1b6');
-      for (const u of [-1.35, 1.35]) { // two concrete pipes
-        const v = s * (wall + 0.3), cy = deck - depth + 0.85;
+      const pipes = top > 5.5 ? [-1.35, 1.35] : [0];
+      for (const u of pipes) { // concrete pipes
+        const v = s * (wall + 0.3), cy = bed + 0.8;
         const ring = (r, w, col) => {
           for (let k = 0; k < 12; k++) {
             const a = k * Math.PI / 6, b = (k + 1) * Math.PI / 6;
             m.tri(f(u, v + s * w, cy), f(u + Math.cos(a) * r, v + s * w, cy + Math.sin(a) * r), f(u + Math.cos(b) * r, v + s * w, cy + Math.sin(b) * r), col);
           }
         };
-        ring(0.95, 0, '#c2bfb4');
-        ring(0.72, 0.02, '#1b1d1c');
+        ring(0.9, 0, '#c2bfb4');
+        ring(0.68, 0.02, '#1b1d1c');
       }
       // wing walls stepping down along the banks
-      for (const u of [-half, half]) for (let k = 0; k < 4; k++) box(u, s * (wall + 0.6 + k * 1.1), 0.45, 1.15, -depth * 3, -0.25 - k * 0.55, '#a9a69c');
+      for (const u of [-half, half]) for (let k = 0; k < 4; k++) box(u, s * (wall + 0.6 + k * 1.1), 0.45, 1.15, -depth * 3, -0.25 - k * Math.min(0.55, depth / 5), '#a9a69c');
       const rail = hw + 1.55;
       if (main) { // steel railing over the channel
         for (let u = -half; u <= half + 0.01; u += 2) box(u, s * rail, 0.14, 0.14, -0.3, 1.1, '#e8e6dd');
@@ -148,40 +181,82 @@ function crossings(data, terrain, m) {
   }
 }
 
-function dam(data, terrain, m) {
-  const water = data.water.find((w) => w.dam) || data.water[0];
-  if (!data.dam.length || !water) return;
-  const level = water.level, crest = level + 1.8;
-  const cx = water.ring.reduce((s, p) => s + p[0], 0) / water.ring.length;
-  const cz = water.ring.reduce((s, p) => s + p[1], 0) / water.ring.length;
-  const p = resample(data.dam, 5);
-  m.gy = level;
+// The dam as on the satellite picture: concrete slabs on the water side, a track on the crest.
+// Its body is part of the terrain (terrain.js); here are its surfaces.
+function dam(data, terrain, g) {
+  const d = data.channel.dam;
+  if (!d) return;
+  const p = resample(d.line, 4);
   const at = (i, off, y) => {
-    let n = normalAt(p, i);
-    if ((cx - p[i][0]) * n[0] + (cz - p[i][1]) * n[1] < 0) n = [-n[0], -n[1]]; // positive = towards the water
-    return [p[i][0] + n[0] * off, y, p[i][1] + n[1] * off];
+    const n = normalAt(p, i);
+    return [p[i][0] + n[0] * off * d.side, y, p[i][1] + n[1] * off * d.side]; // positive = towards the water
   };
+  const foot = d.level - 1.2, reach = d.half + (d.crest - foot) * d.wet;
   for (let i = 0; i < p.length - 1; i++) {
-    const g0 = terrain.base(...at(i, -12, 0).filter((_, k) => k !== 1)) - 1.5;
-    const g1 = terrain.base(...at(i + 1, -12, 0).filter((_, k) => k !== 1)) - 1.5;
-    const slab = i % 2 ? '#c3bfb2' : '#b4b0a4';
-    m.quad(at(i, 3, crest), at(i + 1, 3, crest), at(i + 1, 10, level - 1.5), at(i, 10, level - 1.5), slab);
-    m.quad(at(i, 3, crest), at(i + 1, 3, crest), at(i + 1, -3, crest), at(i, -3, crest), '#b9a98a');
-    m.quad(at(i, -3, crest), at(i + 1, -3, crest), at(i + 1, -13, Math.min(g1, crest)), at(i, -13, Math.min(g0, crest)), '#72904e');
-    m.quad(at(i, 2.8, crest), at(i + 1, 2.8, crest), at(i + 1, 2.8, crest + 0.35), at(i, 2.8, crest + 0.35), '#d6d3c8');
+    // where the bank is higher than the dam there is nothing to face
+    const mid = at(i, d.half + 2, 0);
+    if (terrain.base(mid[0], mid[2]) > d.crest - 0.4) continue;
+    const slab = (i >> 1) % 2 ? '#c3bfb2' : '#b4b0a4';
+    g.quad(at(i, d.half - 0.1, d.crest + 0.07), at(i + 1, d.half - 0.1, d.crest + 0.07), at(i + 1, reach, foot + 0.07), at(i, reach, foot + 0.07), slab);
+    g.quad(at(i, d.half - 0.3, d.crest + 0.06), at(i + 1, d.half - 0.3, d.crest + 0.06), at(i + 1, -d.half + 0.3, d.crest + 0.06), at(i, -d.half + 0.3, d.crest + 0.06), '#b9a98a');
+    // kerb of the slabs along the crest
+    g.quad(at(i, d.half - 0.1, d.crest + 0.07), at(i + 1, d.half - 0.1, d.crest + 0.07), at(i + 1, d.half - 0.1, d.crest + 0.4), at(i, d.half - 0.1, d.crest + 0.4), '#d6d3c8');
+    g.quad(at(i, d.half - 0.45, d.crest + 0.4), at(i + 1, d.half - 0.45, d.crest + 0.4), at(i + 1, d.half - 0.1, d.crest + 0.4), at(i, d.half - 0.1, d.crest + 0.4), '#dedbd0');
+    g.quad(at(i, d.half - 0.45, d.crest + 0.06), at(i + 1, d.half - 0.45, d.crest + 0.06), at(i + 1, d.half - 0.45, d.crest + 0.4), at(i, d.half - 0.45, d.crest + 0.4), '#cfccc1');
+  }
+}
+
+// The spillway: a concrete chute from the reservoir down to the canal, and the slab that carries the crest track over it.
+function spillway(data, lines, terrain, g) {
+  const sp = data.channel.spillway, d = data.channel.dam;
+  if (!sp) return;
+  const water = data.channel.water ?? 0.35;
+  for (const line of lines) {
+    const n = line.p.length;
+    if (line.r[0] >= 1 && line.r[n - 1] >= 1) continue;
+    // points of the chute, from its head
+    const order = line.r[0] < 1 ? [...Array(n).keys()] : [...Array(n).keys()].reverse();
+    const idx = order.filter((i) => line.r[i] < 1);
+    const p = idx.map((i) => line.p[i]), y = idx.map((i) => line.y[i] - water), half = idx.map((i) => line.w[i] / 2);
+    const at = (i, off, h) => { const q = normalAt(p, i); return [p[i][0] + q[0] * off, h, p[i][1] + q[1] * off]; };
+    for (let i = 0; i < p.length - 1; i++) {
+      const col = i % 2 ? '#bdb9ac' : '#b1ad9f';
+      g.quad(at(i, -half[i], y[i] + 0.05), at(i, half[i], y[i] + 0.05), at(i + 1, half[i + 1], y[i + 1] + 0.05), at(i + 1, -half[i + 1], y[i + 1] + 0.05), col);
+      for (const s of [-1, 1]) {
+        const top = (k) => y[k] + water + 1.3; // as high as the banks of the canal below
+        const a = top(i), b = top(i + 1), in0 = s * (half[i] - 0.05), in1 = s * (half[i + 1] - 0.05), out0 = s * (half[i] + 0.4), out1 = s * (half[i + 1] + 0.4);
+        g.quad(at(i, in0, y[i]), at(i + 1, in1, y[i + 1]), at(i + 1, in1, b), at(i, in0, a), '#a9a69c');
+        g.quad(at(i, in0, a), at(i + 1, in1, b), at(i + 1, out1, b), at(i, out0, a), '#c9c6bc');
+        g.quad(at(i, out0, y[i]), at(i + 1, out1, y[i + 1]), at(i + 1, out1, b), at(i, out0, a), '#a9a69c');
+      }
+    }
+    if (!d || p.length < 3) continue;
+    // slab bridge at the head of the chute, level with the crest of the dam
+    const k = 1, w = half[k] + 1.6, top = d.crest + 0.08;
+    const corner = (u, v, h) => { const q = normalAt(p, k), t = [q[1], -q[0]]; return [p[k][0] + q[0] * v + t[0] * u, h, p[k][1] + q[1] * v + t[1] * u]; };
+    g.quad(corner(-3, -w, top), corner(3, -w, top), corner(3, w, top), corner(-3, w, top), '#bfbbae');
+    g.quad(corner(-3, -w, top - 0.45), corner(3, -w, top - 0.45), corner(3, w, top - 0.45), corner(-3, w, top - 0.45), '#8f8c82');
+    for (const u of [-3, 3]) {
+      g.quad(corner(u, -w, top - 0.45), corner(u, w, top - 0.45), corner(u, w, top), corner(u, -w, top), '#a9a69c');
+      g.quad(corner(u, -w, top), corner(u, w, top), corner(u, w, top + 0.75), corner(u, -w, top + 0.75), '#d6d3c8'); // parapet
+    }
   }
 }
 
 export function createRiver(data, terrain) {
   const group = new THREE.Group();
-  water(data, terrain, group);
-  reeds(data, terrain, group);
+  const lines = profiles(data, terrain);
+  water(lines, group);
+  reeds(data, lines, terrain, group);
   const m = new Mesher();
-  crossings(data, terrain, m);
-  dam(data, terrain, m);
+  crossings(data, lines, terrain, m);
   const mesh = m.build(lambert());
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   group.add(mesh);
+  const g = new Ground();
+  dam(data, terrain, g);
+  spillway(data, lines, terrain, g);
+  if (g.pos.length) group.add(g.mesh(lambert()));
   return group;
 }
