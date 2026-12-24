@@ -10,7 +10,8 @@ import shapely
 import shapely.ops
 from roadmeasure import frame
 
-STEP = 6.0
+STEP = 5.0
+W_VERGE, W_PRIOR, W_JUMP, W_THIN = 0.035, 0.03, 0.08, 1.6   # tuned on 30 places read by eye, checked on others
 OFFSETS = np.arange(5.0, 22.01, 0.5)
 
 
@@ -50,19 +51,23 @@ def line_offsets(images, pts, half_width, side, tree, footprints):
     prior = _fill(_fronts(p, nrm, side, tree, footprints), 6, 11.0) - 0.4
     prior = np.clip(prior, half_width + 2.6, 18.0)
     along = np.stack([nrm[:, 1], -nrm[:, 0]], 1)
-    score = np.zeros((len(p), len(OFFSETS)))
-    for j, d in enumerate(OFFSETS):
-        c = p + nrm * side * d
-        strip = c[:, None, :] + along[:, None, :] * np.linspace(-3, 3, 9)[None, :, None]
-        for im in images:
-            a = im.sample(*np.moveaxis(strip + (nrm * side * 0.6)[:, None, :], 2, 0)).mean(-1)
-            b = im.sample(*np.moveaxis(strip - (nrm * side * 0.6)[:, None, :], 2, 0)).mean(-1)
-            # a line counts when the step across is the same all along the strip
-            score[:, j] += np.abs(np.median(a - b, axis=1))
-    score = score / max(np.percentile(score, 95), 1e-6)
-    score -= 0.07 * (OFFSETS[None, :] - prior[:, None]) ** 2
+    # the picture of April 2018 only: the later one lies 3-4 m off, which blurs a line this thin
+    im = images[0]
+    reach = np.arange(OFFSETS[0] - 3.0, OFFSETS[-1] + 3.01, 0.25)
+    strip = p[:, None, None] + nrm[:, None, None] * side * reach[None, :, None, None] + along[:, None, None] * np.linspace(-STEP * 0.6, STEP * 0.6, 11)[None, None, :, None]
+    c = im.sample(strip[..., 0], strip[..., 1])                                  # stations x distance x along x colour
+    lum, green = c.mean(-1), c[..., 1] - np.maximum(c[..., 0], c[..., 2])
+    at = lambda v, o: v[:, np.searchsorted(reach, OFFSETS + o - 1e-6)]
+    med = lambda v: np.median(v, axis=2)
+    step = np.abs(med(at(lum, 0.5) - at(lum, -0.5)))                            # an edge, the same all along the strip
+    thin = np.abs(med(at(lum, 0.0) - 0.5 * (at(lum, 0.75) + at(lum, -0.75))))    # a line, light or dark
+    band = lambda v, a, b: np.mean([med(at(v, o)) for o in np.arange(a, b + 0.01, 0.5)], 0)
+    verge = np.clip(band(green, -2.5, -0.5) - band(green, 0.5, 2.5), -12, 12)      # grass outside, yard inside
+    score = step + W_THIN * thin
+    score = score / max(np.percentile(score, 95), 1e-6) + W_VERGE * verge
+    score -= W_PRIOR * (OFFSETS[None, :] - prior[:, None]) ** 2
     score[:, OFFSETS < half_width + 2.2] = -1e3
-    jump = 0.22 * (OFFSETS[:, None] - OFFSETS[None, :]) ** 2
+    jump = W_JUMP * np.minimum((OFFSETS[:, None] - OFFSETS[None, :]) ** 2, 9.0)   # neighbours may stand back by some metres
     best, back = score[0].copy(), []
     for i in range(1, len(p)):
         total = best[:, None] - jump
@@ -72,8 +77,8 @@ def line_offsets(images, pts, half_width, side, tree, footprints):
     for b in reversed(back):
         path.append(int(b[path[-1]]))
     off = OFFSETS[path[::-1]]
-    if len(off) > 4:
-        off = np.convolve(np.pad(off, 2, 'edge'), np.ones(5) / 5, 'valid')
+    if len(off) > 4:                                       # a median keeps the steps between households
+        off = np.median(np.stack([np.pad(off, 2, 'edge')[k:k + len(off)] for k in range(5)]), 0)
     return s, p, nrm, off
 
 
@@ -97,15 +102,15 @@ def build(images, streets, footprints, blocked, drives, bound, rng, homes=None):
             s, p, nrm, off = line_offsets(images, pts, width / 2, side, tree, footprints)
             if len(p) < 2:
                 continue
-            if len(off) > 8:                                  # fences are straight: no wobble from station to station
-                off = np.convolve(np.pad(off, 4, 'edge'), np.ones(9) / 9, 'valid')
-            line = LineString(p + nrm * side * off[:, None]).simplify(0.45)
+            if len(off) > 4:
+                off = np.convolve(np.pad(off, 1, 'edge'), [0.25, 0.5, 0.25], 'valid')
+            line = LineString(p + nrm * side * off[:, None]).simplify(0.35)
             edges.append(np.array(line.coords))
             # yards: stretches with a building behind them; short gaps belong to the yard next door
             along = np.arange(0, line.length, 2.0)
             u = np.stack([np.interp(along / line.length, np.linspace(0, 1, len(nrm)), nrm[:, k]) for k in (0, 1)], 1) * side
             q = np.array([line.interpolate(t).coords[0] for t in along])
-            yard = np.array([len(yards.query(Point(a + b * 11).buffer(17), predicate='intersects')) > 0 for a, b in zip(q, u)])
+            yard = np.array([len(yards.query(Point(a + b * 10).buffer(13), predicate='intersects')) > 0 for a, b in zip(q, u)])
             sides.append((n, line, along, yard, u))
         if len(edges) == 2:
             corridors.append((n, shapely.Polygon(np.concatenate([edges[0], edges[1][::-1]])).buffer(0)))
