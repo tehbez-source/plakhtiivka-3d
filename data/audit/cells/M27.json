@@ -1,0 +1,17 @@
+{
+  "cell": "M27",
+  "checked": "2026-12-24",
+  "buildings_seen": 47,
+  "ok": 47,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10181,
+      "lon": 29.72617,
+      "x": 321.8,
+      "z": -200.9,
+      "note": "Tiny isolated outline in grass/yard with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

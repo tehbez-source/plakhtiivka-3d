@@ -1,0 +1,17 @@
+{
+  "cell": "H35",
+  "checked": "2026-12-24",
+  "buildings_seen": 25,
+  "ok": 25,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08699,
+      "lon": 29.71481,
+      "x": -555.2,
+      "z": 1446.1,
+      "note": "Tiny rotated diamond outline in yard/trees with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

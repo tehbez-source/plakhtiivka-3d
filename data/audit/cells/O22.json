@@ -1,0 +1,26 @@
+{
+  "cell": "O22",
+  "checked": "2026-12-24",
+  "buildings_seen": 33,
+  "ok": 32,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11187,
+      "lon": 29.73197,
+      "x": 769.8,
+      "z": -1318.9,
+      "note": "Tiny rotated diamond outline in yard/trees with no roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11047,
+      "lon": 29.73335,
+      "x": 875.8,
+      "z": -1163.9,
+      "note": "Small outline on ruined/roofless pale foundation",
+      "confidence": "low"
+    }
+  ]
+}

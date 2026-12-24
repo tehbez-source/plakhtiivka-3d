@@ -1,0 +1,105 @@
+{
+  "cell": "P15",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.12381,
+      "lon": 29.73611,
+      "x": 1089.5,
+      "z": -2646.4,
+      "ring": [
+        [
+          1086.8,
+          -2653.9
+        ],
+        [
+          1097.8,
+          -2647.9
+        ],
+        [
+          1091.8,
+          -2638.9
+        ],
+        [
+          1081.8,
+          -2644.9
+        ],
+        [
+          1086.8,
+          -2653.9
+        ]
+      ],
+      "note": "Outline sits entirely on the dark north shadow ~8 m north of the white-roofed building",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.12345,
+      "lon": 29.73584,
+      "x": 1068.3,
+      "z": -2606.6,
+      "ring": [
+        [
+          1073.8,
+          -2643.9
+        ],
+        [
+          1078.8,
+          -2640.9
+        ],
+        [
+          1054.8,
+          -2598.9
+        ],
+        [
+          1079.8,
+          -2581.9
+        ],
+        [
+          1075.8,
+          -2576.9
+        ],
+        [
+          1046.8,
+          -2596.9
+        ],
+        [
+          1073.8,
+          -2643.9
+        ]
+      ],
+      "note": "Long L-shaped farm structure (possibly roofless/ruined barn) has no outline",
+      "confidence": "low"
+    },
+    {
+      "type": "tree",
+      "lat": 46.12384,
+      "lon": 29.73482,
+      "x": 989.8,
+      "z": -2648.9,
+      "note": "Extra tree dots placed inside dark shadows of earthen trench bunkers and along barn shadows",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.12307,
+      "lon": 29.73585,
+      "x": 1068.8,
+      "z": -2563.9,
+      "note": "Yellow road edges are shifted ~4-5 m SW of the visible pale dirt road",
+      "confidence": "high"
+    },
+    {
+      "type": "fence",
+      "lat": 46.12316,
+      "lon": 29.73598,
+      "x": 1078.8,
+      "z": -2573.9,
+      "note": "Red fence drawn along farm road edge where no fence is visible",
+      "confidence": "medium"
+    }
+  ]
+}

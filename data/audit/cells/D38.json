@@ -1,0 +1,17 @@
+{
+  "cell": "D38",
+  "checked": "2026-12-24",
+  "buildings_seen": 37,
+  "ok": 37,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08235,
+      "lon": 29.7049,
+      "x": -1320.2,
+      "z": 1961.1,
+      "note": "Small rotated diamond violet outline in trees/yard with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

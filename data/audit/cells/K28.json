@@ -1,0 +1,17 @@
+{
+  "cell": "K28",
+  "checked": "2026-12-24",
+  "buildings_seen": 36,
+  "ok": 36,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10013,
+      "lon": 29.72143,
+      "x": -44.2,
+      "z": -14.9,
+      "note": "Outline placed over a sunken earthen/concrete trench or roofless ruin rather than a roofed building",
+      "confidence": "medium"
+    }
+  ]
+}

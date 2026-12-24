@@ -1,0 +1,65 @@
+{
+  "cell": "Q25",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.10623,
+      "lon": 29.73686,
+      "x": 1146.8,
+      "z": -692.2,
+      "ring": [
+        [
+          1138.8,
+          -701.9
+        ],
+        [
+          1154.8,
+          -701.9
+        ],
+        [
+          1154.8,
+          -680.9
+        ],
+        [
+          1146.8,
+          -680.9
+        ],
+        [
+          1146.8,
+          -693.9
+        ],
+        [
+          1138.8,
+          -693.9
+        ],
+        [
+          1138.8,
+          -701.9
+        ]
+      ],
+      "note": "Two outlines over the L-shaped building are shifted ~5 m N and extend ~6 m W into trees",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.10611,
+      "lon": 29.73657,
+      "x": 1124.8,
+      "z": -678.9,
+      "note": "Small outline sits on bare red soil/trees north of the tiny white shed",
+      "confidence": "high"
+    },
+    {
+      "type": "fence",
+      "lat": 46.10629,
+      "lon": 29.73677,
+      "x": 1139.8,
+      "z": -698.9,
+      "note": "Red fence cuts directly through the L-shaped building",
+      "confidence": "high"
+    }
+  ]
+}

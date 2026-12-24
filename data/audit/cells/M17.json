@@ -1,0 +1,17 @@
+{
+  "cell": "M17",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.12058,
+      "lon": 29.72622,
+      "x": 325.8,
+      "z": -2286.9,
+      "note": "Several extra tree dots on bare ground/roadside shadows",
+      "confidence": "medium"
+    }
+  ]
+}

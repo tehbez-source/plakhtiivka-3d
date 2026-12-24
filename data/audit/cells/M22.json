@@ -1,0 +1,44 @@
+{
+  "cell": "M22",
+  "checked": "2026-12-24",
+  "buildings_seen": 36,
+  "ok": 35,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11082,
+      "lon": 29.7267,
+      "x": 362.8,
+      "z": -1202.9,
+      "note": "Tiny outline on bush/yard with no roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11038,
+      "lon": 29.72823,
+      "x": 480.8,
+      "z": -1153.9,
+      "note": "Small isolated outline on grass/garden in SE with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.11146,
+      "lon": 29.7271,
+      "x": 393.8,
+      "z": -1273.9,
+      "note": "Yellow lane edges sit ~5 m north of the visible curved dirt lane",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.11178,
+      "lon": 29.72684,
+      "x": 373.8,
+      "z": -1308.9,
+      "note": "~40 extra tree dots scattered over open pasture in northern quadrant",
+      "confidence": "high"
+    }
+  ]
+}

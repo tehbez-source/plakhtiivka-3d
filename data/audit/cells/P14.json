@@ -1,0 +1,70 @@
+{
+  "cell": "P14",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.12485,
+      "lon": 29.73622,
+      "x": 1097.8,
+      "z": -2761.9,
+      "ring": [
+        [
+          1095.8,
+          -2765.9
+        ],
+        [
+          1102.8,
+          -2762.9
+        ],
+        [
+          1099.8,
+          -2757.9
+        ],
+        [
+          1092.8,
+          -2760.9
+        ],
+        [
+          1095.8,
+          -2765.9
+        ]
+      ],
+      "note": "Outline sits on the dark north shadow ~5 m north of the small white roof",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.12454,
+      "lon": 29.73534,
+      "x": 1029.8,
+      "z": -2727.4,
+      "ring": [
+        [
+          1025.8,
+          -2731.9
+        ],
+        [
+          1035.8,
+          -2727.9
+        ],
+        [
+          1033.8,
+          -2722.9
+        ],
+        [
+          1023.8,
+          -2726.9
+        ],
+        [
+          1025.8,
+          -2731.9
+        ]
+      ],
+      "note": "Outline sits on bare grass/shadow ~6 m north of the small shed at the south edge",
+      "confidence": "high"
+    }
+  ]
+}

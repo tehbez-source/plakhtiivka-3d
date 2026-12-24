@@ -1,0 +1,26 @@
+{
+  "cell": "C30",
+  "checked": "2026-12-24",
+  "buildings_seen": 4,
+  "ok": 4,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09715,
+      "lon": 29.70244,
+      "x": -1510.2,
+      "z": 317.1,
+      "note": "Rotated diamond outline placed on the dark shadow of a mast/water tower; no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09611,
+      "lon": 29.70218,
+      "x": -1530.2,
+      "z": 432.1,
+      "note": "Rotated diamond outline placed on a mast/tower base shadow; no building",
+      "confidence": "high"
+    }
+  ]
+}

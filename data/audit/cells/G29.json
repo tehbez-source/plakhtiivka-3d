@@ -1,0 +1,17 @@
+{
+  "cell": "G29",
+  "checked": "2026-12-24",
+  "buildings_seen": 45,
+  "ok": 45,
+  "findings": [
+    {
+      "type": "fence",
+      "lat": 46.09785,
+      "lon": 29.7111,
+      "x": -841.2,
+      "z": 239.1,
+      "note": "Floating red fence segment in open grass east of the road curve",
+      "confidence": "medium"
+    }
+  ]
+}

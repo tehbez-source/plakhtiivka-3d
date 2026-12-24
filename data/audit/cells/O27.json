@@ -1,0 +1,48 @@
+{
+  "cell": "O27",
+  "checked": "2026-12-24",
+  "buildings_seen": 8,
+  "ok": 8,
+  "findings": [
+    {
+      "type": "fence",
+      "lat": 46.10181,
+      "lon": 29.73257,
+      "x": 815.8,
+      "z": -200.9,
+      "note": "Red fence cuts directly through the south edge of the orange elevator building at (12,24)",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.10268,
+      "lon": 29.73179,
+      "x": 755.8,
+      "z": -297.4,
+      "ring": [
+        [
+          755.8,
+          -316.9
+        ],
+        [
+          765.8,
+          -313.9
+        ],
+        [
+          755.8,
+          -277.9
+        ],
+        [
+          745.8,
+          -280.9
+        ],
+        [
+          755.8,
+          -316.9
+        ]
+      ],
+      "note": "Long narrow pale roof or ruined shed partly obscured by trees west of the silos has no outline",
+      "confidence": "low"
+    }
+  ]
+}

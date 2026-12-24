@@ -1,0 +1,17 @@
+{
+  "cell": "K32",
+  "checked": "2026-12-24",
+  "buildings_seen": 29,
+  "ok": 29,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09366,
+      "lon": 29.72187,
+      "x": -10.2,
+      "z": 704.1,
+      "note": "Tiny narrow outline on roadside grass/vehicle with no building",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "cell": "C26",
+  "checked": "2026-12-24",
+  "buildings_seen": 6,
+  "ok": 5,
+  "findings": [
+    {
+      "type": "missing",
+      "lat": 46.10381,
+      "lon": 29.70161,
+      "x": -1573.7,
+      "z": -422.9,
+      "ring": [
+        [
+          -1576.2,
+          -426.9
+        ],
+        [
+          -1571.2,
+          -426.9
+        ],
+        [
+          -1571.2,
+          -418.9
+        ],
+        [
+          -1576.2,
+          -418.9
+        ],
+        [
+          -1576.2,
+          -426.9
+        ]
+      ],
+      "note": "Small white-roofed shed between the 3rd and 4th orange farm barns has no outline",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -22,6 +22,12 @@ m = Measure()
 inside = {w for w, _, p in highways if LineString(p).intersects(near)}
 line = {w: (m.centre(f) if w in inside else f) for (w, _, _), f in zip(highways, first)}
 
+old = json.loads((ROOT / 'data/roads_measured.json').read_text(encoding='utf-8')) if (ROOT / 'data/roads_measured.json').exists() else {}
+for w in inside:
+    known = [q[2] for q in old[w]['p']] if w in old else [4.5]
+    for _ in range(2):
+        line[w] = m.refine(line[w], float(np.median(known)), pins=streets.PINS.get(w, ()))
+
 # ways that met in OpenStreetMap must still meet: pull each such end onto the road it joined
 original = {w: LineString(p) for w, _, p in highways}
 for w, _, p in highways:

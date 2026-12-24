@@ -1,0 +1,17 @@
+{
+  "cell": "O28",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 2,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10059,
+      "lon": 29.73136,
+      "x": 722.8,
+      "z": -65.9,
+      "note": "Square outline over bare grass/yard east of the house with no building",
+      "confidence": "high"
+    }
+  ]
+}

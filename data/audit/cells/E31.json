@@ -1,0 +1,35 @@
+{
+  "cell": "E31",
+  "checked": "2026-12-24",
+  "buildings_seen": 22,
+  "ok": 22,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09533,
+      "lon": 29.7054,
+      "x": -1281.2,
+      "z": 519.1,
+      "note": "Small outline on bare grass with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09536,
+      "lon": 29.70554,
+      "x": -1270.2,
+      "z": 516.1,
+      "note": "Narrow outline placed on a parked blue truck/trailer",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.0952,
+      "lon": 29.70604,
+      "x": -1232.2,
+      "z": 533.1,
+      "note": "Small outline in dense trees with no visible roof",
+      "confidence": "high"
+    }
+  ]
+}

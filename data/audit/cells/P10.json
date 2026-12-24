@@ -1,0 +1,79 @@
+{
+  "cell": "P10",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.1326,
+      "lon": 29.73503,
+      "x": 1005.5,
+      "z": -3622.9,
+      "ring": [
+        [
+          999.8,
+          -3619.9
+        ],
+        [
+          1005.8,
+          -3615.9
+        ],
+        [
+          1011.8,
+          -3625.9
+        ],
+        [
+          1004.8,
+          -3629.9
+        ],
+        [
+          999.8,
+          -3619.9
+        ]
+      ],
+      "note": "Violet outline is shifted ~1.5 m NE and slightly oversized over the grey roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "wrong_size",
+      "lat": 46.13274,
+      "lon": 29.73464,
+      "x": 975.3,
+      "z": -3638.9,
+      "ring": [
+        [
+          974.8,
+          -3644.9
+        ],
+        [
+          979.8,
+          -3642.9
+        ],
+        [
+          975.8,
+          -3632.9
+        ],
+        [
+          970.8,
+          -3634.9
+        ],
+        [
+          974.8,
+          -3644.9
+        ]
+      ],
+      "note": "Outline covers only the north half of an ~11x5 m brownish roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "tree",
+      "lat": 46.13315,
+      "lon": 29.7352,
+      "x": 1018.8,
+      "z": -3683.9,
+      "note": "Group of ~10 trees on the northern peninsula is missing from the model",
+      "confidence": "high"
+    }
+  ]
+}

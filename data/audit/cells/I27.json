@@ -1,0 +1,17 @@
+{
+  "cell": "I27",
+  "checked": "2026-12-24",
+  "buildings_seen": 20,
+  "ok": 20,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.10238,
+      "lon": 29.71674,
+      "x": -406.2,
+      "z": -264.9,
+      "note": "Line of ~15 extra cyan tree dots along bare dark field border where no trees stand",
+      "confidence": "medium"
+    }
+  ]
+}

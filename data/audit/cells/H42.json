@@ -1,0 +1,17 @@
+{
+  "cell": "H42",
+  "checked": "2026-12-24",
+  "buildings_seen": 0,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.0752,
+      "lon": 29.71508,
+      "x": -534.2,
+      "z": 2756.1,
+      "note": "Violet outline over small roofless ruined concrete pad/foundation in open pasture",
+      "confidence": "medium"
+    }
+  ]
+}

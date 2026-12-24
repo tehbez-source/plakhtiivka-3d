@@ -1,0 +1,17 @@
+{
+  "cell": "I38",
+  "checked": "2026-12-24",
+  "buildings_seen": 25,
+  "ok": 25,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08173,
+      "lon": 29.71711,
+      "x": -377.2,
+      "z": 2030.1,
+      "note": "Small rotated square violet outline on grass/trees east of road with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

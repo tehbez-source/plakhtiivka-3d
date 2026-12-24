@@ -1,0 +1,17 @@
+{
+  "cell": "L13",
+  "checked": "2026-12-24",
+  "buildings_seen": 0,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.12709,
+      "lon": 29.7259,
+      "x": 300.8,
+      "z": -3010.9,
+      "note": "Violet outline placed on an unplowed oval grass mound/kurgan in a field; no building exists",
+      "confidence": "high"
+    }
+  ]
+}

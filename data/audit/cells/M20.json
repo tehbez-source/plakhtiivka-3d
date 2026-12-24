@@ -1,0 +1,17 @@
+{
+  "cell": "M20",
+  "checked": "2026-12-24",
+  "buildings_seen": 26,
+  "ok": 26,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.11439,
+      "lon": 29.72756,
+      "x": 428.8,
+      "z": -1598.9,
+      "note": "Line of extra tree dots along dark soil strip between plowed garden beds",
+      "confidence": "medium"
+    }
+  ]
+}

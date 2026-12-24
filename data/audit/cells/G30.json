@@ -1,0 +1,26 @@
+{
+  "cell": "G30",
+  "checked": "2026-12-24",
+  "buildings_seen": 26,
+  "ok": 26,
+  "findings": [
+    {
+      "type": "road",
+      "lat": 46.09698,
+      "lon": 29.71143,
+      "x": -816.2,
+      "z": 336.1,
+      "note": "Yellow diagonal cross-road runs ~8-10 m north of the visible curved pale dirt lane",
+      "confidence": "high"
+    },
+    {
+      "type": "fence",
+      "lat": 46.09666,
+      "lon": 29.7106,
+      "x": -880.2,
+      "z": 371.1,
+      "note": "Floating red fence segments in open grass west of the road",
+      "confidence": "medium"
+    }
+  ]
+}

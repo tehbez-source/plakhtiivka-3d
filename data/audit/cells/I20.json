@@ -1,0 +1,110 @@
+{
+  "cell": "I20",
+  "checked": "2026-12-24",
+  "buildings_seen": 24,
+  "ok": 19,
+  "findings": [
+    {
+      "type": "wrong_size",
+      "lat": 46.11508,
+      "lon": 29.71713,
+      "x": -376.2,
+      "z": -1675.9,
+      "ring": [
+        [
+          -390.2,
+          -1683.9
+        ],
+        [
+          -360.2,
+          -1676.9
+        ],
+        [
+          -362.2,
+          -1667.9
+        ],
+        [
+          -392.2,
+          -1674.9
+        ],
+        [
+          -390.2,
+          -1683.9
+        ]
+      ],
+      "note": "Outline at (11,-50) covers only the western third of a ~30x9 m house",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11498,
+      "lon": 29.71728,
+      "x": -364.2,
+      "z": -1664.9,
+      "note": "Rotated diamond outline in bare yard with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11483,
+      "lon": 29.71712,
+      "x": -376.7,
+      "z": -1647.9,
+      "ring": [
+        [
+          -387.2,
+          -1653.9
+        ],
+        [
+          -364.2,
+          -1648.9
+        ],
+        [
+          -366.2,
+          -1641.9
+        ],
+        [
+          -389.2,
+          -1646.9
+        ],
+        [
+          -387.2,
+          -1653.9
+        ]
+      ],
+      "note": "Clear ~23x8 m house roof west of road has no outline",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11405,
+      "lon": 29.71751,
+      "x": -346.7,
+      "z": -1560.9,
+      "ring": [
+        [
+          -361.2,
+          -1567.9
+        ],
+        [
+          -330.2,
+          -1561.9
+        ],
+        [
+          -332.2,
+          -1553.9
+        ],
+        [
+          -363.2,
+          -1559.9
+        ],
+        [
+          -361.2,
+          -1567.9
+        ]
+      ],
+      "note": "Clear ~31x9 m house roof east of road has no outline",
+      "confidence": "high"
+    }
+  ]
+}

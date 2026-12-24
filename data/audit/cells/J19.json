@@ -1,0 +1,84 @@
+{
+  "cell": "J19",
+  "checked": "2026-12-24",
+  "buildings_seen": 20,
+  "ok": 16,
+  "findings": [
+    {
+      "type": "split_or_merge",
+      "lat": 46.11697,
+      "lon": 29.71955,
+      "x": -189.2,
+      "z": -1885.9,
+      "ring": [
+        [
+          -202.2,
+          -1891.9
+        ],
+        [
+          -175.2,
+          -1887.9
+        ],
+        [
+          -176.2,
+          -1879.9
+        ],
+        [
+          -203.2,
+          -1883.9
+        ],
+        [
+          -202.2,
+          -1891.9
+        ]
+      ],
+      "note": "Single continuous roof drawn as two overlapping outlines",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11686,
+      "lon": 29.71969,
+      "x": -178.2,
+      "z": -1873.9,
+      "note": "Outline on bare yard/grass with no visible roof",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11681,
+      "lon": 29.72037,
+      "x": -126.2,
+      "z": -1867.9,
+      "note": "Small rotated diamond outline on grass/trees with no roof",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11666,
+      "lon": 29.72037,
+      "x": -126.2,
+      "z": -1851.9,
+      "note": "Tiny outline with no clear roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11624,
+      "lon": 29.72012,
+      "x": -145.2,
+      "z": -1804.9,
+      "note": "Tiny diamond outline in bare yard with no roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11622,
+      "lon": 29.72039,
+      "x": -124.2,
+      "z": -1802.9,
+      "note": "Tiny outline in yard/trees with no roof",
+      "confidence": "medium"
+    }
+  ]
+}

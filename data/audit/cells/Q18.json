@@ -1,0 +1,132 @@
+{
+  "cell": "Q18",
+  "checked": "2026-12-24",
+  "buildings_seen": 4,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.11835,
+      "lon": 29.73653,
+      "x": 1121.8,
+      "z": -2039.2,
+      "ring": [
+        [
+          1097.8,
+          -2053.9
+        ],
+        [
+          1147.8,
+          -2036.9
+        ],
+        [
+          1143.8,
+          -2024.9
+        ],
+        [
+          1097.8,
+          -2040.9
+        ],
+        [
+          1097.8,
+          -2053.9
+        ]
+      ],
+      "note": "Top-left barn main E-W wing shifted ~6 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.1183,
+      "lon": 29.73641,
+      "x": 1112.3,
+      "z": -2033.9,
+      "ring": [
+        [
+          1109.8,
+          -2044.9
+        ],
+        [
+          1121.8,
+          -2040.9
+        ],
+        [
+          1114.8,
+          -2022.9
+        ],
+        [
+          1102.8,
+          -2026.9
+        ],
+        [
+          1109.8,
+          -2044.9
+        ]
+      ],
+      "note": "Top-left barn SW wing shifted ~6 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11795,
+      "lon": 29.73662,
+      "x": 1128.3,
+      "z": -1994.4,
+      "ring": [
+        [
+          1123.8,
+          -1999.9
+        ],
+        [
+          1134.8,
+          -1997.9
+        ],
+        [
+          1132.8,
+          -1988.9
+        ],
+        [
+          1121.8,
+          -1990.9
+        ],
+        [
+          1123.8,
+          -1999.9
+        ]
+      ],
+      "note": "Small square shed shifted ~5 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11756,
+      "lon": 29.73635,
+      "x": 1107.8,
+      "z": -1951.2,
+      "ring": [
+        [
+          1105.8,
+          -1978.9
+        ],
+        [
+          1122.8,
+          -1972.9
+        ],
+        [
+          1104.8,
+          -1924.9
+        ],
+        [
+          1097.8,
+          -1927.9
+        ],
+        [
+          1105.8,
+          -1978.9
+        ]
+      ],
+      "note": "Bottom-left long white barn shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    }
+  ]
+}

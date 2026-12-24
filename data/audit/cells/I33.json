@@ -1,0 +1,17 @@
+{
+  "cell": "I33",
+  "checked": "2026-12-24",
+  "buildings_seen": 36,
+  "ok": 36,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09159,
+      "lon": 29.71599,
+      "x": -464.2,
+      "z": 935.1,
+      "note": "Small rotated outline on grass/trees with no visible roof",
+      "confidence": "high"
+    }
+  ]
+}

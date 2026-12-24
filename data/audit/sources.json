@@ -1,0 +1,146 @@
+{
+  "checked": "2026-12-24",
+  "village": {
+    "name_uk": "Плахтіївка",
+    "name_en": "Plakhtiivka",
+    "raion": "Bilhorod-Dnistrovskyi (formerly Sarata)",
+    "oblast": "Odesa",
+    "center": [46.095, 29.718]
+  },
+  "sources": [
+    {
+      "name": "Esri World Imagery Wayback (complete history check)",
+      "url": "https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json",
+      "holds_for_village": "Only 4 distinct satellite captures ever cover Plakhtiivka across all 200 Wayback releases (2014-2026): (1) 2009-04-21 (0.5 m, 10.2 m acc, rel 10); (2) 2013-03-03 (0.5 m, 10.2 m acc, rel 14035, no z18 tiles); (3) 2018-04-29 (0.31 m Maxar Vivid, 5 m acc, rel 44873 = Wayback 2023-03-15, currently used as geometric reference); (4) 2024-03-09 (0.31 m Maxar Vivid, 5 m acc, rel 27982..12718 through 2026-12-17, currently used as leafless 2024 imagery). IMPORTANT: Wayback release 44873 (published 2023-03-15) was actually captured on 2018-04-29 (not March 2023); no newer capture than 2024-03-09 exists in Esri as of 2026-12-17.",
+      "resolution_and_date": "0.31 m (2018-04-29 and 2024-03-09); 0.5 m (2009-04-21 and 2013-03-03)",
+      "licence": "Esri Master License Agreement (reference/tracing only; tiles must not be embedded or redistributed)",
+      "usable": "reference_only",
+      "local_file": "data/audit/sources/esri_wayback_dates.json",
+      "how_to_read": "JSON array of sampled Wayback releases with release_id, wayback_title, capture_date, resolution_m, accuracy_m, sensor.",
+      "verdict": "No better Esri capture exists. We already have the best two captures (2018-04-29 near-nadir green and 2024-03-09 leafless off-nadir). Correct the documentation date of wayback2023 from March 2023 to 2018-04-29."
+    },
+    {
+      "name": "Sentinel-2 L2A (Copernicus / AWS Earth Search STAC)",
+      "url": "https://earth-search.aws.element84.com/v1/search",
+      "holds_for_village": "Cloud-free multispectral 10 m imagery (RGB + NIR) on tile 35TPM / 35TQM up to 2026-10-05 (e.g., S2A_35TPM_20261005_0_L2A, 0.84% cloud; S2C_35TPM_20261003_0_L2A, 0.16% cloud).",
+      "resolution_and_date": "10 m/pixel, 2015–2026-10-05",
+      "licence": "Copernicus Sentinel Data Terms (free, full and open, commercial and non-commercial use allowed with attribution)",
+      "usable": true,
+      "verdict": "Too coarse (10 m) for buildings, fences, roads or individual trees, so not worth downloading for geometry. Only marginally useful for seasonal field/crop/water-level checks."
+    },
+    {
+      "name": "Copernicus DEM GLO-30 (AWS Open Data COG)",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N46_00_E029_00_DEM/Copernicus_DSM_COG_10_N46_00_E029_00_DEM.tif",
+      "holds_for_village": "30 m Digital Surface Model (DSM, EGM2008). Downloaded village window (469x468, 9.35..103.77 m). Inside village (46.077..46.118, 29.700..29.738), Cop30 - GEDTM30 has mean +0.19 m, std 0.73 m, max 4.25 m (DSM includes tree/building tops, while GEDTM30 is bare-earth DTM).",
+      "resolution_and_date": "1 arcsec (~30 m N-S, ~21 m E-W at 46N); TanDEM-X 2011–2015",
+      "licence": "Copernicus DEM Licence (free and open, commercial and non-commercial with attribution)",
+      "usable": true,
+      "local_file": "data/audit/sources/copernicus_glo30_window.npz",
+      "how_to_read": "NumPy compressed archive with exact same format as data/dem/gedtm30_window.npz: keys h (float32, metres EGM2008), lon, lat (top-left pixel), px, py (deg/px).",
+      "verdict": "Useful cross-check for GEDTM30: where Cop30 >> GEDTM30 confirms canopy/building bias removed, while bare open terrain (fields, reservoir, dam crest, road cuts) lets the relief agent verify GEDTM30 smoothing didn't erase real gullies or dam embankments."
+    },
+    {
+      "name": "FABDEM v1-2 (Forest And Buildings removed Copernicus DEM, Univ. of Bristol)",
+      "url": "https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/N40E020-N50E030_FABDEM_V1-2.zip",
+      "holds_for_village": "30 m bare-earth DTM derived from Copernicus GLO-30 by ML removal of trees and buildings (EGM2008). Extracted N46E029 village window (469x468, 11.00..100.56 m). Inside village, FABDEM - GEDTM30 has mean -0.14 m, median -0.02 m, std 0.86 m, p95 1.86 m, max 5.42 m.",
+      "resolution_and_date": "1 arcsec (~30 m); v1-2 (2023, based on Copernicus GLO-30)",
+      "licence": "CC BY-NC-SA 4.0 (NonCommercial, ShareAlike — usable for a non-commercial hobby map with attribution and SA notice, NOT for commercial use)",
+      "usable": "non_commercial_only",
+      "local_file": "data/audit/sources/fabdem_v12_window.npz",
+      "how_to_read": "NumPy compressed archive with keys h (float32, metres EGM2008), lon, lat, px, py (same schema as data/dem/gedtm30_window.npz).",
+      "verdict": "Worth inspecting by the relief agent! Differences up to 5.42 m (p95 = 1.86 m) vs GEDTM30 inside the village can reveal residual bumps/pits in GEDTM30 (e.g. along the Kurudere valley, reservoir banks and tree belts). Note CC BY-NC-SA 4.0 license if blended directly into published terrain; safe as a QA diagnostic or for non-commercial publishing with SA attribution."
+    },
+    {
+      "name": "Soviet General Staff Topographic Map 1:100,000 sheet L-35-072 (Sarata / Plakhtiivka)",
+      "url": "https://maps.vlasenko.net/smtm100/l-35-072.jpg",
+      "holds_for_village": "Scanned Soviet 1:100,000 topo sheet covering 46.00..46.333N, 29.50..30.00E (20 m contours, Baltic height system ~0.3-0.5 m below EGM2008). Gives exact dam length/width ('Зем. 420-4' = earth dam 420 m long, 4 m wide), reservoir water elevation 45.5 m (and 42.0 m), spot heights 73.8 m (NW), 87.1 m (NE), 83.2 m (E), 52.0 m (W kurgan), 55.5 m (SW), 68.0 m (SE), 80.9 m (far E), 40 m valley contour, road widths ('6(8)А'), and historical farm/quarry/clay-pit/substation locations. 1:50,000 (L-35-072-В) and 1:25,000 (L-35-072-В-б) sheets were not found at open direct-download mirrors (only catalogued in physical/library archives like Herder-Institut/Mapster).",
+      "resolution_and_date": "1:100,000 scan (2483x2545 px), ~1970s–1980s survey",
+      "licence": "Soviet state cartographic work (publicly archived historical map; factual elevation numbers and geodetic spot heights are uncopyrightable facts)",
+      "usable": "reference_and_facts",
+      "local_file": "data/audit/sources/soviet_100k_L-35-072.jpg",
+      "how_to_read": "Standard JPEG image. Plakhtiivka lies around x=32%..58%, y=56%..86% of the sheet. Use spot heights and dam dimensions (420 m x 4 m, water surface 45.5 m Baltic) to verify GEDTM30/FABDEM valley and reservoir heights.",
+      "verdict": "Useful vertical control for the relief agent (dam crest/water level 45.5 m vs valley floor, ridge spot heights) and context for farm/quarry/clay-pit terrain features."
+    },
+    {
+      "name": "National / LiDAR / 5–10 m DEM for Ukraine (Odesa Oblast)",
+      "url": "https://opendem.info/",
+      "holds_for_village": "Nothing openly available. Ukraine has no nationwide open LiDAR or 5–10 m public DTM portal, and spatial geodetic data remain restricted under martial law.",
+      "resolution_and_date": "N/A",
+      "licence": "Restricted / proprietary",
+      "usable": false,
+      "verdict": "Not available. 30 m global DTMs (GEDTM30 + FABDEM + Copernicus GLO-30 + Soviet spot heights) remain the best open terrain sources."
+    },
+    {
+      "name": "Microsoft GlobalMLBuildingFootprints",
+      "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv",
+      "holds_for_village": "Latest online release is 2026-02-03 (uploaded 2026-02-23) — identical to what is already in data/ms/. Checked all 124,152 polygons in local data/ms/part0+part1.csv.gz: 0 buildings have height > 0 (all height = -1.0).",
+      "resolution_and_date": "2026-02-03 release (already local)",
+      "licence": "ODbL 1.0",
+      "usable": true,
+      "verdict": "Already up to date locally; provides no height data for Ukraine."
+    },
+    {
+      "name": "Overture Maps Buildings (release 2026-12-16.0)",
+      "url": "https://stac.overturemaps.org/2026-12-16.0/buildings/building/collection.json",
+      "holds_for_village": "Conflated global buildings in GeoParquet (OSM + Microsoft + Esri/Google where available; in rural Ukraine predominantly OSM + Microsoft 2026-02-03, with sparse/absent height attributes outside major cities).",
+      "resolution_and_date": "2026-12-16.0",
+      "licence": "ODbL 1.0 (buildings theme)",
+      "usable": true,
+      "verdict": "Low marginal gain over our existing OSM + Microsoft 2026-02-03 + custom roof detector + manual audit, because Overture's rural Ukraine footprints are sourced from the same OSM and Microsoft datasets. Requires pyarrow/duckdb/overturemaps CLI to query cloud GeoParquet if desired."
+    },
+    {
+      "name": "GlobalBuildingAtlas (TUM — GBA.ODbLPolygon, GBA.LoD1, GBA.Height)",
+      "url": "https://huggingface.co/datasets/zhu-xlab/GBA.LoD1",
+      "holds_for_village": "Tile europe/e025_n50_e030_n45 covers Plakhtiivka with ML-predicted monocular building heights (from 3 m PlanetScope / HTC-DC Net) and LoD1 3D models. However, single 5x5 deg tiles are 1.03 GB (LoD1 JSON) and 5.46 GB (ODbLPolygon GeoJSON), and the WFS viewer explicitly prohibits automated extraction (HTTP 403). Also ML monocular height estimates on 1-storey rural houses have ~1.5-2 m RMSE, which rarely distinguishes 1- vs 2-storey village cottages reliably.",
+      "resolution_and_date": "3 m height raster / LoD1 polygons (2025 release, based on ~2019 PlanetScope)",
+      "licence": "GBA.ODbLPolygon: ODbL; GBA.LoD1 & GBA.Height: CC BY-NC 4.0 (NonCommercial only)",
+      "usable": "non_commercial_only",
+      "verdict": "Skip for now: 1–5.5 GB tile download for coarse ML heights under CC BY-NC 4.0; our known public-building floor counts from photos plus manual square-by-square footprint audit are far more accurate for a village."
+    },
+    {
+      "name": "Ukrainian Public Cadastral Map (State Land Cadastre / kadastr.live)",
+      "url": "https://land.gov.ua/",
+      "holds_for_village": "Official Public Cadastral Map (map.land.gov.ua) and public parcel-boundary APIs remain shut down / legally restricted under Cabinet Resolution No. 564 (martial law) and Law No. 11533. Unofficial mirrors (e.g. kadastr.live) rely on cached/scraped pre-war snapshots without open-data redistribution licenses.",
+      "resolution_and_date": "Offline since Feb 2022",
+      "licence": "Restricted under martial law (no open license for unofficial mirrors)",
+      "usable": false,
+      "verdict": "Not usable. Fences must continue to be improved from the 0.31 m satellite imagery and our visual square-by-square audit."
+    },
+    {
+      "name": "State Voter Register of Ukraine (DRV — drv.gov.ua) polling stations 510803–510807",
+      "url": "https://www.drv.gov.ua/",
+      "holds_for_village": "Official authoritative street list and complete house-number ranges for all 5 polling stations in Plakhtiivka (all 8 village streets, no 9th main street): 510803 (School 2, 57B Soborna): Myru 1-71, Soborna 1-94, Tsentralna 1-82, etc.; 510804 (House of Culture, 52 Shevchenka): Soborna 87-185, Shevchenka, Molodizhna, Nezalezhnosti, Soniachna; 510805 (Shop 'Iryna', 241B Soniachna): Molodizhna 76A-137, Nezalezhnosti 179-240, Soborna 186-308, Soniachna 180-341; 510806 (School No. 1, 287A Tsentralna — NORTH): Lesi Ukrainky 137-250, Myru 170-320, Tsentralna 223-406; 510807 (School No. 3, 167A Tsentralna — CENTRE): Lesi Ukrainky 1-154, Myru 56-193, Tsentralna 81-238.",
+      "resolution_and_date": "Official permanent polling station boundaries (active registry)",
+      "licence": "Ukrainian government public register (factual street/address ranges)",
+      "usable": true,
+      "verdict": "DIRECT EVIDENCE resolving Myru St and the northern parallel streets! Proves that ALL THREE west-of-river streets continue into the north (polling station 510806): Tsentralna (161757683, nos. 223-406), Myru (233962822, nos. 170-320), AND Lesi Ukrainky (233962812, nos. 137-250)! Also proves Soborna (186-308), Nezalezhnosti (179-240), and Molodizhna (76A-137) continue into the northern east-of-river section (polling station 510805)!"
+    },
+    {
+      "name": "Visicom Map Index (maps.visicom.ua public street centroids)",
+      "url": "https://maps.visicom.ua/c/29.712759,46.098115,14/f:5X83M10E?lang=uk",
+      "holds_for_village": "Publicly indexed street entries for Plakhtiivka confirm the exact geometry of the two parallel northern streets west of Tsentralna: вул. Миру -> (46.098115, 29.712759), which lies 0.1 m from OSM way 233962822; вул. Лесі Українки -> (46.098156, 29.710766), which lies 0.7 m from OSM way 233962812 (formerly вул. Андреєва).",
+      "resolution_and_date": "Current commercial Ukrainian cartographic index (checked 2026-12-24 via public search results, no scraping)",
+      "licence": "Proprietary map service — do NOT scrape; cited only as corroborating evidence alongside official DRV registry",
+      "usable": "corroboration_only",
+      "verdict": "Independently confirms DRV + user testimony: OSM way 233962822 = вул. Миру (north), and OSM way 233962812 = вул. Лесі Українки (north). Also confirms old name Андреєва -> Лесі Українки."
+    },
+    {
+      "name": "WWI 1937 Memorial (Register ID 1643 / WLM 51-245-0029 / Wikidata Q122524674)",
+      "url": "https://www.wikidata.org/wiki/Q122524674",
+      "holds_for_village": "Official heritage register & IMSU Odesa Oblast record: 'Пам'ятник 168 воїнам-односільчанам, загиблим на фронтах Першої світової (імперіалістичної) війни', erected in 1937 on public funds (under Romanian administration of Bessarabia), protected No. 1643, address 'вул. Центральна, 167, біля школи № 3' (Plakhtiivka Lyceum). NO public photographs, exact coordinates, or visual description exist anywhere in Wikimedia Commons, WLM, Ukrainian heritage sites, Romanian Bessarabia archives, or local news.",
+      "resolution_and_date": "1937 monument; heritage register checked 2026-12-24",
+      "licence": "Public heritage register facts",
+      "usable": true,
+      "verdict": "No open online source reveals its exact spot or appearance beyond 'near 167 Tsentralna St (Lyceum)'. Only a local resident/photo can confirm whether it still stands, its exact coordinates, and its shape."
+    },
+    {
+      "name": "Street-level & Open Photo Archives (Wikimedia Commons, KartaView, local news, Panoramio)",
+      "url": "https://commons.wikimedia.org/",
+      "holds_for_village": "Wikimedia Commons geosearch (6 km radius) has ONLY 6 ISS orbital photos (zero ground photos). KartaView/OpenStreetCam has zero ground coverage. Mapillary / Google Street View are not openly redistributable. Local news (plahtiivska-gromada.gov.ua, bd-rda.od.gov.ua, bessarabia.ua, mahala.com.ua, silahromad.com.ua), 1ua Panoramio archive, vaita.livejournal.com, OLX and YouTube were already harvested into data/photos/ (33 curated photos in found_neon/, 61 in web/grom/, 13 in web/pano/, 9 in olx/). Zero open photos were found of bus stops Дімура, Кишевич, Півторак, Пантелєєв (names come from OSM/local family-name landmarks), the outer bridges, grain elevators, or farms.",
+      "resolution_and_date": "Checked 2026-12-24",
+      "licence": "Mixed (existing data/photos/ are third-party copyright, reference only)",
+      "usable": "reference_only",
+      "verdict": "No new open-access photos exist online for the 4 named bus stops, bridges (except central bridge railing already in data/photos/found_neon/central_bridge_railing_near_ww2_2024.jpg), elevators, or farms. Note: data/audit/photos/ should be added to .gitignore if any reference photos are added later."
+    }
+  ]
+}

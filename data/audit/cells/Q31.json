@@ -1,0 +1,48 @@
+{
+  "cell": "Q31",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09556,
+      "lon": 29.73679,
+      "x": 1141.8,
+      "z": 493.1,
+      "note": "Outline covers a roofless ruined concrete barn (and is shifted ~7 m N)",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09542,
+      "lon": 29.73745,
+      "x": 1192.3,
+      "z": 509.1,
+      "ring": [
+        [
+          1200.8,
+          468.1
+        ],
+        [
+          1214.8,
+          474.1
+        ],
+        [
+          1183.8,
+          550.1
+        ],
+        [
+          1169.8,
+          544.1
+        ],
+        [
+          1200.8,
+          468.1
+        ]
+      ],
+      "note": "Eastern farm barn outline shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    }
+  ]
+}

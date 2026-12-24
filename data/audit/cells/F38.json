@@ -1,0 +1,17 @@
+{
+  "cell": "F38",
+  "checked": "2026-12-24",
+  "buildings_seen": 62,
+  "ok": 62,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08219,
+      "lon": 29.70842,
+      "x": -1048.2,
+      "z": 1979.1,
+      "note": "Small violet outline in bare plowed field west of yards with no structure",
+      "confidence": "high"
+    }
+  ]
+}

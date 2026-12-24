@@ -1,0 +1,17 @@
+{
+  "cell": "N22",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.1107,
+      "lon": 29.72943,
+      "x": 573.8,
+      "z": -1188.9,
+      "note": "Line of extra cyan tree dots along a bare dark drainage ditch where no trees stand",
+      "confidence": "high"
+    }
+  ]
+}

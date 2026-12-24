@@ -1,0 +1,39 @@
+{
+  "cell": "N30",
+  "checked": "2026-12-24",
+  "buildings_seen": 16,
+  "ok": 15,
+  "findings": [
+    {
+      "type": "missing",
+      "lat": 46.09608,
+      "lon": 29.72895,
+      "x": 536.3,
+      "z": 436.1,
+      "ring": [
+        [
+          542.8,
+          406.1
+        ],
+        [
+          550.8,
+          409.1
+        ],
+        [
+          529.8,
+          466.1
+        ],
+        [
+          521.8,
+          463.1
+        ],
+        [
+          542.8,
+          406.1
+        ]
+      ],
+      "note": "Long ~62x8 m bright grey barn/shed running NNE-SSW in SW yard has no outline",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "M28",
+  "checked": "2026-12-24",
+  "buildings_seen": 41,
+  "ok": 41,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10053,
+      "lon": 29.72758,
+      "x": 430.8,
+      "z": -58.9,
+      "note": "Small rotated diamond outline on dark trees/grass with no visible roof",
+      "confidence": "high"
+    }
+  ]
+}

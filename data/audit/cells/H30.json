@@ -1,0 +1,17 @@
+{
+  "cell": "H30",
+  "checked": "2026-12-24",
+  "buildings_seen": 32,
+  "ok": 32,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.0965,
+      "lon": 29.71468,
+      "x": -565.2,
+      "z": 389.1,
+      "note": "Narrow outline at street corner over trees/fence with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

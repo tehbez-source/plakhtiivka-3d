@@ -1,0 +1,17 @@
+{
+  "cell": "I36",
+  "checked": "2026-12-24",
+  "buildings_seen": 27,
+  "ok": 27,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08667,
+      "lon": 29.71751,
+      "x": -346.2,
+      "z": 1481.1,
+      "note": "Square outline placed on a flat paved/concrete pad north of Lyceum No. 2; no roof visible",
+      "confidence": "medium"
+    }
+  ]
+}

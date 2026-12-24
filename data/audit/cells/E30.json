@@ -1,0 +1,87 @@
+{
+  "cell": "E30",
+  "checked": "2026-12-24",
+  "buildings_seen": 14,
+  "ok": 12,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09702,
+      "lon": 29.70759,
+      "x": -1112.2,
+      "z": 331.1,
+      "note": "Small outline placed inside the cemetery over grave plots; not a building",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09641,
+      "lon": 29.70549,
+      "x": -1274.7,
+      "z": 399.1,
+      "ring": [
+        [
+          -1281.2,
+          374.1
+        ],
+        [
+          -1268.2,
+          374.1
+        ],
+        [
+          -1268.2,
+          424.1
+        ],
+        [
+          -1281.2,
+          424.1
+        ],
+        [
+          -1281.2,
+          374.1
+        ]
+      ],
+      "note": "Long western building outline shifted ~3 m N and stops ~5 m short of the south roof end",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_shape",
+      "lat": 46.09606,
+      "lon": 29.7077,
+      "x": -1103.5,
+      "z": 438.1,
+      "ring": [
+        [
+          -1113.2,
+          423.1
+        ],
+        [
+          -1090.2,
+          428.1
+        ],
+        [
+          -1092.2,
+          438.1
+        ],
+        [
+          -1102.2,
+          436.1
+        ],
+        [
+          -1105.2,
+          453.1
+        ],
+        [
+          -1118.2,
+          450.1
+        ],
+        [
+          -1113.2,
+          423.1
+        ]
+      ],
+      "note": "Outline of blue-roofed L-shaped building misses its east projecting wing",
+      "confidence": "medium"
+    }
+  ]
+}

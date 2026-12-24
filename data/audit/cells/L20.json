@@ -1,0 +1,17 @@
+{
+  "cell": "L20",
+  "checked": "2026-12-24",
+  "buildings_seen": 19,
+  "ok": 19,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.1147,
+      "lon": 29.72438,
+      "x": 183.8,
+      "z": -1633.9,
+      "note": "~25 extra tree dots scattered across open green grass/garden east of the yards",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "N23",
+  "checked": "2026-12-24",
+  "buildings_seen": 18,
+  "ok": 18,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11001,
+      "lon": 29.73091,
+      "x": 687.8,
+      "z": -1112.9,
+      "note": "Small rotated outline on grass/yard with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

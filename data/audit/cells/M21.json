@@ -1,0 +1,26 @@
+{
+  "cell": "M21",
+  "checked": "2026-12-24",
+  "buildings_seen": 36,
+  "ok": 36,
+  "findings": [
+    {
+      "type": "other",
+      "lat": 46.11261,
+      "lon": 29.72671,
+      "x": 363.8,
+      "z": -1400.9,
+      "note": "Large ~32x18 m dark rectangular structure/greenhouse/tarped plot in field has no outline (unclear if roofed building)",
+      "confidence": "low"
+    },
+    {
+      "type": "tree",
+      "lat": 46.11218,
+      "lon": 29.72684,
+      "x": 373.8,
+      "z": -1353.9,
+      "note": "Extra cyan tree dots scattered over open green pasture in SW quadrant",
+      "confidence": "high"
+    }
+  ]
+}

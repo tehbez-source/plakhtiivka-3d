@@ -1,0 +1,26 @@
+{
+  "cell": "L32",
+  "checked": "2026-12-24",
+  "buildings_seen": 27,
+  "ok": 27,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09254,
+      "lon": 29.72524,
+      "x": 249.8,
+      "z": 829.1,
+      "note": "Tiny outline placed on the shadow/base of the white tower/chimney SE of the clinic",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.09288,
+      "lon": 29.72399,
+      "x": 153.8,
+      "z": 791.1,
+      "note": "Yellow road curve around the clinic sits ~3-4 m SE of the visible pale road",
+      "confidence": "medium"
+    }
+  ]
+}

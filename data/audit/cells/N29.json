@@ -1,0 +1,26 @@
+{
+  "cell": "N29",
+  "checked": "2026-12-24",
+  "buildings_seen": 35,
+  "ok": 35,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09859,
+      "lon": 29.72872,
+      "x": 518.8,
+      "z": 157.1,
+      "note": "Tiny rotated diamond outline in bare garden with no roof",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.0978,
+      "lon": 29.72969,
+      "x": 593.8,
+      "z": 244.1,
+      "note": "Tiny outline in yard/grass with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

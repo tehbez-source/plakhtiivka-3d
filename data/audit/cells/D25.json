@@ -1,0 +1,17 @@
+{
+  "cell": "D25",
+  "checked": "2026-12-24",
+  "buildings_seen": 4,
+  "ok": 4,
+  "findings": [
+    {
+      "type": "road",
+      "lat": 46.10539,
+      "lon": 29.70435,
+      "x": -1362.2,
+      "z": -598.9,
+      "note": "Yellow road edges sit ~5-6 m east of the visible main pale dirt farm road",
+      "confidence": "high"
+    }
+  ]
+}

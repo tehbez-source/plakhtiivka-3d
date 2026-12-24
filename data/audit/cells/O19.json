@@ -1,0 +1,26 @@
+{
+  "cell": "O19",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 2,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11558,
+      "lon": 29.73218,
+      "x": 785.8,
+      "z": -1730.9,
+      "note": "Narrow outline between two buildings where no separate roof is visible",
+      "confidence": "medium"
+    },
+    {
+      "type": "tree",
+      "lat": 46.11668,
+      "lon": 29.73202,
+      "x": 773.8,
+      "z": -1853.9,
+      "note": "~20 extra cyan tree dots placed along bare eroded gully slopes where no trees grow",
+      "confidence": "high"
+    }
+  ]
+}

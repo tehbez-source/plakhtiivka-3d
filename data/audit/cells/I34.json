@@ -1,0 +1,17 @@
+{
+  "cell": "I34",
+  "checked": "2026-12-24",
+  "buildings_seen": 44,
+  "ok": 44,
+  "findings": [
+    {
+      "type": "road",
+      "lat": 46.08926,
+      "lon": 29.71687,
+      "x": -396.2,
+      "z": 1193.1,
+      "note": "Yellow curving cross-road sits ~3-4 m north of the visible pale dirt road",
+      "confidence": "medium"
+    }
+  ]
+}

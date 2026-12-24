@@ -1,0 +1,17 @@
+{
+  "cell": "K20",
+  "checked": "2026-12-24",
+  "buildings_seen": 28,
+  "ok": 28,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.11451,
+      "lon": 29.72192,
+      "x": -6.2,
+      "z": -1612.9,
+      "note": "~15 extra tree dots in open green field west of the houses",
+      "confidence": "medium"
+    }
+  ]
+}

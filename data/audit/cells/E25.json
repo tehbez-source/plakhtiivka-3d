@@ -1,0 +1,26 @@
+{
+  "cell": "E25",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10615,
+      "lon": 29.70767,
+      "x": -1106.2,
+      "z": -683.9,
+      "note": "Eastern half of the orange farm-barn complex covers a roofless ruined concrete foundation with no roof",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.10489,
+      "lon": 29.70618,
+      "x": -1221.2,
+      "z": -543.9,
+      "note": "~18 extra cyan tree dots placed over a dark framed greenhouse/trellis structure with no trees",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "L21",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.11209,
+      "lon": 29.72568,
+      "x": 283.8,
+      "z": -1343.9,
+      "note": "Cluster of extra tree dots in open green pasture at SE corner",
+      "confidence": "medium"
+    }
+  ]
+}

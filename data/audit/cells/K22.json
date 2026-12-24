@@ -1,0 +1,65 @@
+{
+  "cell": "K22",
+  "checked": "2026-12-24",
+  "buildings_seen": 49,
+  "ok": 46,
+  "findings": [
+    {
+      "type": "wrong_shape",
+      "lat": 46.11122,
+      "lon": 29.72247,
+      "x": 36.3,
+      "z": -1246.4,
+      "ring": [
+        [
+          18.8,
+          -1255.9
+        ],
+        [
+          34.8,
+          -1252.9
+        ],
+        [
+          33.8,
+          -1247.9
+        ],
+        [
+          57.8,
+          -1242.9
+        ],
+        [
+          55.8,
+          -1234.9
+        ],
+        [
+          16.8,
+          -1243.9
+        ],
+        [
+          18.8,
+          -1255.9
+        ]
+      ],
+      "note": "East wing of the pale grey house at (35,-16) is missing from the outline",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11119,
+      "lon": 29.72267,
+      "x": 51.8,
+      "z": -1243.9,
+      "note": "Tiny rotated outline on yard with no separate roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11103,
+      "lon": 29.72261,
+      "x": 46.8,
+      "z": -1225.9,
+      "note": "Tiny outline on bare yard/grass with no building",
+      "confidence": "medium"
+    }
+  ]
+}

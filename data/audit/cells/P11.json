@@ -1,0 +1,26 @@
+{
+  "cell": "P11",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 2,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.13059,
+      "lon": 29.73418,
+      "x": 939.8,
+      "z": -3399.9,
+      "note": "Extra tree dot placed on the north shadow of the lower shed",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.13117,
+      "lon": 29.73425,
+      "x": 945.8,
+      "z": -3463.9,
+      "note": "Several trees along the west bank (gx=-65..-45, gz=-65..-15) are missing",
+      "confidence": "high"
+    }
+  ]
+}

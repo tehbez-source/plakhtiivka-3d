@@ -1,0 +1,26 @@
+{
+  "cell": "E33",
+  "checked": "2026-12-24",
+  "buildings_seen": 42,
+  "ok": 42,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09181,
+      "lon": 29.70663,
+      "x": -1186.2,
+      "z": 910.1,
+      "note": "Tiny rotated diamond outline in yard/grass with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09145,
+      "lon": 29.70702,
+      "x": -1156.2,
+      "z": 950.1,
+      "note": "Tiny outline placed on a blue pool/tarped pit rather than a building",
+      "confidence": "medium"
+    }
+  ]
+}

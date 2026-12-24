@@ -1,0 +1,82 @@
+{
+  "cell": "E42",
+  "checked": "2026-12-24",
+  "buildings_seen": 5,
+  "ok": 4,
+  "findings": [
+    {
+      "type": "wrong_shape",
+      "lat": 46.07532,
+      "lon": 29.70565,
+      "x": -1261.8,
+      "z": 2743.1,
+      "ring": [
+        [
+          -1296.2,
+          2729.1
+        ],
+        [
+          -1266.2,
+          2741.1
+        ],
+        [
+          -1262.2,
+          2732.1
+        ],
+        [
+          -1252.2,
+          2736.1
+        ],
+        [
+          -1256.2,
+          2745.1
+        ],
+        [
+          -1230.2,
+          2755.1
+        ],
+        [
+          -1235.2,
+          2765.1
+        ],
+        [
+          -1296.2,
+          2741.1
+        ],
+        [
+          -1296.2,
+          2729.1
+        ]
+      ],
+      "note": "Long west farm barn is T-shaped with a ~10x10 m north-projecting central wing omitted by the rectangular violet outline",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.07556,
+      "lon": 29.70759,
+      "x": -1112.2,
+      "z": 2716.1,
+      "note": "Small violet outline on the west wall of a roofless ruined farm barn",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.07486,
+      "lon": 29.70724,
+      "x": -1139.2,
+      "z": 2794.1,
+      "note": "Small violet outline on the west end wall of a completely roofless ruined farm barn",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.07441,
+      "lon": 29.70755,
+      "x": -1115.2,
+      "z": 2844.1,
+      "note": "Tiny violet outline inside rubble of a completely roofless ruined farm barn",
+      "confidence": "high"
+    }
+  ]
+}

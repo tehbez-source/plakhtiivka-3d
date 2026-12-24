@@ -1,0 +1,62 @@
+{
+  "cell": "O21",
+  "checked": "2026-12-24",
+  "buildings_seen": 31,
+  "ok": 30,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11374,
+      "lon": 29.73187,
+      "x": 761.8,
+      "z": -1526.9,
+      "note": "Two small rotated outlines on bare yard at north edge with no roofs",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11309,
+      "lon": 29.73227,
+      "x": 792.8,
+      "z": -1454.9,
+      "note": "Small square outline on trees/grass with no visible roof",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11278,
+      "lon": 29.73239,
+      "x": 801.8,
+      "z": -1419.9,
+      "note": "Tiny outline placed on bare dirt crossroad",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11244,
+      "lon": 29.73243,
+      "x": 804.8,
+      "z": -1382.9,
+      "note": "Rotated diamond outline in bare yard with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11201,
+      "lon": 29.73215,
+      "x": 783.8,
+      "z": -1334.9,
+      "note": "Rotated diamond outline on grass/trees with no visible roof",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.11273,
+      "lon": 29.73254,
+      "x": 813.8,
+      "z": -1414.9,
+      "note": "Yellow cross-road edges sit ~3-4 m south of the visible dirt track",
+      "confidence": "high"
+    }
+  ]
+}

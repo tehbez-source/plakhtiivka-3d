@@ -1,0 +1,17 @@
+{
+  "cell": "O26",
+  "checked": "2026-12-24",
+  "buildings_seen": 18,
+  "ok": 18,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.10399,
+      "lon": 29.73313,
+      "x": 858.8,
+      "z": -443.9,
+      "note": "Extra cyan tree dots aligned along the perimeter fence/grass of the east elevator",
+      "confidence": "medium"
+    }
+  ]
+}

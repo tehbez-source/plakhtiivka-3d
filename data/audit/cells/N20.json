@@ -1,0 +1,48 @@
+{
+  "cell": "N20",
+  "checked": "2026-12-24",
+  "buildings_seen": 28,
+  "ok": 26,
+  "findings": [
+    {
+      "type": "split_or_merge",
+      "lat": 46.11537,
+      "lon": 29.72934,
+      "x": 566.8,
+      "z": -1708.4,
+      "ring": [
+        [
+          549.8,
+          -1714.9
+        ],
+        [
+          584.8,
+          -1709.9
+        ],
+        [
+          583.8,
+          -1701.9
+        ],
+        [
+          548.8,
+          -1706.9
+        ],
+        [
+          549.8,
+          -1714.9
+        ]
+      ],
+      "note": "Single house roof drawn as two overlapping narrow outlines",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.1143,
+      "lon": 29.72899,
+      "x": 539.8,
+      "z": -1588.9,
+      "note": "Tiny outline on bare yard/grass with no building",
+      "confidence": "high"
+    }
+  ]
+}

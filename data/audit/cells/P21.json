@@ -1,0 +1,17 @@
+{
+  "cell": "P21",
+  "checked": "2026-12-24",
+  "buildings_seen": 23,
+  "ok": 23,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.11218,
+      "lon": 29.73455,
+      "x": 968.8,
+      "z": -1353.9,
+      "note": "~25 extra tree dots scattered over open grass/pasture in southern half",
+      "confidence": "medium"
+    }
+  ]
+}

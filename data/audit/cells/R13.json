@@ -1,0 +1,39 @@
+{
+  "cell": "R13",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.12661,
+      "lon": 29.74023,
+      "x": 1407.3,
+      "z": -2956.9,
+      "ring": [
+        [
+          1405.8,
+          -2960.9
+        ],
+        [
+          1410.8,
+          -2957.9
+        ],
+        [
+          1408.8,
+          -2952.9
+        ],
+        [
+          1403.8,
+          -2955.9
+        ],
+        [
+          1405.8,
+          -2960.9
+        ]
+      ],
+      "note": "Small outline is shifted ~5 m N onto the roadside shadow of a small white concrete structure",
+      "confidence": "medium"
+    }
+  ]
+}

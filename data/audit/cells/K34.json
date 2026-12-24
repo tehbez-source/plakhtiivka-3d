@@ -1,0 +1,26 @@
+{
+  "cell": "K34",
+  "checked": "2026-12-24",
+  "buildings_seen": 35,
+  "ok": 35,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08917,
+      "lon": 29.7228,
+      "x": 61.8,
+      "z": 1203.1,
+      "note": "Tiny rotated diamond outline in yard/grass with no visible roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.08908,
+      "lon": 29.72275,
+      "x": 57.8,
+      "z": 1214.1,
+      "note": "Tiny outline in yard/grass with no visible roof",
+      "confidence": "medium"
+    }
+  ]
+}

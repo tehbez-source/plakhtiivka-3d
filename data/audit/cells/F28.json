@@ -1,0 +1,26 @@
+{
+  "cell": "F28",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "road",
+      "lat": 46.09986,
+      "lon": 29.70891,
+      "x": -1010.2,
+      "z": 16.1,
+      "note": "Yellow N-S road edges sit ~4-5 m east of the visible pale dirt track",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.10053,
+      "lon": 29.70838,
+      "x": -1051.2,
+      "z": -58.9,
+      "note": "~50 extra cyan tree dots scattered across open green pasture/weeds in NW",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "cell": "J21",
+  "checked": "2026-12-24",
+  "buildings_seen": 26,
+  "ok": 24,
+  "findings": [
+    {
+      "type": "wrong_shape",
+      "lat": 46.11329,
+      "lon": 29.71965,
+      "x": -181.2,
+      "z": -1477.4,
+      "ring": [
+        [
+          -194.2,
+          -1483.9
+        ],
+        [
+          -166.2,
+          -1478.9
+        ],
+        [
+          -168.2,
+          -1470.9
+        ],
+        [
+          -196.2,
+          -1475.9
+        ],
+        [
+          -194.2,
+          -1483.9
+        ]
+      ],
+      "note": "~28 m E-W house roof is split into a west stub and a SE-shifted fragment, leaving the middle uncovered",
+      "confidence": "medium"
+    }
+  ]
+}

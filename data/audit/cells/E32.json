@@ -1,0 +1,17 @@
+{
+  "cell": "E32",
+  "checked": "2026-12-24",
+  "buildings_seen": 34,
+  "ok": 34,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.0933,
+      "lon": 29.70723,
+      "x": -1140.2,
+      "z": 745.1,
+      "note": "Narrow outline placed over a white parked van/truck on the road shoulder",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "cell": "F29",
+  "checked": "2026-12-24",
+  "buildings_seen": 0,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09762,
+      "lon": 29.70876,
+      "x": -1022.2,
+      "z": 264.1,
+      "note": "Small outline placed inside the cemetery over grave plots; not a building",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.09882,
+      "lon": 29.70925,
+      "x": -984.2,
+      "z": 131.1,
+      "note": "Yellow N-S road edges sit ~5 m east of the visible pale curving road",
+      "confidence": "high"
+    }
+  ]
+}

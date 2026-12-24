@@ -1,0 +1,17 @@
+{
+  "cell": "H27",
+  "checked": "2026-12-24",
+  "buildings_seen": 37,
+  "ok": 37,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10195,
+      "lon": 29.71317,
+      "x": -681.2,
+      "z": -216.9,
+      "note": "Tiny outline in bare garden with no visible building",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "K19",
+  "checked": "2026-12-24",
+  "buildings_seen": 12,
+  "ok": 12,
+  "findings": [
+    {
+      "type": "fence",
+      "lat": 46.11691,
+      "lon": 29.72289,
+      "x": 68.8,
+      "z": -1878.9,
+      "note": "Floating red fence segment across open grass north of the yards",
+      "confidence": "medium"
+    }
+  ]
+}

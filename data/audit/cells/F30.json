@@ -1,0 +1,35 @@
+{
+  "cell": "F30",
+  "checked": "2026-12-24",
+  "buildings_seen": 10,
+  "ok": 10,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09745,
+      "lon": 29.70864,
+      "x": -1031.2,
+      "z": 283.1,
+      "note": "Outline placed inside the cemetery over grave plots; not a building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.097,
+      "lon": 29.70851,
+      "x": -1041.2,
+      "z": 333.1,
+      "note": "Outline placed inside the cemetery over grave plots; not a building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09634,
+      "lon": 29.70981,
+      "x": -941.2,
+      "z": 407.1,
+      "note": "Square outline on bare grass north of the SE L-shaped building; no roof visible",
+      "confidence": "high"
+    }
+  ]
+}

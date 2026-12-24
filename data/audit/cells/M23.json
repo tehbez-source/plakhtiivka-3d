@@ -1,0 +1,17 @@
+{
+  "cell": "M23",
+  "checked": "2026-12-24",
+  "buildings_seen": 57,
+  "ok": 57,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10893,
+      "lon": 29.72774,
+      "x": 442.8,
+      "z": -992.9,
+      "note": "Tiny outline in bare garden east of yard with no roof",
+      "confidence": "medium"
+    }
+  ]
+}

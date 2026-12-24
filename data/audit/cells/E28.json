@@ -1,0 +1,17 @@
+{
+  "cell": "E28",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.10053,
+      "lon": 29.70722,
+      "x": -1141.2,
+      "z": -58.9,
+      "note": "~40 extra cyan tree dots scattered across open green pasture/meadow",
+      "confidence": "medium"
+    }
+  ]
+}

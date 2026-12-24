@@ -1,0 +1,17 @@
+{
+  "cell": "L31",
+  "checked": "2026-12-24",
+  "buildings_seen": 55,
+  "ok": 55,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.0957,
+      "lon": 29.72381,
+      "x": 139.8,
+      "z": 478.1,
+      "note": "Tiny rotated diamond outline in bare plowed field with no building",
+      "confidence": "high"
+    }
+  ]
+}

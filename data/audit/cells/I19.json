@@ -1,0 +1,66 @@
+{
+  "cell": "I19",
+  "checked": "2026-12-24",
+  "buildings_seen": 17,
+  "ok": 13,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11583,
+      "lon": 29.71717,
+      "x": -373.2,
+      "z": -1758.9,
+      "note": "Small rotated diamond outline on garden/tree patch with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_shape",
+      "lat": 46.11664,
+      "lon": 29.71803,
+      "x": -306.7,
+      "z": -1849.4,
+      "ring": [
+        [
+          -320.2,
+          -1856.9
+        ],
+        [
+          -291.2,
+          -1849.9
+        ],
+        [
+          -293.2,
+          -1841.9
+        ],
+        [
+          -322.2,
+          -1848.9
+        ],
+        [
+          -320.2,
+          -1856.9
+        ]
+      ],
+      "note": "Small square outline at (82,-31) sits north of a ~30x9 m horizontal house that lacks an outline",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11659,
+      "lon": 29.71794,
+      "x": -313.2,
+      "z": -1843.9,
+      "note": "Small outline on garden/yard south of the house",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11661,
+      "lon": 29.7181,
+      "x": -301.2,
+      "z": -1845.9,
+      "note": "Small outline on garden/yard south of the house",
+      "confidence": "medium"
+    }
+  ]
+}

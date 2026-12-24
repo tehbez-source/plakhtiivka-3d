@@ -1,0 +1,17 @@
+{
+  "cell": "G34",
+  "checked": "2026-12-24",
+  "buildings_seen": 45,
+  "ok": 45,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.08901,
+      "lon": 29.7117,
+      "x": -795.2,
+      "z": 1221.1,
+      "note": "Small outline placed on the west tip of a long white plastic greenhouse/mulch strip in a plowed field",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "N21",
+  "checked": "2026-12-24",
+  "buildings_seen": 14,
+  "ok": 14,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.11342,
+      "lon": 29.7306,
+      "x": 663.8,
+      "z": -1490.9,
+      "note": "7 extra tree dots on the edge of a green crop plot where no trees grow",
+      "confidence": "high"
+    }
+  ]
+}

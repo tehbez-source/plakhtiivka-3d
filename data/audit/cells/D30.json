@@ -1,0 +1,75 @@
+{
+  "cell": "D30",
+  "checked": "2026-12-24",
+  "buildings_seen": 9,
+  "ok": 8,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09717,
+      "lon": 29.70483,
+      "x": -1325.2,
+      "z": 314.1,
+      "note": "Small outline placed on a round black cistern/well ring; not a building",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09667,
+      "lon": 29.70472,
+      "x": -1333.7,
+      "z": 370.6,
+      "ring": [
+        [
+          -1344.2,
+          364.1
+        ],
+        [
+          -1323.2,
+          364.1
+        ],
+        [
+          -1323.2,
+          377.1
+        ],
+        [
+          -1344.2,
+          377.1
+        ],
+        [
+          -1344.2,
+          364.1
+        ]
+      ],
+      "note": "Building outline shifted ~4 m N onto its dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09749,
+      "lon": 29.70378,
+      "x": -1406.2,
+      "z": 279.1,
+      "note": "Tiny outline on bare concrete road edge with no building",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09577,
+      "lon": 29.70415,
+      "x": -1378.2,
+      "z": 470.1,
+      "note": "Rotated diamond outline on bare ground at south edge with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09589,
+      "lon": 29.70487,
+      "x": -1322.2,
+      "z": 457.1,
+      "note": "Small outline on bare grass beside south road with no building",
+      "confidence": "high"
+    }
+  ]
+}

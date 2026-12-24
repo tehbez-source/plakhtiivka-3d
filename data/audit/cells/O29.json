@@ -1,0 +1,70 @@
+{
+  "cell": "O29",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.0991,
+      "lon": 29.73305,
+      "x": 853.3,
+      "z": 100.1,
+      "ring": [
+        [
+          824.8,
+          86.1
+        ],
+        [
+          884.8,
+          101.1
+        ],
+        [
+          881.8,
+          114.1
+        ],
+        [
+          821.8,
+          99.1
+        ],
+        [
+          824.8,
+          86.1
+        ]
+      ],
+      "note": "Northern farm barn outline shifted ~7-8 m N onto dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09831,
+      "lon": 29.73298,
+      "x": 847.8,
+      "z": 188.1,
+      "ring": [
+        [
+          802.8,
+          170.1
+        ],
+        [
+          895.8,
+          193.1
+        ],
+        [
+          892.8,
+          206.1
+        ],
+        [
+          799.8,
+          183.1
+        ],
+        [
+          802.8,
+          170.1
+        ]
+      ],
+      "note": "Southern farm barn outline shifted ~8 m N onto dark north shadow",
+      "confidence": "high"
+    }
+  ]
+}

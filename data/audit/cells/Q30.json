@@ -1,0 +1,159 @@
+{
+  "cell": "Q30",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.09691,
+      "lon": 29.73668,
+      "x": 1133.3,
+      "z": 343.6,
+      "ring": [
+        [
+          1139.8,
+          308.1
+        ],
+        [
+          1153.8,
+          314.1
+        ],
+        [
+          1126.8,
+          379.1
+        ],
+        [
+          1112.8,
+          373.1
+        ],
+        [
+          1139.8,
+          308.1
+        ]
+      ],
+      "note": "Western farm T-barn main wing outline shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09686,
+      "lon": 29.73684,
+      "x": 1145.3,
+      "z": 348.6,
+      "ring": [
+        [
+          1141.8,
+          339.1
+        ],
+        [
+          1154.8,
+          344.1
+        ],
+        [
+          1148.8,
+          358.1
+        ],
+        [
+          1135.8,
+          353.1
+        ],
+        [
+          1141.8,
+          339.1
+        ]
+      ],
+      "note": "Western farm T-barn east wing outline shifted ~7 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09672,
+      "lon": 29.7373,
+      "x": 1180.8,
+      "z": 364.6,
+      "ring": [
+        [
+          1188.8,
+          326.1
+        ],
+        [
+          1201.8,
+          332.1
+        ],
+        [
+          1172.8,
+          403.1
+        ],
+        [
+          1159.8,
+          397.1
+        ],
+        [
+          1188.8,
+          326.1
+        ]
+      ],
+      "note": "Middle farm barn outline shifted ~6 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09661,
+      "lon": 29.73793,
+      "x": 1229.8,
+      "z": 377.1,
+      "note": "Long outline covers a roofless ruined concrete barn (and is shifted ~6 m N)",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.09616,
+      "lon": 29.7371,
+      "x": 1165.3,
+      "z": 426.6,
+      "ring": [
+        [
+          1161.8,
+          421.1
+        ],
+        [
+          1171.8,
+          424.1
+        ],
+        [
+          1168.8,
+          432.1
+        ],
+        [
+          1158.8,
+          429.1
+        ],
+        [
+          1161.8,
+          421.1
+        ]
+      ],
+      "note": "Small square shed outline shifted ~4 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09672,
+      "lon": 29.73848,
+      "x": 1271.8,
+      "z": 364.1,
+      "note": "Small outline on bare soil north of a bush/pit; no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09585,
+      "lon": 29.73695,
+      "x": 1153.8,
+      "z": 461.1,
+      "note": "Bottom barn outlines cover roofless ruined concrete shells",
+      "confidence": "medium"
+    }
+  ]
+}

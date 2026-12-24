@@ -1,0 +1,17 @@
+{
+  "cell": "N12",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.12964,
+      "lon": 29.72964,
+      "x": 589.8,
+      "z": -3293.9,
+      "note": "Two clear trees east of the shelterbelt are missing",
+      "confidence": "high"
+    }
+  ]
+}

@@ -46,6 +46,9 @@ SURFACE = {
     # field roads
     '1079101340': 5, '1079101341': 5, '1079101360': 5, '1079101365': 5, '1079101366': 5, '1079101372': 5,
 }
+# points (local metres) that a road passes where it hardly differs from the field beside it
+PINS = {'1079101332': [(-337 + x, -463 + z) for x, z in ((-70, -25), (-30, -9.5), (0, 3.5), (20, 13.5), (40, 23), (52, 30))],
+        '233964634': [(-816 + x, -67 + z) for x, z in ((-20, -17), (-5, -11.5), (10, -6.5), (22, -3), (32, 1))]}
 BY_CLASS = dict(trunk=0, secondary=0, tertiary=4, unclassified=1, residential=1, service=2, track=2, path=2)
 
 # plausible visible width per surface, metres: (smallest, largest, when nothing could be measured)

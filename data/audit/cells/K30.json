@@ -1,0 +1,17 @@
+{
+  "cell": "K30",
+  "checked": "2026-12-24",
+  "buildings_seen": 11,
+  "ok": 11,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09622,
+      "lon": 29.72299,
+      "x": 76.8,
+      "z": 420.1,
+      "note": "Small rotated diamond outline in yard/grass with no building",
+      "confidence": "high"
+    }
+  ]
+}

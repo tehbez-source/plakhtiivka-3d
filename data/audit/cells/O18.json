@@ -1,0 +1,150 @@
+{
+  "cell": "O18",
+  "checked": "2026-12-24",
+  "buildings_seen": 4,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.11861,
+      "lon": 29.73355,
+      "x": 891.8,
+      "z": -2068.4,
+      "ring": [
+        [
+          876.8,
+          -2078.9
+        ],
+        [
+          909.8,
+          -2069.9
+        ],
+        [
+          906.8,
+          -2057.9
+        ],
+        [
+          873.8,
+          -2066.9
+        ],
+        [
+          876.8,
+          -2078.9
+        ]
+      ],
+      "note": "Top-right barn outline shifted ~7 m N onto dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11798,
+      "lon": 29.73316,
+      "x": 861.8,
+      "z": -1997.9,
+      "note": "Small outline on roofless ruin wall/shadow",
+      "confidence": "medium"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11791,
+      "lon": 29.73358,
+      "x": 893.8,
+      "z": -1989.9,
+      "ring": [
+        [
+          889.8,
+          -1995.9
+        ],
+        [
+          900.8,
+          -1992.9
+        ],
+        [
+          897.8,
+          -1983.9
+        ],
+        [
+          886.8,
+          -1986.9
+        ],
+        [
+          889.8,
+          -1995.9
+        ]
+      ],
+      "note": "Small cross-gable roof outline shifted ~5 m N onto shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11751,
+      "lon": 29.73336,
+      "x": 876.8,
+      "z": -1945.9,
+      "ring": [
+        [
+          847.8,
+          -1959.9
+        ],
+        [
+          909.8,
+          -1943.9
+        ],
+        [
+          905.8,
+          -1931.9
+        ],
+        [
+          843.8,
+          -1947.9
+        ],
+        [
+          847.8,
+          -1959.9
+        ]
+      ],
+      "note": "Bottom-right barn outline shifted ~6 m N onto dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11763,
+      "lon": 29.73351,
+      "x": 888.3,
+      "z": -1959.4,
+      "ring": [
+        [
+          883.8,
+          -1966.9
+        ],
+        [
+          895.8,
+          -1963.9
+        ],
+        [
+          892.8,
+          -1951.9
+        ],
+        [
+          880.8,
+          -1954.9
+        ],
+        [
+          883.8,
+          -1966.9
+        ]
+      ],
+      "note": "Projecting north wing of bottom-right barn has no outline",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.11812,
+      "lon": 29.73338,
+      "x": 878.8,
+      "z": -2013.9,
+      "note": "Extra tree dots aligned along dark north shadows of farm barns where no trees stand",
+      "confidence": "high"
+    }
+  ]
+}

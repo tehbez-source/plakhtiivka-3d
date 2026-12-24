@@ -1,0 +1,48 @@
+{
+  "cell": "P27",
+  "checked": "2026-12-24",
+  "buildings_seen": 8,
+  "ok": 7,
+  "findings": [
+    {
+      "type": "wrong_size",
+      "lat": 46.1019,
+      "lon": 29.73511,
+      "x": 1012.3,
+      "z": -210.9,
+      "ring": [
+        [
+          1012.8,
+          -248.9
+        ],
+        [
+          1035.8,
+          -240.9
+        ],
+        [
+          1011.8,
+          -172.9
+        ],
+        [
+          988.8,
+          -180.9
+        ],
+        [
+          1012.8,
+          -248.9
+        ]
+      ],
+      "note": "Southern orange section of the long east elevator barn stops ~9 m short of the south roof end",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.10288,
+      "lon": 29.7339,
+      "x": 918.8,
+      "z": -319.9,
+      "note": "Small outline on bare ground west of the NW weighbridge shed",
+      "confidence": "medium"
+    }
+  ]
+}

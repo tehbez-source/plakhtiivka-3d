@@ -95,6 +95,9 @@ CONIFERS = [
 ]
 # the dam, its spillway and the ponds below it: bare in the picture, dark water there looks like foliage
 NO_TREES = [at(46.1235, 29.7305, (-330, -170), (330, -170), (330, 260), (-330, 260))]
+# places where the audit found fences drawn over open grass, fields or farm roads: (lat, lon, radius)
+NO_FENCES = [(46.09842, 29.70425, 28), (46.09785, 29.7111, 16), (46.09666, 29.7106, 22), (46.07785, 29.71649, 24), (46.11691, 29.72289, 22),
+             (46.12316, 29.73598, 60), (46.10708, 29.73485, 45), (46.07890, 29.70508, 30)]
 # trees that the detector cannot separate from the shadow of a building
 EXTRA_TREES = at(*CHURCH, (-10.5, -34.5), (14.5, -28))
 

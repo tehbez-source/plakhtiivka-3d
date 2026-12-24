@@ -1,0 +1,26 @@
+{
+  "cell": "L30",
+  "checked": "2026-12-24",
+  "buildings_seen": 35,
+  "ok": 35,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09592,
+      "lon": 29.72535,
+      "x": 258.8,
+      "z": 453.1,
+      "note": "Rotated diamond outline on green grass/trees with no visible building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09574,
+      "lon": 29.72386,
+      "x": 143.8,
+      "z": 473.1,
+      "note": "Tiny rotated diamond outline on grass at south edge with no building",
+      "confidence": "high"
+    }
+  ]
+}

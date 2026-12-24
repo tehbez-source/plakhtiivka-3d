@@ -1,0 +1,17 @@
+{
+  "cell": "H39",
+  "checked": "2026-12-24",
+  "buildings_seen": 33,
+  "ok": 33,
+  "findings": [
+    {
+      "type": "tree",
+      "lat": 46.08024,
+      "lon": 29.71421,
+      "x": -601.2,
+      "z": 2196.1,
+      "note": "False-positive cyan tree dots scattered across open treeless green grass field east of road (gx -20..25, gz 0..55)",
+      "confidence": "high"
+    }
+  ]
+}

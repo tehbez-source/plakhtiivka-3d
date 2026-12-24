@@ -1,0 +1,104 @@
+{
+  "cell": "E41",
+  "checked": "2026-12-24",
+  "buildings_seen": 4,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "wrong_shape",
+      "lat": 46.07637,
+      "lon": 29.70624,
+      "x": -1216.5,
+      "z": 2626.3,
+      "ring": [
+        [
+          -1251.2,
+          2612.1
+        ],
+        [
+          -1222.2,
+          2623.1
+        ],
+        [
+          -1219.2,
+          2615.1
+        ],
+        [
+          -1207.2,
+          2619.1
+        ],
+        [
+          -1210.2,
+          2628.1
+        ],
+        [
+          -1180.2,
+          2639.1
+        ],
+        [
+          -1185.2,
+          2650.1
+        ],
+        [
+          -1256.2,
+          2624.1
+        ],
+        [
+          -1251.2,
+          2612.1
+        ]
+      ],
+      "note": "Long farm barn is T-shaped with a ~12x9 m north-projecting central wing that the rectangular violet outline omits",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_shape",
+      "lat": 46.07605,
+      "lon": 29.70605,
+      "x": -1231.2,
+      "z": 2662.1,
+      "ring": [
+        [
+          -1235.2,
+          2656.1
+        ],
+        [
+          -1224.2,
+          2660.1
+        ],
+        [
+          -1227.2,
+          2668.1
+        ],
+        [
+          -1238.2,
+          2664.1
+        ],
+        [
+          -1235.2,
+          2656.1
+        ]
+      ],
+      "note": "Southern farm barn (continuing into E42) has a dark-roofed north-projecting wing (~11x8 m) omitted from its violet outline",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.07628,
+      "lon": 29.70596,
+      "x": -1238.2,
+      "z": 2636.1,
+      "note": "Small rotated violet outline over bright white spot (likely parked vehicle/container) in open farm yard",
+      "confidence": "medium"
+    },
+    {
+      "type": "fence",
+      "lat": 46.07648,
+      "lon": 29.70716,
+      "x": -1145.2,
+      "z": 2614.1,
+      "note": "Red fence line cuts directly through the east half of the farm gatehouse building",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "cell": "D31",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 2,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09527,
+      "lon": 29.7045,
+      "x": -1351.2,
+      "z": 526.1,
+      "note": "Four small outlines placed on parked farm trailers/wagons around the gravel turnaround",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09541,
+      "lon": 29.70482,
+      "x": -1326.2,
+      "z": 510.1,
+      "note": "Outline placed on a parked farm truck/trailer in the east row",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09574,
+      "lon": 29.70415,
+      "x": -1378.2,
+      "z": 473.1,
+      "note": "Rotated diamond outline on bare dirt near north edge with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09552,
+      "lon": 29.70505,
+      "x": -1308.2,
+      "z": 498.1,
+      "note": "Small outline on bare yard with no building",
+      "confidence": "medium"
+    }
+  ]
+}

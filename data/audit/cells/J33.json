@@ -1,0 +1,26 @@
+{
+  "cell": "J33",
+  "checked": "2026-12-24",
+  "buildings_seen": 43,
+  "ok": 43,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09119,
+      "lon": 29.71833,
+      "x": -283.2,
+      "z": 979.1,
+      "note": "Tiny rotated outline over a blue tarp/pool in front yard",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09067,
+      "lon": 29.71985,
+      "x": -166.2,
+      "z": 1037.1,
+      "note": "Small square outline on bare garden/grass with no building",
+      "confidence": "high"
+    }
+  ]
+}

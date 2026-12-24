@@ -1,0 +1,26 @@
+{
+  "cell": "L26",
+  "checked": "2026-12-24",
+  "buildings_seen": 45,
+  "ok": 45,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.1033,
+      "lon": 29.72436,
+      "x": 181.8,
+      "z": -366.9,
+      "note": "Cluster of 8 small tilted violet rectangular outlines placed over cylindrical white grain silos (west elevator)",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.10348,
+      "lon": 29.72498,
+      "x": 229.8,
+      "z": -386.9,
+      "note": "Cluster of 4 small violet rectangular outlines placed over cylindrical white grain silos (west elevator)",
+      "confidence": "high"
+    }
+  ]
+}

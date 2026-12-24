@@ -1,0 +1,75 @@
+{
+  "cell": "L18",
+  "checked": "2026-12-24",
+  "buildings_seen": 8,
+  "ok": 6,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11859,
+      "lon": 29.72379,
+      "x": 137.8,
+      "z": -2065.9,
+      "note": "Tiny outline appended to south end of building where only shadow/ground is visible",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11819,
+      "lon": 29.72424,
+      "x": 172.8,
+      "z": -2021.9,
+      "note": "Small outline on dark bush/shadow with no roof",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11775,
+      "lon": 29.72491,
+      "x": 224.8,
+      "z": -1972.9,
+      "note": "Small outline on grass NW of the south-east building",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_size",
+      "lat": 46.11769,
+      "lon": 29.72505,
+      "x": 235.3,
+      "z": -1965.4,
+      "ring": [
+        [
+          235.8,
+          -1978.9
+        ],
+        [
+          246.8,
+          -1972.9
+        ],
+        [
+          234.8,
+          -1951.9
+        ],
+        [
+          223.8,
+          -1957.9
+        ],
+        [
+          235.8,
+          -1978.9
+        ]
+      ],
+      "note": "Outline covers only the bright white middle third of a longer ~26x12 m building with darker end sections",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.11817,
+      "lon": 29.72535,
+      "x": 258.8,
+      "z": -2018.9,
+      "note": "Dense swarm of ~100 false-positive cyan tree dots over bare grass, dirt drives and warehouse shadows",
+      "confidence": "high"
+    }
+  ]
+}

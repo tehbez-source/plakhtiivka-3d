@@ -1,0 +1,17 @@
+{
+  "cell": "B25",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 2,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10531,
+      "lon": 29.69948,
+      "x": -1738.2,
+      "z": -589.9,
+      "note": "Rotated diamond outline north of the eastern shed where no building stands",
+      "confidence": "high"
+    }
+  ]
+}

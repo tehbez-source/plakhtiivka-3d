@@ -1,0 +1,57 @@
+{
+  "cell": "M32",
+  "checked": "2026-12-24",
+  "buildings_seen": 7,
+  "ok": 6,
+  "findings": [
+    {
+      "type": "missing",
+      "lat": 46.09387,
+      "lon": 29.72708,
+      "x": 391.8,
+      "z": 681.6,
+      "ring": [
+        [
+          392.8,
+          668.1
+        ],
+        [
+          401.8,
+          672.1
+        ],
+        [
+          390.8,
+          695.1
+        ],
+        [
+          381.8,
+          691.1
+        ],
+        [
+          392.8,
+          668.1
+        ]
+      ],
+      "note": "Clear ~25x10 m grey building north-east of the road junction has no outline",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09366,
+      "lon": 29.7278,
+      "x": 447.8,
+      "z": 704.1,
+      "note": "Small outline placed on rusty pipes/debris beside the yard",
+      "confidence": "medium"
+    },
+    {
+      "type": "road",
+      "lat": 46.0934,
+      "lon": 29.72678,
+      "x": 368.8,
+      "z": 733.1,
+      "note": "Yellow stub road ends in empty yard while the visible pale road curves south to the junction",
+      "confidence": "medium"
+    }
+  ]
+}

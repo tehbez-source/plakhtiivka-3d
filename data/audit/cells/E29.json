@@ -1,0 +1,44 @@
+{
+  "cell": "E29",
+  "checked": "2026-12-24",
+  "buildings_seen": 0,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09806,
+      "lon": 29.70702,
+      "x": -1156.2,
+      "z": 216.1,
+      "note": "Narrow outline placed inside the cemetery over grave plots; not a building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09812,
+      "lon": 29.70536,
+      "x": -1284.2,
+      "z": 209.1,
+      "note": "Long outline over a roofless ruined farm/poultry shed foundation",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.098,
+      "lon": 29.70604,
+      "x": -1232.2,
+      "z": 222.1,
+      "note": "Outline over a roofless ruined concrete shed foundation",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.09853,
+      "lon": 29.70553,
+      "x": -1271.2,
+      "z": 163.1,
+      "note": "Three tiny fragmented outlines along a roofless ruined strip",
+      "confidence": "medium"
+    }
+  ]
+}

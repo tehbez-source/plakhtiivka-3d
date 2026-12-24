@@ -1,0 +1,88 @@
+{
+  "cell": "L17",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "wrong_size",
+      "lat": 46.12061,
+      "lon": 29.72535,
+      "x": 258.8,
+      "z": -2289.9,
+      "ring": [
+        [
+          221.8,
+          -2299.9
+        ],
+        [
+          296.8,
+          -2292.9
+        ],
+        [
+          295.8,
+          -2279.9
+        ],
+        [
+          220.8,
+          -2286.9
+        ],
+        [
+          221.8,
+          -2299.9
+        ]
+      ],
+      "note": "Long barn outline shifted ~2 m N and ~3 m too short on the east end",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.1207,
+      "lon": 29.72538,
+      "x": 260.8,
+      "z": -2300.4,
+      "ring": [
+        [
+          256.8,
+          -2303.9
+        ],
+        [
+          265.8,
+          -2302.9
+        ],
+        [
+          264.8,
+          -2296.9
+        ],
+        [
+          255.8,
+          -2297.9
+        ],
+        [
+          256.8,
+          -2303.9
+        ]
+      ],
+      "note": "Small north wing outline shifted ~2 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.12049,
+      "lon": 29.72557,
+      "x": 275.8,
+      "z": -2276.9,
+      "note": "Cluster of ~12 extra cyan tree dots on bare grass along south edge of the barn",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.12073,
+      "lon": 29.7241,
+      "x": 161.8,
+      "z": -2303.9,
+      "note": "Yellow road edges sit ~3 m east of the visible pale track near the north edge",
+      "confidence": "medium"
+    }
+  ]
+}

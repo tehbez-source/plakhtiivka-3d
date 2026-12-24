@@ -1,0 +1,97 @@
+{
+  "cell": "Q15",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.12448,
+      "lon": 29.73723,
+      "x": 1175.8,
+      "z": -2720.9,
+      "note": "Two outlines placed on roofless ruined farm structure with exposed trusses",
+      "confidence": "medium"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.12355,
+      "lon": 29.73652,
+      "x": 1120.8,
+      "z": -2617.4,
+      "ring": [
+        [
+          1098.8,
+          -2592.9
+        ],
+        [
+          1111.8,
+          -2583.9
+        ],
+        [
+          1142.8,
+          -2641.9
+        ],
+        [
+          1129.8,
+          -2650.9
+        ],
+        [
+          1098.8,
+          -2592.9
+        ]
+      ],
+      "note": "Large barn outline shifted ~5 m N onto dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.12344,
+      "lon": 29.73683,
+      "x": 1144.8,
+      "z": -2605.2,
+      "ring": [
+        [
+          1128.8,
+          -2591.9
+        ],
+        [
+          1141.8,
+          -2583.9
+        ],
+        [
+          1160.8,
+          -2618.9
+        ],
+        [
+          1147.8,
+          -2625.9
+        ],
+        [
+          1128.8,
+          -2591.9
+        ]
+      ],
+      "note": "Long grey-roofed barn outline shifted ~5 m N onto dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.12307,
+      "lon": 29.73639,
+      "x": 1110.8,
+      "z": -2563.9,
+      "note": "Small outline on bare grass/shadow north of the small shed",
+      "confidence": "high"
+    },
+    {
+      "type": "fence",
+      "lat": 46.12298,
+      "lon": 29.7364,
+      "x": 1111.8,
+      "z": -2553.9,
+      "note": "Red fence runs directly across the small white shed at (-94, 74)",
+      "confidence": "high"
+    }
+  ]
+}

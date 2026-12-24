@@ -3,9 +3,7 @@
 First a mask of foliage: green, darker than grass and vegetables, uneven in tone (grass is smooth). Then the mask is
 packed with crowns: the largest circles that fit come first, so a single tree gives one crown of its own size and a
 dense orchard gives many. Lush meadows and winter crops look much the same in May; the picture of March 2024 tells
-them apart, since trees are bare then and cast shadows while grass is an even green. The weights of that test
-(data/tree_classifier.json) were learned from the lyceum and Shevchenko parks and trees by houses against meadows by
-the river: it keeps 92 % of the former and 7 % of the latter. Needs scipy. Output: [[x, z, radius, luminance], ...] in local metres, read by trees.py.
+them apart (tree_filter.py). Needs scipy. Output: [[x, z, radius, luminance], ...] in local metres, read by trees.py.
 
   python -I -X utf8 scripts/find_trees.py [preview.png LAT LON SIZE_M]..."""
 import json, sys
@@ -18,6 +16,7 @@ from shapely.geometry import Polygon
 from common import *
 from z18 import Imagery
 import buildings as B
+from tree_filter import tree_like
 
 im = Imagery('data/imagery/wayback2023')
 RMIN, RMAX = 1.3, 4.3                                    # crown radius, metres
@@ -84,24 +83,7 @@ for px, py, rad, l in found:
     x, z = im.local(px + 0.5, py + 0.5)
     keep.append([round(float(x), 1), round(float(z), 1), round(float(rad), 1), int(l)])
 
-
-def tree_like(P):
-    """Probability of a tree for each spot, from both pictures."""
-    k = json.loads((ROOT / 'data/tree_classifier.json').read_text())
-    o = np.array([(x, z) for x in np.arange(-3, 3.1, 0.5) for z in np.arange(-3, 3.1, 0.5)])
-    out = []
-    for img, dx, dz in ((im, 0, 0), (Imagery(), 3.0, 2.5)):         # the later picture lies about 4 m to the south-east
-        for part in np.array_split(P, len(P) // 4000 + 1):
-            c = img.sample(part[:, 0, None] + o[None, :, 0] + dx, part[:, 1, None] + o[None, :, 1] + dz).reshape(len(part), 13, 13, 3)
-            lum, g = c.mean(-1), c[..., 1] - np.maximum(c[..., 0], c[..., 2])
-            hf = np.abs(lum[:, 1:-1, 1:-1] - (lum[:, :-2, 1:-1] + lum[:, 2:, 1:-1] + lum[:, 1:-1, :-2] + lum[:, 1:-1, 2:]) / 4)
-            out.append(np.stack([lum.mean((1, 2)), lum.std((1, 2)), hf.mean((1, 2)), g.mean((1, 2)), g.std((1, 2)), lum.min((1, 2))], 1))
-    n = len(out) // 2
-    X = (np.concatenate([np.concatenate(out[:n]), np.concatenate(out[n:])], 1) - k['mu']) / np.array(k['sd'])
-    return 1 / (1 + np.exp(-np.concatenate([X, X ** 2, np.ones((len(X), 1))], 1) @ np.array(k['w'])))
-
-
-sure = tree_like(np.array(keep)[:, :2])
+sure = tree_like(keep, im)
 keep = [k for k, p in zip(keep, sure) if p > 0.5]
 (ROOT / 'data/trees_found.json').write_text(json.dumps(keep, separators=(',', ':')))
 print('crowns', len(keep), 'radius percentiles', np.percentile([k[2] for k in keep], [10, 50, 90]))

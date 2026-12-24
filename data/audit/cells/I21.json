@@ -1,0 +1,26 @@
+{
+  "cell": "I21",
+  "checked": "2026-12-24",
+  "buildings_seen": 26,
+  "ok": 26,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11366,
+      "lon": 29.71647,
+      "x": -427.2,
+      "z": -1517.9,
+      "note": "Tiny outline in garden/trees with no clear roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11316,
+      "lon": 29.71754,
+      "x": -344.2,
+      "z": -1462.9,
+      "note": "Tiny rotated outline in garden/trees with no roof",
+      "confidence": "medium"
+    }
+  ]
+}

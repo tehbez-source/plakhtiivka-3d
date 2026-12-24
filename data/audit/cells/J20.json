@@ -1,0 +1,70 @@
+{
+  "cell": "J20",
+  "checked": "2026-12-24",
+  "buildings_seen": 30,
+  "ok": 28,
+  "findings": [
+    {
+      "type": "missing",
+      "lat": 46.11394,
+      "lon": 29.71921,
+      "x": -215.2,
+      "z": -1549.4,
+      "ring": [
+        [
+          -230.2,
+          -1554.9
+        ],
+        [
+          -199.2,
+          -1551.9
+        ],
+        [
+          -200.2,
+          -1543.9
+        ],
+        [
+          -231.2,
+          -1546.9
+        ],
+        [
+          -230.2,
+          -1554.9
+        ]
+      ],
+      "note": "Long ~31x8 m house roof near bottom-left has no outline",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11386,
+      "lon": 29.71928,
+      "x": -210.2,
+      "z": -1540.4,
+      "ring": [
+        [
+          -216.2,
+          -1545.9
+        ],
+        [
+          -202.2,
+          -1543.9
+        ],
+        [
+          -204.2,
+          -1534.9
+        ],
+        [
+          -218.2,
+          -1536.9
+        ],
+        [
+          -216.2,
+          -1545.9
+        ]
+      ],
+      "note": "Bright white-roofed ~14x9 m house south of the long house has no outline",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "F25",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 3,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10615,
+      "lon": 29.70819,
+      "x": -1066.2,
+      "z": -683.9,
+      "note": "Large orange outline at NW covers a roofless ruined concrete barn foundation with no roof",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "I26",
+  "checked": "2026-12-24",
+  "buildings_seen": 41,
+  "ok": 41,
+  "findings": [
+    {
+      "type": "road",
+      "lat": 46.10417,
+      "lon": 29.71764,
+      "x": -336.2,
+      "z": -463.9,
+      "note": "Yellow diagonal lane edges sit ~3-4 m north of the visible pale track",
+      "confidence": "high"
+    }
+  ]
+}

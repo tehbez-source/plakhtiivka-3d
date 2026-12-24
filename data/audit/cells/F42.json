@@ -1,0 +1,35 @@
+{
+  "cell": "F42",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 2,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.07533,
+      "lon": 29.70851,
+      "x": -1041.2,
+      "z": 2742.1,
+      "note": "Tiny violet outline on the roofless east end wall of ruined northern farm barn",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.07465,
+      "lon": 29.70811,
+      "x": -1072.2,
+      "z": 2817.1,
+      "note": "Violet outline over the roofless east end of a ruined farm barn",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.07425,
+      "lon": 29.70799,
+      "x": -1081.2,
+      "z": 2861.1,
+      "note": "Tiny violet outline on the east end wall of a roofless ruined farm barn",
+      "confidence": "high"
+    }
+  ]
+}

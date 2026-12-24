@@ -1,0 +1,17 @@
+{
+  "cell": "P20",
+  "checked": "2026-12-24",
+  "buildings_seen": 21,
+  "ok": 21,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11523,
+      "lon": 29.7345,
+      "x": 964.8,
+      "z": -1692.9,
+      "note": "Rotated outline over dark grass/trees with no visible building",
+      "confidence": "high"
+    }
+  ]
+}

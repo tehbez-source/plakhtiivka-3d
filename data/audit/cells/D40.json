@@ -1,0 +1,79 @@
+{
+  "cell": "D40",
+  "checked": "2026-12-24",
+  "buildings_seen": 2,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_size",
+      "lat": 46.07887,
+      "lon": 29.70507,
+      "x": -1306.7,
+      "z": 2348.1,
+      "ring": [
+        [
+          -1312.2,
+          2339.1
+        ],
+        [
+          -1300.2,
+          2340.1
+        ],
+        [
+          -1301.2,
+          2357.1
+        ],
+        [
+          -1313.2,
+          2356.1
+        ],
+        [
+          -1312.2,
+          2339.1
+        ]
+      ],
+      "note": "Filling station/pavilion roof is ~12x17 m but violet outline only covers the northern third (~11x6 m)",
+      "confidence": "high"
+    },
+    {
+      "type": "fence",
+      "lat": 46.0789,
+      "lon": 29.70508,
+      "x": -1306.2,
+      "z": 2345.1,
+      "note": "Red fence line cuts straight across the middle of the filling station/pavilion roof",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.07886,
+      "lon": 29.70307,
+      "x": -1461.2,
+      "z": 2349.6,
+      "ring": [
+        [
+          -1467.2,
+          2344.1
+        ],
+        [
+          -1453.2,
+          2350.1
+        ],
+        [
+          -1455.2,
+          2355.1
+        ],
+        [
+          -1469.2,
+          2349.1
+        ],
+        [
+          -1467.2,
+          2344.1
+        ]
+      ],
+      "note": "Rectangular roadside structure (~15x6 m, possible shed/weighbridge/shelter) west of highway junction has no violet outline",
+      "confidence": "medium"
+    }
+  ]
+}

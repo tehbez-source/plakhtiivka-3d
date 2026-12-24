@@ -1,0 +1,26 @@
+{
+  "cell": "D29",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 3,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09869,
+      "lon": 29.70465,
+      "x": -1339.2,
+      "z": 145.1,
+      "note": "Narrow tilted outline placed on a roofless concrete ruin/rubble pad east of the stadium",
+      "confidence": "high"
+    },
+    {
+      "type": "fence",
+      "lat": 46.09842,
+      "lon": 29.70425,
+      "x": -1370.2,
+      "z": 176.1,
+      "note": "Short floating red fence segments in open grass east of the stadium road",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "cell": "M31",
+  "checked": "2026-12-24",
+  "buildings_seen": 18,
+  "ok": 18,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.09436,
+      "lon": 29.72768,
+      "x": 438.8,
+      "z": 627.1,
+      "note": "Two tiny outlines placed over two parked white trailers/lorries inside the industrial yard",
+      "confidence": "high"
+    }
+  ]
+}

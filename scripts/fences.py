@@ -82,11 +82,12 @@ def _pieces(g):
     return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'LineString' and q.length > 0.05]
 
 
-def build(images, streets, footprints, blocked, drives, bound, rng):
+def build(images, streets, footprints, blocked, drives, bound, rng, homes=None):
     """streets: [(points, width)] of village streets. blocked: shapely area where no fence may stand.
     Returns (fences, corridors): straight pieces [ax, az, bx, bz, colour, style] that share their end points
     along a yard, and the street corridors between the fences."""
     tree = STRtree(footprints)
+    yards = STRtree(homes if homes is not None else footprints)   # farms and depots have no street fences of this kind
     sides, corridors = [], []
     for n, (pts, width) in enumerate(streets):
         if LineString(pts).length < 24:
@@ -104,7 +105,7 @@ def build(images, streets, footprints, blocked, drives, bound, rng):
             along = np.arange(0, line.length, 2.0)
             u = np.stack([np.interp(along / line.length, np.linspace(0, 1, len(nrm)), nrm[:, k]) for k in (0, 1)], 1) * side
             q = np.array([line.interpolate(t).coords[0] for t in along])
-            yard = np.array([len(tree.query(Point(a + b * 11).buffer(17), predicate='intersects')) > 0 for a, b in zip(q, u)])
+            yard = np.array([len(yards.query(Point(a + b * 11).buffer(17), predicate='intersects')) > 0 for a, b in zip(q, u)])
             sides.append((n, line, along, yard, u))
         if len(edges) == 2:
             corridors.append((n, shapely.Polygon(np.concatenate([edges[0], edges[1][::-1]])).buffer(0)))

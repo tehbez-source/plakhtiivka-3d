@@ -1,0 +1,48 @@
+{
+  "cell": "P24",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.10707,
+      "lon": 29.73485,
+      "x": 991.8,
+      "z": -785.9,
+      "ring": [
+        [
+          988.8,
+          -790.9
+        ],
+        [
+          994.8,
+          -790.9
+        ],
+        [
+          994.8,
+          -780.9
+        ],
+        [
+          988.8,
+          -780.9
+        ],
+        [
+          988.8,
+          -790.9
+        ]
+      ],
+      "note": "Small roadside shed outline shifted ~2 m N",
+      "confidence": "medium"
+    },
+    {
+      "type": "fence",
+      "lat": 46.10708,
+      "lon": 29.73485,
+      "x": 991.8,
+      "z": -786.9,
+      "note": "Red fence runs through the field and across the small shed where no fence is visible",
+      "confidence": "high"
+    }
+  ]
+}

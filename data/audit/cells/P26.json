@@ -1,0 +1,79 @@
+{
+  "cell": "P26",
+  "checked": "2026-12-24",
+  "buildings_seen": 3,
+  "ok": 1,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.1033,
+      "lon": 29.73464,
+      "x": 975.3,
+      "z": -366.9,
+      "ring": [
+        [
+          915.8,
+          -363.9
+        ],
+        [
+          932.8,
+          -401.9
+        ],
+        [
+          1034.8,
+          -370.9
+        ],
+        [
+          1017.8,
+          -330.9
+        ],
+        [
+          915.8,
+          -363.9
+        ]
+      ],
+      "note": "Large central orange elevator warehouse outline is shifted ~4 m NE onto dark shadow and ~5 m short on south edge",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.10307,
+      "lon": 29.73561,
+      "x": 1050.5,
+      "z": -341.6,
+      "ring": [
+        [
+          1027.8,
+          -322.9
+        ],
+        [
+          1047.8,
+          -364.9
+        ],
+        [
+          1072.8,
+          -355.9
+        ],
+        [
+          1053.8,
+          -322.9
+        ],
+        [
+          1027.8,
+          -322.9
+        ]
+      ],
+      "note": "Eastern orange elevator warehouse outline is shifted ~4 m N onto dark north shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.10363,
+      "lon": 29.735,
+      "x": 1003.8,
+      "z": -403.9,
+      "note": "Extra tree dots placed along the north shadow and open grass of the elevator yard",
+      "confidence": "high"
+    }
+  ]
+}

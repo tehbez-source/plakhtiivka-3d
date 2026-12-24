@@ -1,0 +1,17 @@
+{
+  "cell": "I40",
+  "checked": "2026-12-24",
+  "buildings_seen": 37,
+  "ok": 37,
+  "findings": [
+    {
+      "type": "fence",
+      "lat": 46.07785,
+      "lon": 29.71649,
+      "x": -425.2,
+      "z": 2462.1,
+      "note": "Floating red fence segment in open grass median south of the southern highway where no yard exists",
+      "confidence": "high"
+    }
+  ]
+}

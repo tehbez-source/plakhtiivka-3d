@@ -1,0 +1,57 @@
+{
+  "cell": "R14",
+  "checked": "2026-12-24",
+  "buildings_seen": 1,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.12623,
+      "lon": 29.74086,
+      "x": 1455.8,
+      "z": -2915.4,
+      "ring": [
+        [
+          1443.8,
+          -2908.9
+        ],
+        [
+          1455.8,
+          -2901.9
+        ],
+        [
+          1467.8,
+          -2921.9
+        ],
+        [
+          1455.8,
+          -2928.9
+        ],
+        [
+          1443.8,
+          -2908.9
+        ]
+      ],
+      "note": "Outline shifted ~5 m NW onto shadow; structure appears to be a roofless/ruined barn shell",
+      "confidence": "medium"
+    },
+    {
+      "type": "extra",
+      "lat": 46.12593,
+      "lon": 29.74083,
+      "x": 1453.8,
+      "z": -2881.9,
+      "note": "Outline on bare dirt with no building",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.12582,
+      "lon": 29.74058,
+      "x": 1433.8,
+      "z": -2868.9,
+      "note": "Outline placed on corner of a roofless ruined farm structure",
+      "confidence": "medium"
+    }
+  ]
+}

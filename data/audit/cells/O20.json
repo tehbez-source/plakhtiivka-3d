@@ -1,0 +1,57 @@
+{
+  "cell": "O20",
+  "checked": "2026-12-24",
+  "buildings_seen": 26,
+  "ok": 23,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11455,
+      "lon": 29.73224,
+      "x": 790.8,
+      "z": -1616.9,
+      "note": "Small rotated diamond outline on grass/trees with no roof",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11546,
+      "lon": 29.73313,
+      "x": 859.3,
+      "z": -1718.4,
+      "ring": [
+        [
+          853.8,
+          -1728.9
+        ],
+        [
+          868.8,
+          -1725.9
+        ],
+        [
+          864.8,
+          -1707.9
+        ],
+        [
+          849.8,
+          -1710.9
+        ],
+        [
+          853.8,
+          -1728.9
+        ]
+      ],
+      "note": "Bright rectangular roof east of the white-roofed house at (38,-94) has no outline",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.11376,
+      "lon": 29.73183,
+      "x": 758.8,
+      "z": -1528.9,
+      "note": "Two tiny rotated outlines at bottom edge on bare garden with no clear roofs",
+      "confidence": "medium"
+    }
+  ]
+}

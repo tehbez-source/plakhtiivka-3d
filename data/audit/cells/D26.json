@@ -1,0 +1,17 @@
+{
+  "cell": "D26",
+  "checked": "2026-12-24",
+  "buildings_seen": 5,
+  "ok": 5,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10408,
+      "lon": 29.70408,
+      "x": -1383.2,
+      "z": -452.9,
+      "note": "Small outline on bare grass/bushes east of the middle shed where no building exists",
+      "confidence": "high"
+    }
+  ]
+}

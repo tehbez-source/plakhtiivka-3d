@@ -1,0 +1,172 @@
+{
+  "cell": "Q14",
+  "checked": "2026-12-24",
+  "buildings_seen": 5,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.12591,
+      "lon": 29.73872,
+      "x": 1290.8,
+      "z": -2879.7,
+      "ring": [
+        [
+          1271.8,
+          -2871.9
+        ],
+        [
+          1291.8,
+          -2858.9
+        ],
+        [
+          1309.8,
+          -2887.9
+        ],
+        [
+          1289.8,
+          -2899.9
+        ],
+        [
+          1271.8,
+          -2871.9
+        ]
+      ],
+      "note": "Large barn outline is shifted ~3-4 m NW and includes its dark north-west shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "extra",
+      "lat": 46.12569,
+      "lon": 29.73846,
+      "x": 1270.8,
+      "z": -2854.9,
+      "note": "Outline placed on a flat concrete pad/ruin foundation with no roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.12553,
+      "lon": 29.73828,
+      "x": 1256.3,
+      "z": -2837.4,
+      "ring": [
+        [
+          1253.8,
+          -2841.9
+        ],
+        [
+          1261.8,
+          -2837.9
+        ],
+        [
+          1258.8,
+          -2832.9
+        ],
+        [
+          1250.8,
+          -2836.9
+        ],
+        [
+          1253.8,
+          -2841.9
+        ]
+      ],
+      "note": "Outline sits entirely on the black north shadow ~6 m north of the small pitched-roof building",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.1254,
+      "lon": 29.73831,
+      "x": 1258.8,
+      "z": -2822.4,
+      "ring": [
+        [
+          1257.8,
+          -2825.9
+        ],
+        [
+          1262.8,
+          -2822.9
+        ],
+        [
+          1259.8,
+          -2818.9
+        ],
+        [
+          1254.8,
+          -2821.9
+        ],
+        [
+          1257.8,
+          -2825.9
+        ]
+      ],
+      "note": "Small outline shifted ~5 m N of the small white shed",
+      "confidence": "medium"
+    },
+    {
+      "type": "missing",
+      "lat": 46.12534,
+      "lon": 29.73826,
+      "x": 1254.8,
+      "z": -2816.4,
+      "ring": [
+        [
+          1253.8,
+          -2819.9
+        ],
+        [
+          1258.8,
+          -2816.9
+        ],
+        [
+          1255.8,
+          -2812.9
+        ],
+        [
+          1250.8,
+          -2815.9
+        ],
+        [
+          1253.8,
+          -2819.9
+        ]
+      ],
+      "note": "Second small white-roofed shed just SW of the other one has no outline",
+      "confidence": "medium"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.12469,
+      "lon": 29.73754,
+      "x": 1199.3,
+      "z": -2743.9,
+      "ring": [
+        [
+          1196.8,
+          -2748.9
+        ],
+        [
+          1204.8,
+          -2744.9
+        ],
+        [
+          1201.8,
+          -2738.9
+        ],
+        [
+          1193.8,
+          -2742.9
+        ],
+        [
+          1196.8,
+          -2748.9
+        ]
+      ],
+      "note": "Outline sits on the dark north shadow ~5 m north of the small square building",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,389 @@
+{
+  "cell": "P18",
+  "checked": "2026-12-24",
+  "buildings_seen": 10,
+  "ok": 0,
+  "findings": [
+    {
+      "type": "wrong_place",
+      "lat": 46.11896,
+      "lon": 29.73581,
+      "x": 1066.3,
+      "z": -2106.9,
+      "ring": [
+        [
+          1054.8,
+          -2118.9
+        ],
+        [
+          1082.8,
+          -2107.9
+        ],
+        [
+          1077.8,
+          -2094.9
+        ],
+        [
+          1049.8,
+          -2105.9
+        ],
+        [
+          1054.8,
+          -2118.9
+        ]
+      ],
+      "note": "Top-right barn outline shifted ~6 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11851,
+      "lon": 29.734,
+      "x": 926.3,
+      "z": -2057.4,
+      "ring": [
+        [
+          899.8,
+          -2070.9
+        ],
+        [
+          955.8,
+          -2056.9
+        ],
+        [
+          951.8,
+          -2043.9
+        ],
+        [
+          897.8,
+          -2057.9
+        ],
+        [
+          899.8,
+          -2070.9
+        ]
+      ],
+      "note": "Mid-left long barn outline shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11867,
+      "lon": 29.73387,
+      "x": 916.3,
+      "z": -2074.4,
+      "ring": [
+        [
+          911.8,
+          -2081.9
+        ],
+        [
+          923.8,
+          -2078.9
+        ],
+        [
+          920.8,
+          -2066.9
+        ],
+        [
+          908.8,
+          -2069.9
+        ],
+        [
+          911.8,
+          -2081.9
+        ]
+      ],
+      "note": "Projecting north wing on mid-left barn is missing",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11846,
+      "lon": 29.73527,
+      "x": 1024.3,
+      "z": -2051.9,
+      "ring": [
+        [
+          1030.8,
+          -2087.9
+        ],
+        [
+          1044.8,
+          -2081.9
+        ],
+        [
+          1017.8,
+          -2015.9
+        ],
+        [
+          1003.8,
+          -2021.9
+        ],
+        [
+          1030.8,
+          -2087.9
+        ]
+      ],
+      "note": "Center T-barn main NNE-SSW wing shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.1185,
+      "lon": 29.73515,
+      "x": 1015.3,
+      "z": -2056.4,
+      "ring": [
+        [
+          1007.8,
+          -2065.9
+        ],
+        [
+          1027.8,
+          -2057.9
+        ],
+        [
+          1022.8,
+          -2046.9
+        ],
+        [
+          1002.8,
+          -2054.9
+        ],
+        [
+          1007.8,
+          -2065.9
+        ]
+      ],
+      "note": "Center T-barn west cross-wing shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11824,
+      "lon": 29.73374,
+      "x": 906.3,
+      "z": -2026.9,
+      "ring": [
+        [
+          901.8,
+          -2033.9
+        ],
+        [
+          913.8,
+          -2030.9
+        ],
+        [
+          910.8,
+          -2019.9
+        ],
+        [
+          898.8,
+          -2022.9
+        ],
+        [
+          901.8,
+          -2033.9
+        ]
+      ],
+      "note": "Small square building at left edge shifted ~6 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11772,
+      "lon": 29.73564,
+      "x": 1052.8,
+      "z": -1969.4,
+      "ring": [
+        [
+          1047.8,
+          -1980.9
+        ],
+        [
+          1062.8,
+          -1977.9
+        ],
+        [
+          1057.8,
+          -1957.9
+        ],
+        [
+          1042.8,
+          -1960.9
+        ],
+        [
+          1047.8,
+          -1980.9
+        ]
+      ],
+      "note": "Lower-right shed outline shifted ~5 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11844,
+      "lon": 29.73614,
+      "x": 1091.3,
+      "z": -2049.4,
+      "ring": [
+        [
+          1076.8,
+          -2060.9
+        ],
+        [
+          1109.8,
+          -2049.9
+        ],
+        [
+          1105.8,
+          -2037.9
+        ],
+        [
+          1072.8,
+          -2048.9
+        ],
+        [
+          1076.8,
+          -2060.9
+        ]
+      ],
+      "note": "Mid-right barn end shifted ~7 m N onto dark shadow",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11749,
+      "lon": 29.7347,
+      "x": 980.3,
+      "z": -1943.4,
+      "ring": [
+        [
+          984.8,
+          -1963.9
+        ],
+        [
+          997.8,
+          -1958.9
+        ],
+        [
+          975.8,
+          -1922.9
+        ],
+        [
+          962.8,
+          -1927.9
+        ],
+        [
+          984.8,
+          -1963.9
+        ]
+      ],
+      "note": "Bottom-center T-barn main wing shifted ~6 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11739,
+      "lon": 29.73451,
+      "x": 965.8,
+      "z": -1932.4,
+      "ring": [
+        [
+          958.8,
+          -1941.9
+        ],
+        [
+          977.8,
+          -1933.9
+        ],
+        [
+          972.8,
+          -1922.9
+        ],
+        [
+          953.8,
+          -1930.9
+        ],
+        [
+          958.8,
+          -1941.9
+        ]
+      ],
+      "note": "Bottom-center T-barn west wing shifted ~6 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11745,
+      "lon": 29.73381,
+      "x": 911.8,
+      "z": -1938.7,
+      "ring": [
+        [
+          897.8,
+          -1948.9
+        ],
+        [
+          927.8,
+          -1940.9
+        ],
+        [
+          923.8,
+          -1928.9
+        ],
+        [
+          897.8,
+          -1935.9
+        ],
+        [
+          897.8,
+          -1948.9
+        ]
+      ],
+      "note": "Bottom-left barn end shifted ~6 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "wrong_place",
+      "lat": 46.11734,
+      "lon": 29.73563,
+      "x": 1051.8,
+      "z": -1927.2,
+      "ring": [
+        [
+          1029.8,
+          -1937.9
+        ],
+        [
+          1077.8,
+          -1922.9
+        ],
+        [
+          1073.8,
+          -1922.9
+        ],
+        [
+          1025.8,
+          -1924.9
+        ],
+        [
+          1029.8,
+          -1937.9
+        ]
+      ],
+      "note": "Bottom-right barn shifted ~6 m N",
+      "confidence": "high"
+    },
+    {
+      "type": "tree",
+      "lat": 46.11789,
+      "lon": 29.73394,
+      "x": 921.8,
+      "z": -1987.9,
+      "note": "Extra tree dots along dark shadows of ruined farm walls",
+      "confidence": "high"
+    }
+  ]
+}

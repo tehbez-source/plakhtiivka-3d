@@ -1,0 +1,26 @@
+{
+  "cell": "G28",
+  "checked": "2026-12-24",
+  "buildings_seen": 38,
+  "ok": 38,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.10001,
+      "lon": 29.71056,
+      "x": -883.2,
+      "z": -0.9,
+      "note": "Large ~30x15 m violet outline placed over an irregular bare sandy/gravel clearing and tree; no building exists",
+      "confidence": "high"
+    },
+    {
+      "type": "road",
+      "lat": 46.1006,
+      "lon": 29.71143,
+      "x": -816.2,
+      "z": -66.9,
+      "note": "Yellow NW-SE cross-road zigzags ~3 m south of the visible track",
+      "confidence": "medium"
+    }
+  ]
+}

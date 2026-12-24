@@ -1,0 +1,79 @@
+{
+  "cell": "K21",
+  "checked": "2026-12-24",
+  "buildings_seen": 48,
+  "ok": 45,
+  "findings": [
+    {
+      "type": "extra",
+      "lat": 46.11339,
+      "lon": 29.72188,
+      "x": -9.2,
+      "z": -1487.9,
+      "note": "Small outline on grass/garden with no clear roof",
+      "confidence": "medium"
+    },
+    {
+      "type": "wrong_shape",
+      "lat": 46.11265,
+      "lon": 29.72294,
+      "x": 72.3,
+      "z": -1405.4,
+      "ring": [
+        [
+          62.8,
+          -1415.9
+        ],
+        [
+          86.8,
+          -1407.9
+        ],
+        [
+          81.8,
+          -1394.9
+        ],
+        [
+          57.8,
+          -1402.9
+        ],
+        [
+          62.8,
+          -1415.9
+        ]
+      ],
+      "note": "Large bright white-roofed building is poorly covered by two crooked overlapping fragments",
+      "confidence": "high"
+    },
+    {
+      "type": "missing",
+      "lat": 46.11225,
+      "lon": 29.72275,
+      "x": 57.8,
+      "z": -1360.9,
+      "ring": [
+        [
+          43.8,
+          -1367.9
+        ],
+        [
+          73.8,
+          -1361.9
+        ],
+        [
+          71.8,
+          -1353.9
+        ],
+        [
+          41.8,
+          -1359.9
+        ],
+        [
+          43.8,
+          -1367.9
+        ]
+      ],
+      "note": "Clear ~30x8 m grey house roof east of Tsentralna St has no outline",
+      "confidence": "high"
+    }
+  ]
+}
