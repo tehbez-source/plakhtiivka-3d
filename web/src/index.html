@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Плахтіївка 3D</title>
+<meta name="description" content="Тривимірна карта села Плахтіївка: вулиці, будинки, центр. Прогулянка пішки та політ дроном.">
+<meta property="og:title" content="Плахтіївка 3D">
+<meta property="og:description" content="Тривимірна карта села: прогулянка пішки та політ дроном. Допоможіть знайти помилки.">
+<meta property="og:image" content="https://tehbez-source.github.io/plakhtiivka-3d/preview.jpg">
+<meta property="og:type" content="website">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #bcd6ea; }
+  body { font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: #1f2420; }
+  #view { position: fixed; inset: 0; }
+  #view canvas { display: block; touch-action: none; }
+  .card { position: fixed; background: rgba(252, 250, 244, .94); border-radius: 10px; box-shadow: 0 3px 16px rgba(0,0,0,.18); }
+  #panel { top: 12px; left: 12px; width: 272px; max-height: calc(100% - 70px); display: flex; flex-direction: column; padding: 12px; gap: 8px; }
+  h1 { margin: 0; font-size: 17px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lang { display: flex; flex: none; }
+  .lang button { padding: 3px 7px; font-size: 12px; border-radius: 0; }
+  .lang button:first-child { border-radius: 6px 0 0 6px; }
+  .lang button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  .dim { color: #6a6f66; margin: 2px 0; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #cfcab9; background: #fff; border-radius: 6px; padding: 5px 9px; }
+  button:hover { background: #f1eddf; }
+  button.on { background: #39603b; border-color: #39603b; color: #fff; }
+  input[type=range] { flex: 1; min-width: 0; accent-color: #39603b; }
+  label.check { display: flex; gap: 4px; align-items: center; }
+  #places { overflow-y: auto; min-height: 60px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #ded9c8; padding-top: 6px; }
+  #places button { text-align: left; border: 0; background: none; padding: 4px 6px; flex: none; }
+  #places button:hover { background: #ebe6d5; }
+  #info { right: 12px; top: 12px; width: 280px; padding: 12px; }
+  #info p { margin: 6px 0; }
+  .warn { color: #9a5b00; }
+  #close { position: absolute; }
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .label { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; font-size: 12px; padding: 2px 8px; border-color: #39603b; }
+  .label.spot { border-color: #5a3b1a; pointer-events: none; border-style: solid; border-width: 1px; border-radius: 6px; background: #fffdf6; }
+  #legend { right: 12px; bottom: 40px; width: 250px; padding: 10px 12px; }
+  #legend[hidden] { display: none; }
+  #legend .ramp { height: 12px; margin: 8px 0 2px; border-radius: 3px; background: linear-gradient(90deg, #265c46, #5d934c, #cdc26e, #b1783e, #cdb5a0); }
+  #legend .ends { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .label.unsure { border-style: dashed; border-color: #a9771f; }
+  .label.street { pointer-events: none; font-size: 11px; padding: 1px 7px; border: 1px solid #5f6f8a; border-radius: 4px; background: rgba(236, 242, 250, .92); color: #22324d; }
+  .label.street.unsure { border-style: dashed; border-color: #a9771f; }
+  #street { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 14px; font-size: 14px; font-weight: 600; }
+  #street[hidden], #hud[hidden] { display: none; }
+  #hud { left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .modes button { flex: 1 1 auto; }
+  #touch, #leave { display: none; }
+  #leave { position: fixed; right: 12px; top: 12px; z-index: 3; }
+  body.moving #leave { display: block; }
+  @media (pointer: coarse) {
+    body.moving #touch { display: block; }
+    #stick { position: fixed; left: 22px; bottom: 28px; width: 116px; height: 116px; border-radius: 50%; background: rgba(252,250,244,.4); border: 1px solid rgba(255,255,255,.8); touch-action: none; }
+    #stick i { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; background: rgba(252,250,244,.92); box-shadow: 0 1px 6px rgba(0,0,0,.3); }
+    #lifts { position: fixed; right: 20px; bottom: 36px; display: flex; flex-direction: column; gap: 12px; }
+    #lifts button { width: 52px; height: 52px; font-size: 18px; touch-action: none; }
+  }
+  #help { left: 12px; bottom: 12px; padding: 6px 10px; font-size: 12px; max-width: calc(100% - 24px); }
+  #credits { position: fixed; right: 8px; bottom: 4px; font-size: 10px; color: #2d332c; text-shadow: 0 0 3px #fff; max-width: 40%; text-align: right; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; background: #bcd6ea; }
+  #loading[hidden], #info[hidden] { display: none; }
+  #menu { display: none; position: fixed; top: 10px; left: 10px; z-index: 3; }
+  @media (max-width: 720px) {
+    #menu { display: block; }
+    #panel { display: none; top: 52px; max-height: 70%; }
+    body.menu #panel { display: flex; }
+    #info { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; }
+    #help, #credits { display: none; }
+    #legend { left: 12px; right: 12px; bottom: 12px; width: auto; }
+  }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="labels"></div>
+<div id="street" class="card" hidden></div>
+<div id="hud" class="card" hidden></div>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div id="lifts"><button data-lift="1">▲</button><button data-lift="-1">▼</button></div>
+</div>
+<button id="leave">✕ <span data-t="leave"></span></button>
+<button id="menu">☰ <span data-t="menu">Меню</span></button>
+<div id="panel" class="card">
+  <div>
+    <div class="head">
+      <h1 data-t="village">Плахтіївка</h1>
+      <div class="lang"><button data-lang="uk">УКР</button><button data-lang="en">EN</button></div>
+    </div>
+    <div class="dim" data-t="subtitle"></div>
+  </div>
+  <div class="row">
+    <button id="overview" data-t="overview"></button>
+    <button id="centre" data-t="centre"></button>
+  </div>
+  <div class="row modes">
+    <button id="walk" data-t="walk"></button>
+    <button id="drone" data-t="drone"></button>
+    <button id="free" data-t="free"></button>
+  </div>
+  <button id="reliefMap" data-t="reliefMap"></button>
+  <div class="row"><span data-t="relief"></span>
+    <button data-relief="1" class="on">×1</button>
+    <button data-relief="2">×2</button>
+    <button data-relief="3">×3</button>
+  </div>
+  <div class="row"><span data-t="time"></span> <input id="time" type="range" min="6.5" max="19.5" step="0.25" value="15.5"> <span id="clock"></span></div>
+  <div class="row">
+    <label class="check"><input type="checkbox" id="showLabels" checked><span data-t="labels"></span></label>
+    <label class="check"><input type="checkbox" id="showBoundary" checked><span data-t="boundary"></span></label>
+    <label class="check"><input type="checkbox" id="showTrees" checked><span data-t="trees"></span></label>
+  </div>
+  <div id="places"></div>
+</div>
+<div id="info" class="card" hidden></div>
+<div id="legend" class="card" hidden>
+  <b data-t="legend"></b>
+  <div class="ramp"></div>
+  <div class="ends"><span id="low"></span><span id="high"></span></div>
+  <div class="dim" data-t="contours"></div>
+</div>
+<div id="help" class="card"></div>
+<div id="credits" data-t="credits"></div>
+<div id="loading" data-t="loading">Будую село…</div>
+<script type="application/json" id="scene">/*SCENE*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

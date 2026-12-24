@@ -1,0 +1,130 @@
+"""The centre of the village, the entrance sign and the bus stops, traced by hand from the satellite reference
+(March 2023; the park also from the 2024 picture, taken after the Shevchenko bust was unveiled) and from photos
+in data/photos/found_neon and data/photos/olx.
+
+Every group has a reference point; coordinates are metres from it, x east and z south, as on the grid of crop.py."""
+import math
+from common import xz
+
+
+def at(lat, lon, *pts):
+    cx, cz = xz(lat, lon)
+    return [[round(cx + x, 2), round(cz + z, 2)] for x, z in pts]
+
+
+SQ1 = (46.0958, 29.7143)      # market square with the monument to the Tatarbunary uprising
+SQ2 = (46.0947, 29.7184)      # square by the village council and the memorial of 1967
+PARK = (46.0944, 29.7193)     # Shevchenko park
+YARD = (46.0957, 29.7132)     # park in front of the lyceum
+KG = (46.0960, 29.7117)       # between the lyceum and kindergarten No. 2
+CHURCH = (46.09512, 29.71442)
+SIGN = (46.07885, 29.70308)   # south-western entrance to the village
+
+# ---------------------------------------------------------------- asphalt squares
+PLAZAS = [
+    at(*SQ1, (-36, -55), (-39, -48), (-46, -24), (-46, -12), (-41, -2), (-40, 14), (-41, 28), (-46, 38), (-50, 48),
+       (-31, 48), (-27, 44), (-23, 37), (-18, 33), (-12, 34), (2, 38), (20, 44), (34, 48), (38, 41), (22, 35), (19, 32),
+       (21, 24), (22, 14), (24.5, 2), (24, -8), (26, -16), (28, -24), (34, -32), (38, -44), (42, -50), (30, -56), (0, -57.5)),
+    at(*SQ2, (25, -52), (14, -44), (5, -33), (0, -20), (-6, -3), (-11, 11), (-20, 9), (-26, 20), (-20, 25), (-24, 40),
+       (-32, 52), (-34, 62), (-25, 64), (-14, 61), (-2, 61), (12, 66), (18, 68), (19, 63), (10, 57), (8, 52), (12, 42),
+       (16, 30), (19, 17), (21, 4), (25, -8), (23, -16), (24, -28), (30, -40), (36, -52)),
+]
+
+# ---------------------------------------------------------------- paved walks: (points, width, kind)
+# kind: 0 concrete, 1 pale paving, 2 coloured paving, 3 trodden earth, 4 flower bed
+WALKS = [
+    (at(*YARD, (-22, 13), (31.8, 29.6)), 1.9, 0),                                     # square to the lyceum
+    (at(*KG, (33, -26), (48, -6.5), (64, 13)), 1.1, 0),
+    (at(*KG, (62, -1), (46, 21), (38, 35), (28, 60), (25, 68)), 3.0, 3),
+    (at(*KG, (38, 31), (58, 37)), 2.2, 0),
+    (at(*PARK, (-51, -9), (-8, 3)), 2.2, 2), (at(*PARK, (-53, -3), (-11, 9)), 2.2, 2),   # the alley, both sides
+    (at(*PARK, (4, 5.5), (40, 17), (72, 29.5), (118, 44)), 2.2, 1), (at(*PARK, (2, 17), (40, 30), (72, 41), (112, 55)), 2.0, 1),
+    (at(*PARK, (-6, 18), (-17, 43)), 2.6, 0),
+    (at(*PARK, (-3, 1), (12, -28)), 1.4, 3),
+    (at(*PARK, (-26, -44), (-25, -30)), 4.5, 0), (at(*PARK, (-43, -26), (-36, -26)), 1.6, 0),
+    (at(*SQ2, (-30, -22), (-36, -5)), 1.6, 0), (at(*SQ2, (-13, -16), (-19, 0)), 1.6, 0),
+    (at(*SQ2, (-38, -28), (-7, -17)), 2.6, 0),
+    (at(*SQ2, (-35, 20), (-46, 48)), 2.0, 0),
+    (at(*CHURCH, (-25, 0), (-27, 17)), 1.2, 0), (at(*CHURCH, (-19, 2), (-22, 21)), 1.2, 0),
+    (at(*CHURCH, (-17, -16), (-10, -13), (2, -15), (12, -12)), 3.0, 0),
+]
+# ---------------------------------------------------------------- paved areas: (ring, kind)
+AREAS = [
+    (at(*YARD, (-37, 5), (-22, 9.5), (-29, 34), (-44.5, 29)), 2),                     # in front of the lyceum
+    (at(*YARD, (-35, -7), (-19, -2), (-22, 9), (-37, 4)), 4),
+    (at(*PARK, (-7, 0.5), (6, 4), (1.5, 19), (-11.5, 15.5)), 2),                      # round the fountain
+    (at(*PARK, (-52.5, -8), (-44, -5.5), (-46, 1), (-54, -1.5)), 1),                  # platform of the bust
+    (at(*PARK, (-43.5, -4.5), (-9, 5), (-11, 8), (-45, -0.8)), 4),                    # beds between the walks
+    (at(*PARK, (5, 8.5), (72, 31.5), (112, 45), (110, 52), (72, 39), (3, 15)), 4),
+    (at(*SQ2, (-36, -4.5), (-17.5, 1), (-20, 8.5), (-38.5, 2.5)), 1),                 # forecourt of the memorial
+    (at(*CHURCH, (-33, -11), (-18, -12), (-17, -1), (-30, -2.5)), 1),                 # gate to the church door
+    (at(*KG, (0, 33), (3, 34), (4, 37), (3, 40), (0, 41), (-2, 39), (-3, 36)), 0),
+]
+
+# ---------------------------------------------------------------- fences: (points, style, colour)
+# style numbers: web/src/fences.js
+LYCEUM_FENCE = at(*YARD, (43, -12), (42, -7), (39.5, 5), (35.5, 18), (32.5, 27.5)), at(*YARD, (31.5, 31.5), (29.5, 43), (27.5, 53), (23.5, 57.5),
+                                                                                  (15, 59), (6, 58.5), (-14, 54), (-29, 50), (-44, 46.5), (-69, 40.5), (-136, 27), (-180, 18))
+FENCES = [
+    (LYCEUM_FENCE[0], 1, 5), (LYCEUM_FENCE[1], 1, 5), (at(*YARD, (32.5, 27.5), (31.5, 31.5)), 2, 5),   # with the gate to the walk
+    (at(*KG, (-66, -4), (-40, 3.5), (-18, 10), (6, 16), (20, 19.5)), 0, 3),            # lyceum / kindergarten
+    (at(*KG, (20, 19.5), (25.5, -2), (31, -18)), 7, 0),                               # the white wall
+    (at(*YARD, (-7, -36), (6, -32)), 7, 0),                                            # workshop to the store
+    (at(*SQ2, (-43, -32), (-24, -25), (-5, -18)), 7, 0),                              # wall behind the memorial
+    (at(*CHURCH, (-23.5, -39.5), (0, -31), (18, -25)), 1, 0),
+    (at(*CHURCH, (17, -24), (22, -22.5), (30, -11), (38, 0)), 8, 0), (at(*CHURCH, (38, 0), (35, 10), (32.5, 20), (29, 25)), 8, 0),
+    (at(*CHURCH, (-27.5, -27), (-32, -14.5)), 8, 0), (at(*CHURCH, (-34.3, -5.5), (-37.5, 4), (-28, 16.5), (-26.5, 28), (-25.5, 41), (-24.5, 52)), 8, 0),
+    (at(*PARK, (-53.3, -0.5), (-60.8, 18), (-58.8, 23.6)), 9, 0),                           # low whitewashed wall of the park
+    (at(*PARK, (-51.5, -10.5), (-7, 1.5)), 10, 0),
+]
+CHURCH_GATE = at(*CHURCH, (-32, -14.5), (-34.3, -5.5))
+
+# no automatic fences, gardens or yard props here
+ZONES = [
+    at(*KG, (-68, -48), (66, -10), (120, -60), (176, -60), (150, 100), (60, 78), (-66, 52)),
+    at(*CHURCH, (-42, -44), (22, -27), (42, 0), (32, 42), (-24, 54), (-42, 8)),
+    at(*CHURCH, (-50, 6), (-24, 20), (-22, 76), (-64, 82)),
+    at(*SQ1, (-50, -62), (52, -62), (30, 20), (64, 46), (60, 58), (-52, 62)),
+    at(*SQ2, (-48, -36), (-6, -48), (40, -60), (30, 66), (-50, 70), (-52, 20)),
+    at(*PARK, (-62, -60), (-30, -66), (22, -46), (14, -18), (122, 34), (112, 66), (-20, 46), (-66, 24)),
+]
+# crowns found inside these outlines are conifers (tall spruces and thujas on the photos)
+CONIFERS = [
+    at(*SQ2, (-14, -18), (-2, -18), (-10, 10), (-20, 10)), at(*CHURCH, (-34, -44), (-24, -40), (-32, -16), (-40, 4), (-44, 2)),
+    at(*SQ2, (-50, -14), (-37, -8), (-38, 2), (-50, -1)), at(*PARK, (-52, -44), (-24, -44), (-24, -18), (-52, -14)),
+]
+# the dam, its spillway and the ponds below it: bare in the picture, dark water there looks like foliage
+NO_TREES = [at(46.1235, 29.7305, (-330, -170), (330, -170), (330, 260), (-330, 260))]
+# trees that the detector cannot separate from the shadow of a building
+EXTRA_TREES = at(*CHURCH, (-10.5, -34.5), (14.5, -28))
+
+# ---------------------------------------------------------------- objects: position and direction, degrees
+# ang: direction of the long side from east towards south; the front looks to its right-hand side (south for 0)
+OBJECTS = dict(
+    uprising=dict(p=at(*SQ1, (-10, -0.8))[0], ang=18),
+    memorial=dict(p=at(*SQ2, (-25, -10))[0], ang=17),
+    bust=dict(p=at(*PARK, (-48.7, -4))[0], ang=106),
+    fountain=dict(p=at(*PARK, (-2.5, 9.8))[0], ang=17),
+    flag=dict(p=at(*PARK, (3, 8.5))[0], ang=0),
+    sign=dict(p=at(*SIGN, (0.2, -2.6))[0], ang=20.5),
+    circle=dict(p=at(*PARK, (-29.5, -22))[0], ang=0),
+)
+# frames of the Alley of Glory along the outer sides of the walks, white globe lamps, benches: rows (from, to, count)
+STANDS = [(*at(*PARK, (-41, -8.3), (-10, 0.4)), 11), (*at(*PARK, (-42, 2.4), (-14, 10.4)), 10)]
+LAMPS = [(*at(*PARK, (-50, -11), (-9, 1)), 4), (*at(*PARK, (-52, 0.5), (-13, 12)), 4), (*at(*PARK, (10, 6.2), (103, 38)), 7),
+         (*at(*SQ2, (-14, -14), (-19.5, 3)), 2)]
+BENCHES = at(*PARK, (-8.8, 6), (-1, 1.4), (4.4, 13), (-4.5, 18.2))
+
+# ---------------------------------------------------------------- bus stops
+# blue pavilions stand where the pictures show a blue roof; the other stops of OpenStreetMap get only a sign and a bench
+STOPS = [
+    dict(name='Кишевич', p=at(46.0860758, 29.7101407, (-2.3, 2.7))[0], pavilion=True),
+    dict(name='', p=at(*SIGN, (15.5, 1.6))[0], pavilion=True, ang=22),
+    dict(name='Дімура', p=xz(46.0808338, 29.7090923), pavilion=False),
+    dict(name='Півторак', p=xz(46.0898019, 29.7109848), pavilion=False),
+    dict(name='Пантелєєв', p=at(*SQ1, (36, -33))[0], pavilion=False),
+]
+# outlines that are not buildings: the tent of a travelling circus (there in 2023, gone in 2024), lorries, the fountain
+NOT_BUILDINGS = (at(46.09469, 29.7139, (1, 1), (0, 20), (8, 12)) + at(*SQ1, (-13, -49), (-17, -38), (-6, -50))
+                 + at(*PARK, (-3, 9), (2, 15), (18, 0))
+                 + at(46.11660, 29.73382, (0, 0)) + at(46.07884, 29.70509, (0, 0)))   # a small bridge; the canopy of the filling station

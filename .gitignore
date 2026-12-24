@@ -1,0 +1,16 @@
+# third-party pictures and raw downloads: references only, never published
+data/photos/
+data/imagery/
+data/neon/
+data/shots/
+data/dem/
+data/ms/
+data/boundary_source.png
+data/roof_prob.png
+# environments and build output
+.venv/
+node_modules/
+__pycache__/
+web/scene.json
+plakhtiivka-3d.html
+.claude/

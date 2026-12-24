@@ -1,0 +1,23 @@
+name: Помилка на карті
+description: Щось стоїть не там, має інший вигляд або відсутнє
+title: "Помилка на карті: "
+body:
+  - type: input
+    id: place
+    attributes:
+      label: Де це
+      description: Координати (подвійний клік по карті) або вулиця та номер будинку
+      placeholder: 46.095700, 29.712650
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Що не так і як має бути
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Фото
+      description: За бажанням. Перетягніть файли сюди. Не додавайте фото людей без їхньої згоди.
