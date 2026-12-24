@@ -42,3 +42,9 @@ for name, items in groups.items():
           [where(g.centroid.x, g.centroid.y) for g in on_road[:4]])
 bad = [h for h in houses if any(road[k].intersection(h).area > 2 for k in T.query(h))]
 print('buildings reaching onto a road:', len(bad), [where(h.centroid.x, h.centroid.y) for h in bad[:8]])
+# monuments and paved places are modelled on their own: a detected roof there is their base or shade
+places = {k: Point(v['x'], v['z']).buffer(1.5) for k, v in s['centre']['objects'].items() if 'x' in v}
+places |= {f'paving {i}': Polygon(r).buffer(-1) for i, (r, _) in enumerate(s['centre']['areas'])}
+plain = houses[:len(s['buildings'])]
+bad = [(n, where(h.centroid.x, h.centroid.y)) for n, g in places.items() for h in plain if h.intersection(g).area > 2]
+print('houses on monuments or paving:', len(bad), bad[:6])
