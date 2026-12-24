@@ -12,7 +12,7 @@ Sources
    House numbers of public buildings tie the street names to the geometry: Tsentralna 167 and 305 (schools),
    Soborna 57/6 (school 2) and 138 (kindergarten 1), Nezalezhnosti 122a (clinic), Shevchenka 52 (culture house).
    Which way carries which name is deduced from those numbers; OpenStreetMap names only Tsentralna.
- * Esri World Imagery of 9 March 2024 (WorldView-3, 0.31 m) and the Wayback release of 15 March 2023:
+ * Esri World Imagery of 9 March 2024 (WorldView-3, 0.31 m) and the Wayback release of 15 March 2023, captured on 29 April 2018:
    asphalt reads grey-violet and even, crushed stone pale grey, earth tan with two ruts.
 """
 
@@ -72,7 +72,9 @@ MAIN_HIGHWAY_WIDTH = 9.0
 #   Dwellings counted along the ways of the model agree: Tsentralna south 164 (school No. 167 at its end), Soniachna 314;
 #   hence Myru = 233964631 + 233962822 (306), Lesi Ukrainky = 233964636 + 233962812 (263; the user says that the
 #   western street was called Andrieieva), Soborna = 233964628 + 233963682 + 233962820 (293),
-#   Nezalezhnosti = 233965708 + 233962817 + 1079101337 (236).
+#   Nezalezhnosti = 233965708 + 233962817 + 1079101337 (236), Molodizhna = 233965698 + 233962814 (134).
+#   The state voter register (drv.gov.ua, polling stations 510803-510807) gives the same ranges and puts Lesi Ukrainky
+#   137-250 and Myru 170-320 in the north, Molodizhna 76A-137 and Nezalezhnosti 179-240 in the north-east.
 # Sources: delengine.com/uk/plakhtiivka-17405/novaposhta, indexy.com.ua/l-15451-s-plakhtiivka.html, the tenders above.
 # way id -> (Ukrainian, English, sure)
 NAMES = {
@@ -82,7 +84,7 @@ NAMES = {
     '233964635': ('вул. Шевченка', 'Shevchenka St', True),
     **dict.fromkeys(('233964631', '233962822'), ('вул. Миру', 'Myru St', True)),
     **dict.fromkeys(('233965708', '233962817', '1079101337'), ('вул. Незалежності', 'Nezalezhnosti St', True)),
-    '233965698': ('вул. Молодіжна', 'Molodizhna St', True),
+    **dict.fromkeys(('233965698', '233962814'), ('вул. Молодіжна', 'Molodizhna St', True)),
     **dict.fromkeys(('233964636', '233962812'), ('вул. Лесі Українки', 'Lesi Ukrainky St', True)),
 }
 

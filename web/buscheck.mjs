@@ -11,7 +11,7 @@ const page = await browser.newPage(), errors = [], out = process.argv[2];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.setViewport({ width: 1600, height: 950 });
-await page.goto(`${pathToFileURL(process.env.MAP_FILE || fileURLToPath(new URL('../plakhtiivka-3d.html', import.meta.url))).href}#test`);
+await page.goto(`${pathToFileURL(process.env.MAP_FILE || fileURLToPath(new URL('../plakhtiivka-3d.html', import.meta.url))).href}#test`, { timeout: 180000 });
 await page.waitForFunction(() => document.getElementById('loading').hidden, { timeout: 120000 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => page.screenshot({ path: `${out}/bus_${n}.jpg`, quality: 88 });
