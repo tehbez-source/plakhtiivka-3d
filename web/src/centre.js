@@ -75,6 +75,35 @@ function inside(ring, x, z) {
   return hit;
 }
 
+// White kiosk with a flat grey roof at the corner of the market square.
+function kiosk(m, { x, z, y, ang }) {
+  const f = frame(x, z, ang);
+  m.gy = y;
+  const box = (u, v, L, W, y0, y1, col, top) => { const p = f(u, v, 0); m.box(p[0], p[2], L, W, ang, y + y0, y + y1, col, top); };
+  box(0, 0, 4.8, 3.0, -0.5, 0.18, '#a5a196');
+  box(0, 0, 4.5, 2.7, 0.18, 2.35, '#eceeed');
+  box(0, 0.1, 5.0, 3.3, 2.35, 2.85, '#6f7a80', '#868f94');
+  box(-0.6, 1.36, 2.4, 0.04, 1.0, 1.95, '#2b3a43');
+  box(-0.6, 1.4, 2.6, 0.12, 0.92, 1.0, '#d5d8d8');
+  box(1.55, 1.36, 0.85, 0.05, 0.2, 2.1, '#c3c9cb');
+  box(1.25, 1.39, 0.05, 0.05, 1.05, 1.2, '#4a5054');
+}
+
+// Clipped hedge: rounded clumps close together, so that the top is a little uneven.
+function hedge(m, [pts, w, h], height) {
+  let n = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), k = Math.round(L / 0.62);
+    for (let j = 0; j < k; j++, n++) {
+      const t = (j + 0.5) / k, side = ((n % 2) - 0.5) * w * 0.36;
+      const x = ax + (bx - ax) * t - (bz - az) / L * side, z = az + (bz - az) * t + (bx - ax) / L * side, y = height(x, z);
+      const s = 0.92 + 0.14 * Math.sin(n * 2.3);
+      m.gy = y;
+      m.ball(x, y + h * 0.5 * s, z, w * 0.42, h * 0.56 * s, ['#4b7a35', '#548640', '#436d30'][n % 3], 8);
+    }
+  }
+}
+
 export function createCentre(data, height) {
   const group = new THREE.Group(), c = data.centre, o = c.objects;
   group.add(createPaving(data, height));
@@ -84,6 +113,8 @@ export function createCentre(data, height) {
   bust(m, o.bust);
   fountain(m, o.fountain, water);
   entranceSign(m, o.sign);
+  kiosk(m, o.kiosk);
+  for (const h of c.hedges) hedge(m, h, height);
 
   // flag of Ukraine on the tall pole of the park
   const { x: fx, y: fy, z: fz } = o.flag;

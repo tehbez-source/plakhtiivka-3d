@@ -52,6 +52,17 @@
   #street[hidden], #hud[hidden] { display: none; }
   #hud { left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .modes button { flex: 1 1 auto; }
+  #busPanel { right: 12px; top: 12px; width: 280px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+  #busPanel[hidden] { display: none; }
+  #busPanel p { margin: 0; }
+  #busPanel .row button { flex: 1 1 auto; }
+  #streets button { font-size: 12px; padding: 4px 7px; }
+  #busClose { padding: 1px 8px; }
+  #go { background: #f2a516; border-color: #c98409; font-weight: 600; padding: 8px; }
+  #go:hover { background: #ffb52b; }
+  #go:disabled { opacity: .5; cursor: default; }
+  body.riding .plan { display: none; }
+  body.riding.moving #leave, body.riding.moving #touch { display: none; }
   #touch, #leave { display: none; }
   #leave { position: fixed; right: 12px; top: 12px; z-index: 3; }
   body.moving #leave { display: block; }
@@ -69,6 +80,8 @@
   #loading[hidden], #info[hidden] { display: none; }
   #menu { display: none; position: fixed; top: 10px; left: 10px; z-index: 3; }
   @media (max-width: 720px) {
+    #busPanel { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; gap: 7px; padding: 10px; }
+    body.riding #hud { top: 58px; max-width: calc(100% - 24px); white-space: normal; text-align: center; }
     #menu { display: block; }
     #panel { display: none; top: 52px; max-height: 70%; }
     body.menu #panel { display: flex; }
@@ -83,6 +96,16 @@
 <div id="labels"></div>
 <div id="street" class="card" hidden></div>
 <div id="hud" class="card" hidden></div>
+<div id="busPanel" class="card" hidden>
+  <div class="head"><b data-t="busTitle"></b><button id="busClose" aria-label="×">×</button></div>
+  <p class="dim plan" data-t="routeHint"></p>
+  <div id="streets" class="row plan"></div>
+  <div id="routeInfo"></div>
+  <div class="row plan"><button id="undo" data-t="undo"></button><button id="clear" data-t="clear"></button></div>
+  <div class="row"><button data-kmh="30">30 км/год</button><button data-kmh="50">50 км/год</button></div>
+  <div class="row"><button data-view="behind" data-t="viewBehind"></button><button data-view="cabin" data-t="viewCabin"></button></div>
+  <button id="go"></button>
+</div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <div id="lifts"><button data-lift="1">▲</button><button data-lift="-1">▼</button></div>
@@ -105,6 +128,7 @@
     <button id="walk" data-t="walk"></button>
     <button id="drone" data-t="drone"></button>
     <button id="free" data-t="free"></button>
+    <button id="bus" data-t="bus"></button>
   </div>
   <button id="reliefMap" data-t="reliefMap"></button>
   <div class="row"><span data-t="relief"></span>

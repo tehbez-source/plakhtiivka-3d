@@ -5,6 +5,7 @@ import { createTerrain } from './terrain.js';
 import { createReliefMap } from './reliefmap.js';
 import { STRINGS } from './strings.js';
 import { createNavigation } from './navigation.js';
+import { createBus } from './bus.js';
 
 const data = JSON.parse(document.getElementById('scene').textContent);
 const $ = (id) => document.getElementById(id);
@@ -78,12 +79,13 @@ const overview = (instant) => flyTo(100, -500, 10800, -0.3, 0.6, instant);
 const centre = (instant) => flyTo(-330, 520, 850, -0.55, 0.95, instant);
 
 // ------------------------------------------------------------- on foot, by drone, free flight
-let walking = false; // true in all three
+let walking = false; // true in all three and on the bus
+let bus = null;
 const nav = createNavigation({
   camera, dom: renderer.domElement, ground, data,
   onChange(mode, locked) {
-    walking = !!mode;
-    controls.enabled = !mode;
+    walking = !!mode || !!bus?.active;
+    controls.enabled = !walking;
     document.body.classList.toggle('moving', walking);
     for (const id of ['walk', 'drone', 'free']) $(id).classList.toggle('on', id === mode);
     $('help').textContent = helpText(locked);
@@ -92,11 +94,13 @@ const nav = createNavigation({
   },
 });
 const helpText = (locked = document.pointerLockElement === renderer.domElement) => {
-  if (!nav.mode) return T().help;
+  if (bus?.active) return T().helpBus;
+  if (!nav.mode) return bus && !$('busPanel').hidden ? T().helpRoute : T().help;
   const touch = matchMedia('(pointer: coarse)').matches;
   return touch ? T().helpTouch : `${T().helpMode[nav.mode]} · ${locked ? T().helpLocked : T().helpUnlocked}`;
 };
 function startMove(mode) {
+  closeBus();
   if (nav.mode === mode) { stopWalk(); return; }
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
@@ -126,6 +130,7 @@ function startMove(mode) {
   else nav.start(mode, { x: x + Math.sin(yaw) * 70, z: z + Math.cos(yaw) * 70, y: ground(x, z) + 45, yaw, pitch: -0.45 });
 }
 function stopWalk() {
+  if (bus.active) { leaveBus(); return; }
   if (!nav.mode) return;
   const dir = nav.direction(), low = nav.altitude() < 20;
   nav.stop();
@@ -140,12 +145,131 @@ function stopWalk() {
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape') stopWalk();
   // the pointer is captured while moving, so the modes also have keys
+  if (e.code === 'Digit4' && !e.ctrlKey && !e.metaKey && !bus.active) { rideBus(); return; }
   const mode = { Digit1: 'walk', Digit2: 'drone', Digit3: 'free' }[e.code];
   if (mode && mode !== nav.mode && !e.ctrlKey && !e.metaKey) { setReliefMode(false); hideInfo(); startMove(mode); }
 });
 renderer.domElement.addEventListener('pointerdown', () => { flight = null; });
 
+// ------------------------------------------------------------- the bus
+bus = createBus({ scene, camera, ground, data });
+let speed = 30;
+const isStreet = (s) => (p) => p.street === s;
+function openBus() {
+  if (nav.mode) stopWalk();
+  setReliefMode(false);
+  hideInfo();
+  $('busPanel').hidden = false;
+  $('bus').classList.add('on');
+  bus.showLine(true);
+  showRoute();
+}
+function closeBus() {
+  if (bus.active) leaveBus();
+  $('busPanel').hidden = true;
+  $('bus').classList.remove('on');
+  bus.showLine(false);
+  $('help').textContent = helpText();
+}
+function setRoute(picks) {
+  bus.plan(picks);
+  showRoute();
+}
+function showRoute() {
+  const { picks, track } = bus;
+  $('streets').replaceChildren(...data.streets.map((s) => {
+    const b = document.createElement('button'), n = picks.findIndex(isStreet(s));
+    b.textContent = (n < 0 ? '' : `${n + 1}. `) + streetTitle(s);
+    b.classList.toggle('on', n >= 0);
+    b.onclick = () => setRoute(n < 0 ? [...bus.picks, { street: s }] : bus.picks.filter((p) => p.street !== s));
+    return b;
+  }));
+  const points = picks.filter((p) => p.point).length;
+  $('routeInfo').textContent = !picks.length ? T().routeEmpty
+    : !track ? (picks.length < 2 ? T().routeMore : T().routeNone)
+      : `${(track.length / 1000).toFixed(1).replace('.', lang === 'uk' ? ',' : '.')} ${T().km} · ${T().about} ${Math.max(1, Math.round(track.length / (speed / 3.6 * 0.72) / 60))} ${T().min}${points ? ` · ${T().points}: ${points}` : ''}`;
+  $('go').disabled = picks.length > 0 && !track;
+  $('go').textContent = bus.active ? T().busStop : T().go;
+  for (const b of document.querySelectorAll('[data-kmh]')) b.classList.toggle('on', +b.dataset.kmh === speed);
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === bus.view);
+  $('help').textContent = helpText();
+}
+function rideBus() {
+  if ($('busPanel').hidden) openBus();
+  if (!bus.track) { // nothing chosen: the two main streets
+    const main = ['Tsentralna St', 'Soniachna St'].map((n) => data.streets.find((s) => s.name.en === n)).filter(Boolean);
+    bus.plan(main.map((street) => ({ street })));
+  }
+  flight = null;
+  if (!bus.start()) { showRoute(); return; }
+  walking = true;
+  controls.enabled = false;
+  bus.showLine(false);
+  document.body.classList.add('moving', 'riding');
+  document.body.classList.remove('menu');
+  $('hud').hidden = false;
+  showRoute();
+}
+function leaveBus() {
+  const p = bus.group.position;
+  bus.stop();
+  bus.showLine(true);
+  walking = false;
+  controls.enabled = true;
+  document.body.classList.remove('moving', 'riding');
+  $('hud').hidden = $('street').hidden = true;
+  camera.fov = 45;
+  camera.updateProjectionMatrix();
+  controls.target.set(p.x, ground(p.x, p.z), p.z);
+  camera.position.y = Math.max(camera.position.y, controls.target.y + 28);
+  if (camera.position.distanceTo(controls.target) < 30) camera.position.x += 30;
+  showRoute();
+}
+$('bus').onclick = () => { if ($('busPanel').hidden) openBus(); else closeBus(); document.body.classList.remove('menu'); };
+$('go').onclick = (e) => { if (bus.active) leaveBus(); else rideBus(); e.currentTarget.blur(); };
+$('undo').onclick = () => setRoute(bus.picks.slice(0, -1));
+$('clear').onclick = () => setRoute([]);
+$('busClose').onclick = closeBus;
+for (const b of document.querySelectorAll('[data-kmh]')) b.onclick = () => { speed = +b.dataset.kmh; bus.setSpeed(speed); showRoute(); b.blur(); };
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => {
+  bus.setView(b.dataset.view);
+  if (bus.active) { camera.fov = bus.view === 'cabin' ? 70 : 55; camera.updateProjectionMatrix(); }
+  showRoute();
+  b.blur();
+};
+addEventListener('keydown', (e) => { if (e.code === 'KeyV' && bus.active) document.querySelector(`[data-view="${bus.view === 'cabin' ? 'behind' : 'cabin'}"]`).click(); });
+{ // turning the view on the ride, and clicks on the map while the route is made
+  const el = renderer.domElement;
+  let grab = null;
+  el.addEventListener('pointerdown', (e) => { grab = { id: e.pointerId, x: e.clientX, y: e.clientY, way: 0 }; });
+  addEventListener('pointermove', (e) => {
+    if (!grab || grab.id !== e.pointerId) return;
+    const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+    grab.way += Math.abs(dx) + Math.abs(dy);
+    if (bus.active) bus.turn(-dx, -dy, 0.0045);
+    grab.x = e.clientX;
+    grab.y = e.clientY;
+  });
+  addEventListener('pointerup', (e) => {
+    const g = grab;
+    grab = null;
+    if (!g || g.id !== e.pointerId || g.way > 6 || e.target !== el || e.button || $('busPanel').hidden || bus.active || walking) return;
+    const r = el.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+    const hit = ray.intersectObject(terrain.group, true)[0];
+    if (hit && bus.net.edges.some((k) => !k.dead && bus.net.closest(k.pts, [hit.point.x, hit.point.z]).d < 45)) setRoute([...bus.picks, { point: [hit.point.x, hit.point.z] }]);
+  });
+  el.addEventListener('wheel', (e) => { if (bus.active) bus.zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12); }, { passive: true });
+}
+
 function move(dt) {
+  if (bus.active) {
+    bus.update(dt);
+    const p = bus.group.position, on = streetAt(p.x, p.z, 14), stop = bus.notice();
+    $('hud').textContent = [on && streetTitle(on), `${Math.round(bus.speed() * 3.6)} ${T().hud[1]}`,
+      stop && `${stop.here ? T().stopHere : T().stopNext}${stop.name ? ` «${stop.name}»` : ''}`].filter(Boolean).join(' · ');
+    return;
+  }
   if (nav.mode) {
     nav.update(dt);
     if (nav.mode !== 'walk') {
@@ -268,6 +392,7 @@ function setLang(next) {
   $('low').textContent = `${metres(reliefMap.low)} ${T().m}`;
   $('high').textContent = `${metres(reliefMap.high)} ${T().m}`;
   if (current) info.innerHTML = current();
+  if (bus && !$('busPanel').hidden) showRoute();
 }
 for (const b of document.querySelectorAll('[data-lang]')) {
   b.onclick = () => {
@@ -287,7 +412,7 @@ function placeLabels() {
   for (const { m, d } of order) {
     v.set(m.x, m.y * exaggeration + m.h, m.z).project(camera);
     const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
-    let visible = showLabels && !reliefMode && v.z < 1 && x > 0 && x < w && y > 0 && y < h && d < (nav.mode === 'walk' ? 450 : 16000);
+    let visible = showLabels && !reliefMode && v.z < 1 && x > 0 && x < w && y > 0 && y < h && d < (nav.mode === 'walk' || bus.active ? 450 : 16000);
     if (visible) {
       const half = m.el.offsetWidth / 2 || 70;
       visible = !taken.some((t) => Math.abs(t.x - x) < t.half + half && Math.abs(t.y - y) < 24);
@@ -300,7 +425,7 @@ function placeLabels() {
   const near = roadLabels.map((p) => ({ p, d: camera.position.distanceTo(v.set(p.x, p.y * exaggeration + 4, p.z)) }))
     .sort((a, b) => a.d - b.d);
   for (const { p, d } of near) {
-    let visible = showLabels && !reliefMode && d < (nav.mode === 'walk' ? 260 : 3200);
+    let visible = showLabels && !reliefMode && d < (nav.mode === 'walk' || bus.active ? 260 : 3200);
     let x = 0, y = 0;
     if (visible) {
       v.set(p.x, p.y * exaggeration + 4, p.z).project(camera);
@@ -340,7 +465,7 @@ renderer.domElement.addEventListener('dblclick', (e) => {
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
   const hit = ray.intersectObject(terrain.group, true)[0];
-  if (!hit || walking) return;
+  if (!hit || walking || !$('busPanel').hidden) return;
   const [lat, lon] = geo(hit.point.x, hit.point.z);
   const text = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
   const alt = Math.round(hit.point.y / exaggeration + data.origin.base);
@@ -379,6 +504,7 @@ for (const b of document.querySelectorAll('[data-relief]')) {
     terrain.group.scale.y = k;
     setRelief(k);
     terrain.setMode(reliefMode, k);
+    bus.draw();
     controls.target.y += dy;
     camera.position.y += dy;
     document.querySelectorAll('[data-relief]').forEach((o) => o.classList.toggle('on', o === b));
@@ -400,11 +526,11 @@ resize();
 function placeSun() {
   let focus = controls.target;
   if (walking) { // what lies in front of the walker or below the drone
-    const h = nav.altitude();
-    focus = camera.position.clone().addScaledVector(nav.direction(), Math.min(40 + h, 600));
+    const h = bus.active ? 3 : nav.altitude();
+    focus = bus.active ? bus.group.position.clone() : camera.position.clone().addScaledVector(nav.direction(), Math.min(40 + h, 600));
     focus.y = ground(focus.x, focus.z);
   }
-  const reach = walking ? THREE.MathUtils.clamp(100 + nav.altitude() * 2.2, 110, 2600) : THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.75, 120, 2600);
+  const reach = walking ? THREE.MathUtils.clamp(100 + (camera.position.y - ground(camera.position.x, camera.position.z)) * 2.2, 110, 2600) : THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.75, 120, 2600);
   const s = sun.shadow.camera;
   if (Math.abs(s.right - reach) > reach * 0.05) {
     s.left = -reach; s.right = reach; s.top = reach; s.bottom = -reach;
@@ -428,6 +554,7 @@ else if (hash.startsWith('cam_')) {
   flyTo((lon - data.origin.lon) * data.origin.mx, (data.origin.lat - lat) * data.origin.mz, distance, azimuth, polar, true);
 } else centre(true);
 if (wanted) { wanted.select(); flight.t = 0.999; }
+if (hash === 'bus' || hash === 'cabin') { centre(true); controls.update(); if (hash === 'cabin') bus.setView('cabin'); rideBus(); }
 if (['walk', 'drone', 'free'].includes(hash)) { centre(true); controls.update(); startMove(hash); }
 
 // Sharper edges where the machine has time to spare, fewer pixels where it has not.
@@ -446,6 +573,8 @@ function adapt(dt) {
 
 if (hash === 'test') { // hooks for movecheck.mjs
   window.__cam = () => [...camera.position.toArray(), camera.rotation.y];
+  window.__bus = bus;
+  window.__data = data;
   window.__wall = () => {
     const b = data.big.find((e) => e.id === 'lyceum').parts[0];
     nav.start('walk', { x: b.x + 45, z: b.z + 14, yaw: Math.atan2(45, 14) });

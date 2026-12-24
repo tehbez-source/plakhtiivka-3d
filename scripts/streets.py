@@ -62,7 +62,10 @@ MAIN_HIGHWAY_WIDTH = 9.0
 #   Shevchenka      House of Culture No. 52, a street of 600 m, graded numbers 1-50
 #   Myru            numbers 1-297 fit 4.4 km; grading of 175-297 is the unpaved north; kindergarten 134/6
 #   Nezalezhnosti   clinic No. 122a near its north end
-#   Molodizhna, Lesi Ukrainky: what remains, by neighbourhood and length (marked unsure)
+#   Molodizhna, Lesi Ukrainky: by neighbourhood and length, confirmed by the user on 2026-12-24
+#   Also: the district register of shelters of 2023 (bd-rda.od.gov.ua) puts Myru 134b and 140 at kindergarten No. 2,
+#   Soborna 61, 70 and Soniachna 57 at school No. 2; dom.ria.com pairs old and new names (Kirova = Soniachna,
+#   Kuibysheva = Soborna, Sverdlova = Nezalezhnosti, Lenina = Tsentralna)
 # Sources: delengine.com/uk/plakhtiivka-17405/novaposhta, indexy.com.ua/l-15451-s-plakhtiivka.html, the tenders above.
 # way id -> (Ukrainian, English, sure)
 NAMES = {
@@ -70,10 +73,13 @@ NAMES = {
     '233962816': ('вул. Сонячна', 'Soniachna St', True),
     '233964628': ('вул. Соборна', 'Soborna St', True),
     '233964635': ('вул. Шевченка', 'Shevchenka St', True),
-    **dict.fromkeys(('233964631', '233962812'), ('вул. Миру', 'Myru St', True)),
+    '233964631': ('вул. Миру', 'Myru St', True),
+    # north of the kindergarten two streets run side by side. The user, who knows the village, says that 233962812 is not
+    # Myru, so its northern part is taken to be the other one, which begins next to kindergarten No. 2 (Myru 134b)
+    '233962822': ('вул. Миру (північ)', 'Myru St (north)', False),
     '233965708': ('вул. Незалежності', 'Nezalezhnosti St', True),
-    '233965698': ('вул. Молодіжна', 'Molodizhna St', False),
-    '233964636': ('вул. Лесі Українки', 'Lesi Ukrainky St', False),
+    '233965698': ('вул. Молодіжна', 'Molodizhna St', True),
+    '233964636': ('вул. Лесі Українки', 'Lesi Ukrainky St', True),
 }
 
 

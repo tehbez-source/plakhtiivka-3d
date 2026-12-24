@@ -22,7 +22,7 @@ SIGN = (46.07885, 29.70308)   # south-western entrance to the village
 
 # ---------------------------------------------------------------- asphalt squares
 PLAZAS = [
-    at(*SQ1, (-36, -55), (-39, -48), (-46, -24), (-46, -12), (-41, -2), (-40, 14), (-41, 28), (-46, 38), (-50, 48),
+    at(*SQ1, (-36, -55), (-39, -48), (-46, -24), (-46, -12), (-43.5, -4), (-39.4, -2.6), (-38.8, 3.6), (-40, 6), (-40, 14), (-41, 28), (-46, 38), (-50, 48),
        (-31, 48), (-27, 44), (-23, 37), (-18, 33), (-12, 34), (2, 38), (20, 44), (34, 48), (38, 41), (22, 35), (19, 32),
        (21, 24), (22, 14), (24.5, 2), (24, -8), (26, -16), (28, -24), (34, -32), (38, -44), (42, -50), (30, -56), (0, -57.5)),
     at(*SQ2, (25, -52), (14, -44), (5, -33), (0, -20), (-6, -3), (-11, 11), (-20, 9), (-26, 20), (-20, 25), (-24, 40),
@@ -33,7 +33,7 @@ PLAZAS = [
 # ---------------------------------------------------------------- paved walks: (points, width, kind)
 # kind: 0 concrete, 1 pale paving, 2 coloured paving, 3 trodden earth, 4 flower bed
 WALKS = [
-    (at(*YARD, (-22, 13), (31.8, 29.6)), 1.9, 0),                                     # square to the lyceum
+    (at(*YARD, (-22, 13), (31.8, 29.6)), 2.6, 1),                                     # square to the lyceum
     (at(*KG, (33, -26), (48, -6.5), (64, 13)), 1.1, 0),
     (at(*KG, (62, -1), (46, 21), (38, 35), (28, 60), (25, 68)), 3.0, 3),
     (at(*KG, (38, 31), (58, 37)), 2.2, 0),
@@ -63,7 +63,7 @@ AREAS = [
 
 # ---------------------------------------------------------------- fences: (points, style, colour)
 # style numbers: web/src/fences.js
-LYCEUM_FENCE = at(*YARD, (43, -12), (42, -7), (39.5, 5), (35.5, 18), (32.5, 27.5)), at(*YARD, (31.5, 31.5), (29.5, 43), (27.5, 53), (23.5, 57.5),
+LYCEUM_FENCE = at(*YARD, (41.9, -7.2), (39.5, 5), (35.5, 18), (32.5, 27.5)), at(*YARD, (31.5, 31.5), (29.5, 43), (27.5, 53), (23.5, 57.5),
                                                                                   (15, 59), (6, 58.5), (-14, 54), (-29, 50), (-44, 46.5), (-69, 40.5), (-136, 27), (-180, 18))
 FENCES = [
     (LYCEUM_FENCE[0], 1, 5), (LYCEUM_FENCE[1], 1, 5), (at(*YARD, (32.5, 27.5), (31.5, 31.5)), 2, 5),   # with the gate to the walk
@@ -108,12 +108,16 @@ OBJECTS = dict(
     flag=dict(p=at(*PARK, (3, 8.5))[0], ang=0),
     sign=dict(p=at(*SIGN, (0.2, -2.6))[0], ang=20.5),
     circle=dict(p=at(*PARK, (-29.5, -22))[0], ang=0),
+    kiosk=dict(p=at(*SQ1, (-42, 0.6))[0], ang=287),            # white kiosk at the corner of the lyceum park (photo of 2025)
 )
 # frames of the Alley of Glory along the outer sides of the walks, white globe lamps, benches: rows (from, to, count)
 STANDS = [(*at(*PARK, (-41, -8.3), (-10, 0.4)), 11), (*at(*PARK, (-42, 2.4), (-14, 10.4)), 10)]
 LAMPS = [(*at(*PARK, (-50, -11), (-9, 1)), 4), (*at(*PARK, (-52, 0.5), (-13, 12)), 4), (*at(*PARK, (10, 6.2), (103, 38)), 7),
          (*at(*SQ2, (-14, -14), (-19.5, 3)), 2)]
 BENCHES = at(*PARK, (-8.8, 6), (-1, 1.4), (4.4, 13), (-4.5, 18.2))
+
+# clipped hedges along the walk to the lyceum (photo in data/photos/edu): (points, width, height)
+HEDGES = [(at(*YARD, (-19, 11.7), (30.2, 26.9)), 1.3, 1.15), (at(*YARD, (-20.2, 15.8), (29, 31)), 1.3, 1.15)]
 
 # ---------------------------------------------------------------- bus stops
 # blue pavilions stand where the pictures show a blue roof; the other stops of OpenStreetMap get only a sign and a bench

@@ -443,7 +443,8 @@ garden = path_xz((46.093215, 29.724170), (46.092965, 29.725360), (46.092405, 29.
 # ---------------------------------------------------------------- trees
 paved = [Polygon(r).buffer(0) for r in centre.PLAZAS] + [Polygon(r).buffer(0.3) for r, _ in centre.AREAS] \
     + [LineString(p).buffer(w / 2 + 0.3) for p, w, _ in centre.WALKS]
-keep_clear = [Point(*centre.OBJECTS[k]['p']).buffer(r) for k, r in (('uprising', 6), ('memorial', 6), ('sign', 7), ('circle', 3))]
+keep_clear = [Point(*centre.OBJECTS[k]['p']).buffer(r) for k, r in (('uprising', 6), ('memorial', 6), ('sign', 7), ('circle', 3), ('kiosk', 4))]
+keep_clear += [Point(*xz(46.09585, 29.71322)).buffer(3.5)] + [LineString(p).buffer(1.6) for p, _, _ in centre.HEDGES]
 keep_clear += [LineString([p[:2], p[2:4]]).buffer(0.7) for p in fences] + [Point(*xz(46.094400, 29.719540)).buffer(8)] + paved
 keep_clear += [dk_fp, silo_geo.buffer(1.5)] + landuse('pitch', key='leisure')
 church_fp = [g for g in foot if g.distance(church_pt) < 3]
@@ -610,7 +611,7 @@ scene = dict(
     textures=textures, drives=drives, big=big, streets=street_names, buildings=out_b, roofs=B.ROOFS, walls=B.WALLS, trees=trees, roads=roads, streams=streams,
     water=water, fences=fences, silos=[[R(x), R(z), r, h, c] for x, z, r, h, c in silos],
     elevator=[[R(x), R(z)] for x, z in elevator], towers=nodes('man_made', 'water_tower'),
-    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=nodes('amenity', 'fuel'), stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES,
+    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=nodes('amenity', 'fuel'), stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES,
         gate=centre.CHURCH_GATE, objects={k: dict(x=R2(o['p'][0]), z=R2(o['p'][1]), ang=round(math.radians(o['ang']), 4), y=R2(height(*o['p']))) for k, o in centre.OBJECTS.items()}),
     pylons=nodes('power', 'tower'), power=power, graves=graves, pitches=pitches, churchFence=church_fence, plazas=plazas, channel=CHANNEL, crossings=crossings, dam=dam_line,
     range=[R(H.min()), R(H.max())], poles=poles, wires=wires, drops=drops, sidewalks=sidewalks, whitewashed=whitewashed, pergolas=pergolas, porches=porches, paths=paths, stones=stones, garden=garden,
