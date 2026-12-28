@@ -20,15 +20,6 @@ function lines(paths, height, lift, colour) {
   return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: colour }));
 }
 
-function inside(ring, x, z) {
-  let c = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, az] = ring[i], [bx, bz] = ring[j];
-    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c;
-  }
-  return c;
-}
-
 export function createReliefMap(data, terrain) {
   const group = new THREE.Group();
   group.add(lines(data.roads.map((r) => r.p), terrain.base, 1.2, '#2b2b2b'));
@@ -40,8 +31,14 @@ export function createReliefMap(data, terrain) {
   let top = null, low = null;
   const t = data.terrain;
   for (let x = t.x0 + 30; x < t.x0 + (t.nx - 1) * t.step - 30; x += 30) {
+    // where the outline crosses this column: inside lies between every other pair
+    const cut = [];
+    data.boundary.forEach(([ax, az], i, r) => { const [bx, bz] = r[(i + 1) % r.length]; if ((ax > x) !== (bx > x)) cut.push(az + (bz - az) * (x - ax) / (bx - ax)); });
+    cut.sort((a, b) => a - b);
     for (let z = t.z0 + 30; z < t.z0 + (t.nz - 1) * t.step - 30; z += 30) {
-      if (!inside(data.boundary, x, z)) continue;
+      let k = 0;
+      while (k < cut.length && cut[k] < z) k++;
+      if (!(k % 2)) continue;
       const y = terrain.base(x, z);
       if (!top || y > top.y) top = { x, y, z };
       if (!low || y < low.y) low = { x, y, z };

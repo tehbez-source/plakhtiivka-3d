@@ -105,17 +105,20 @@ function powerLines(data, height, group) {
 function whitewash(data, height, group) {
   const m = new Mesher();
   for (const i of data.whitewashed) {
-    const [x, z, s, kind] = data.trees[i];
-    const y = height(x, z), r = ([0.34, 0.29, 0.29, 0.22][kind] ?? 0.25) * s * 0.85;
+    const [x, z, s, kind, tall] = data.trees[i];
+    const y = height(x, z);
+    // the trunk as tree-geom.js draws it: its radius and the height where it divides
+    const [thick, fork, H] = [[0.215, 1.7, 7.4], [0.23, 1.5, 13.6], [0.2, 1, 8.2], [0.15, 0.85, 4.3], [0.2, 2.5, 9.2], [0.22, 1.9, 7.4], [0.18, 1, 5.2], [0.17, 2, 9.4]][kind] || [0.15, 1, 5];
+    const r = thick * s * 0.875 + 0.014, up = Math.min(1.15, fork * 0.8 * tall / H);
     m.gy = y;
-    m.prism(x, z, r, r * 0.92, y - 0.2, y + 1.15 * s * 0.8, 6, '#eeece4', 0, false);
+    m.prism(x, z, r, r * 0.94, y - 0.2, y + up, 10, '#eeece4', 0, false);
   }
   group.add(m.build(lambert()));
 }
 
-export function createRoads(data, height) {
+export function createRoads(data, height, sheet) {
   const group = new THREE.Group();
-  group.add(roadSheet(data, height), pavements(data, height));
+  group.add(roadSheet(data, height, sheet), pavements(data, height));
   powerLines(data, height, group);
   whitewash(data, height, group);
   return group;

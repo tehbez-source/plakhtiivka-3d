@@ -80,9 +80,12 @@
   #credits { position: fixed; right: 8px; bottom: 4px; font-size: 10px; color: #2d332c; text-shadow: 0 0 3px #fff; max-width: 40%; text-align: right; }
   #loading div { max-width: 330px; padding: 20px; text-align: center; }
   #loading svg { display: block; margin: 0 auto 14px; }
+  #loading #progress { width: 220px; height: 6px; padding: 0; margin: 12px auto; border-radius: 3px; background: rgba(57,96,59,.2); overflow: hidden; }
+  #loaded { display: block; width: 3%; height: 100%; background: #39603b; transition: width .2s; }
   #loading p { font-size: 13px; color: #3f4a45; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; background: #bcd6ea; }
-  #loading[hidden], #info[hidden] { display: none; }
+  #rest { left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 14px; pointer-events: none; }
+  #rest[hidden], #loading[hidden], #info[hidden] { display: none; }
   #menu { display: none; position: fixed; top: 10px; left: 10px; z-index: 3; }
   @media (max-width: 720px) {
     #busPanel { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; gap: 7px; padding: 10px; }
@@ -167,8 +170,11 @@
 <div id="loading"><div>
   <svg width="96" height="96" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#39603b"/><path d="M5 17 16 7l11 10v9H5z" fill="#f3efe2"/><path d="M13 26v-7h6v7z" fill="#39603b"/></svg>
   <b data-t="loading">Будую село…</b>
+  <div id="progress"><i id="loaded"></i></div>
   <p>Тривимірна карта Плахтіївки: вулиці, будинки, дерева, річка. Спочатку завантажуються близько 12 мегабайтів, потім браузер будує все село на вашому пристрої. На телефоні це може тривати до хвилини, не закривайте сторінку.</p>
 </div></div>
+<div id="rest" class="card" hidden><span data-t="rest"></span> <b id="share"></b></div>
+<script type="text/plain" id="worker">/*WORKER*/</script>
 <script type="application/json" id="scene">/*SCENE*/</script>
 <script type="module">await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); // the first picture comes before the work
 /*APP*/</script>

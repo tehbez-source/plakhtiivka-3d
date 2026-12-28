@@ -422,7 +422,7 @@ class TreeMeshBuilder {
 //   H height, R crown radius, base bottom of the crown, fork where the trunk divides, r trunk radius (thinner than the
 //   whitewash of roads.js), prof radius of the crown from its bottom to its top, lump how uneven it is, core dark inside
 const SPEC = {
-  walnut: { H: 7.4, R: 3.1, base: 1.75, fork: 1.7, r: 0.25, limbs: 4, bark: '#8b857a', prof: [0.5, 0.86, 1, 0.98, 0.84, 0.55, 0.16], lump: 0.15, clumps: 27, core: 0.42 },
+  walnut: { H: 7.4, R: 3.1, base: 1.75, fork: 1.7, r: 0.215, limbs: 4, bark: '#8b857a', prof: [0.5, 0.86, 1, 0.98, 0.84, 0.55, 0.16], lump: 0.15, clumps: 27, core: 0.42 },
   poplar: { H: 13.6, R: 1.35, base: 1.3, fork: 1.5, r: 0.23, limbs: 5, bark: '#7d776c', prof: [0.45, 0.8, 0.98, 1, 0.92, 0.72, 0.42, 0.08], lump: 0.13, clumps: 30, core: 0.68, upright: true },
   fruit: { H: 4.3, R: 2.05, base: 1.05, fork: 0.85, r: 0.15, limbs: 4, bark: '#5d4b40', prof: [0.5, 0.88, 1, 0.94, 0.72, 0.4, 0.1], lump: 0.17, clumps: 19, core: 0.4 },
   acacia: { H: 9.2, R: 2.9, base: 3.0, fork: 2.5, r: 0.2, limbs: 5, bark: '#574e46', prof: [0.32, 0.62, 0.86, 1, 0.96, 0.7, 0.24], lump: 0.24, clumps: 22, core: 0.24, lean: 0.25 },

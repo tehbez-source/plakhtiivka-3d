@@ -53,11 +53,12 @@ function* inSquares(data, size, keys) {
       last = q;
     }
   }
-  for (const c of cells.values()) yield { ...data, ...c };
+  const far = ([k]) => { const i = Math.round(k / 4096), j = k - i * 4096; return Math.hypot((i + 0.5) * size + 330, (j + 0.5) * size - 520); };
+  for (const [, c] of [...cells].sort((a, b) => far(a) - far(b))) yield { ...data, ...c };
 }
 
 // `part(object)` is called with every finished part; on a phone it goes to the graphics card then (lite.js).
-export async function createWorld(data, terrain, part) {
+export async function createWorld(data, terrain, sheet, part, show) {
   const height = terrain.height;
   const world = new THREE.Group();
   const add = (mesher, material, cast = true, receive = true) => {
@@ -70,13 +71,14 @@ export async function createWorld(data, terrain, part) {
   };
 
   let from = 0;
-  const send = async (keep) => { const fresh = world.children.slice(from); from = world.children.length; for (const o of fresh) part(o, keep); await breath(LITE ? 40 : 0); };
+  const send = async (keep) => { const fresh = world.children.slice(from); from = world.children.length; for (const o of fresh) part(o, keep); await breath(LITE ? 40 : 4); };
+
   await addBuildings(data, add, height, send);
   bigBuildings(data, add);
   await send();
   stage('buildings');
 
-  const roads = createRoads(data, height);
+  const roads = createRoads(data, height, await sheet);
   world.add(roads);
   await send();
   stage('roads');
@@ -84,6 +86,16 @@ export async function createWorld(data, terrain, part) {
   world.add(createRiver(data, terrain));
   await send();
   stage('river');
+
+  // red outline of the requested area
+  const red = new Mesher();
+  ribbon(red, data.boundary, 7, 1.2, '#e8261c', height);
+  const outline = red.build(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  world.add(outline);
+
+  await send();
+  // ground, roads and houses are enough to look around; the rest comes while one looks, from the centre outwards
+  show({ world, outline, lamps: roads.userData.lamps });
 
   // sports pitches
   const flat = new Mesher();
@@ -116,7 +128,7 @@ export async function createWorld(data, terrain, part) {
   }
 
   // fences, the centre, graves
-  for (const some of LITE ? inSquares(data, 700, ['fences']) : [data]) {
+  for (const some of inSquares(data, LITE ? 700 : 1000, ['fences'])) {
     world.add(createFences(some, height));
     await send();
   }
@@ -207,20 +219,14 @@ export async function createWorld(data, terrain, part) {
   world.add(trees);
   await send(true);
   stage('trees');
-  for (const some of LITE ? inSquares(data, 900, ['gbeds', 'gborders', 'ypaths', 'courts', 'pergolas', 'ypergolas', 'ybeds', 'yprops']) : [data]) {
+  for (const some of inSquares(data, LITE ? 900 : 1300, ['gbeds', 'gborders', 'ypaths', 'courts', 'pergolas', 'ypergolas', 'ybeds', 'yprops'])) {
     world.add(createYards(some, height));
     await send();
   }
   stage('yards');
 
-  // red outline of the requested area
-  const red = new Mesher();
-  ribbon(red, data.boundary, 7, 1.2, '#e8261c', height);
-  const outline = red.build(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  world.add(outline);
-  await send();
 
-  return { world, outline, trees, lamps: roads.userData.lamps };
+  return trees;
 }
 
 let shown = 1;

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Floats, relief } from './mesher.js';
 import { LITE, LEVEL } from './device.js';
 
-const CROP_CELL = LITE ? 220 : 650;
+const CROP_CELL = LITE ? 220 : 260;
+const CROP_NEAR = LITE ? 0 : 235; // full detail up to here, a few leaves per plant beyond
 const CROP_HIDE_NEAR = LITE ? 200 : 560; // guaranteed visible within 100m+ even at cell corners; culled at centre/overview
 const CROP_HIDE_TALL = LITE ? 290 : 740; // taller crops (vineyards, maize, sunflowers)
 
@@ -399,10 +400,16 @@ function buildMaizeSeg() {
     const x = stalks[i];
     const z = ((i % 3) - 1) * 0.09;
     const h = 1.65 + (i % 3) * 0.18;
-    // Crossed lush green corn stalks & arched leaf blades
-    b.crossBlade(x, z, 0.0, h, 0.46, '#3f6a29', '#6b973e', i * 0.55);
-    // Golden-tan corn tassel on top
-    b.box(x, h + 0.10, z, 0.09, 0.22, 0.09, '#c8b66c', '#dfd088');
+    b.box(x, h * 0.5, z, 0.03, h, 0.03, '#6f8f3c');
+    // long leaves that rise from the stalk and bend over
+    for (let k = 0; k < 6; k++) {
+      const w = i * 1.7 + k * 2.6, y = h * (0.12 + 0.13 * k), l = 0.46 - 0.035 * k, c = Math.cos(w), n = Math.sin(w), q = 0.034;
+      const A = [x - n * q, y, z + c * q], B = [x + n * q, y, z - c * q], M = [x + c * l * 0.55, y + 0.26, z + n * l * 0.55], T = [x + c * l, y + 0.1, z + n * l];
+      const P = [M[0] - n * q, M[1], M[2] + c * q], Q = [M[0] + n * q, M[1], M[2] - c * q], col = new THREE.Color(k % 2 ? '#5b8a35' : '#4c7a2d'), tip = new THREE.Color('#7ea547');
+      b.tri(A, B, Q, col); b.tri(A, Q, P, col); b.tri(P, Q, T, tip);
+    }
+    if (i % 2) b.box(x + 0.05, h * 0.5, z, 0.06, 0.2, 0.06, '#8fae52', '#d9c27a');
+    for (const a of [0, 1.26, 2.5, 3.8, 5]) b.tri([x + Math.sin(a) * 0.012, h, z - Math.cos(a) * 0.012], [x - Math.sin(a) * 0.012, h, z + Math.cos(a) * 0.012], [x + Math.cos(a) * 0.1, h + 0.22 + 0.05 * Math.sin(a * 3), z + Math.sin(a) * 0.1], new THREE.Color('#bda75c'));
   }
   return b.toGeometry();
 }
@@ -415,10 +422,19 @@ function buildSunflowerSeg() {
     const x = stalks[i];
     const z = ((i % 2) ? 0.08 : -0.08);
     const h = 1.55 + (i % 3) * 0.14;
-    b.crossBlade(x, z, 0.0, h * 0.88, 0.42, '#3d6628', '#5c8938', i * 0.7);
-    // Iconic bright golden-yellow sunflower head + dark seed center facing south (+Z)
-    b.box(x, h, z + 0.04, 0.34, 0.34, 0.08, '#e8b923', '#f4cc38');
-    b.box(x, h, z + 0.09, 0.18, 0.18, 0.05, '#422c1a', '#422c1a');
+    b.box(x, h * 0.48, z, 0.03, h * 0.96, 0.03, '#6d8f3e');
+    for (let k = 0; k < 5; k++) { // broad leaves on both sides of the stem
+      const w = i * 1.3 + k * 2.4, y = h * (0.25 + 0.13 * k), l = 0.3 - 0.02 * k, c = Math.cos(w), n = Math.sin(w), q = 0.09;
+      const F = [x + c * 0.02, y, z + n * 0.02], T = [x + c * l, y + 0.02, z + n * l], P = [x + c * l * 0.5 - n * q, y + 0.09, z + n * l * 0.5 + c * q], Q = [x + c * l * 0.5 + n * q, y + 0.09, z + n * l * 0.5 - c * q];
+      b.tri(F, Q, T, new THREE.Color('#4d7d30')); b.tri(F, T, P, new THREE.Color('#5f9039'));
+    }
+    // the head: a ring of petals round the dark seeds, nodding to the south
+    const at = (r, a, f) => [x + Math.cos(a) * r, h + Math.sin(a) * r * 0.86 - f * 0.4, z + 0.06 + f + Math.sin(a) * r * 0.42 * -1], gold = [new THREE.Color('#f2bd1d'), new THREE.Color('#e9a812')], dark = new THREE.Color('#4a3018');
+    for (let k = 0; k < 9; k++) {
+      const a = k * 6.2832 / 9, d = 0.35;
+      b.tri(at(0.07, a - d * 1.35, 0.01), at(0.07, a + d * 1.35, 0.01), at(0.235, a, 0.0), gold[k % 2]);
+      b.tri(at(0, 0, 0.03), at(0.088, a - d, 0.02), at(0.088, a + d, 0.02), dark);
+    }
   }
   return b.toGeometry();
 }
@@ -474,8 +490,23 @@ function buildBorderSeg() {
   return b.toGeometry();
 }
 
+// The same rows for the distance: a tenth of the triangles.
+function buildFarSegs() {
+  const make = (draw) => { const b = new MiniBuilder(); draw(b); return b.toGeometry(); }, row = (n, step, f) => { for (let i = 0; i < n; i++) f((i - (n - 1) / 2) * step, ((i % 3) - 1) * 0.07, i); };
+  return [
+    make((b) => { b.box(0, 0.98, 0, 3.8, 0.9, 0.5, '#4a7030', '#6b9843'); for (const x of [-1.95, 1.95]) b.box(x, 0.85, 0, 0.1, 1.8, 0.1, '#a9a59b'); }),
+    make((b) => row(6, 0.62, (x, z, i) => b.crossBlade(x, z, 0, 1.75 + (i % 3) * 0.18, 0.6, '#4a772c', '#8fa04e', i * 0.55))),
+    make((b) => row(6, 0.6, (x, z, i) => { const h = 1.55 + (i % 3) * 0.14; b.crossBlade(x, z, 0, h * 0.9, 0.42, '#4a7a30', '#5f9039', i * 0.7); b.quad([x - 0.17, h - 0.15, z + 0.06], [x + 0.17, h - 0.15, z + 0.06], [x + 0.17, h + 0.15, z], [x - 0.17, h + 0.15, z], '#c98f1a'); })),
+    make((b) => row(5, 0.65, (x, z, i) => b.crossBlade(x, z, 0, 0.95 + (i % 2) * 0.12, 0.55, '#396126', '#4d7a32', i))),
+    make((b) => row(4, 0.82, (x, z, i) => b.crossBlade(x, z, 0.05, 0.45 + (i % 2) * 0.08, 0.75, '#45712b', '#62903c', i))),
+    make((b) => row(4, 0.8, (x, z, i) => b.crossBlade(x, z, 0, 0.3, 0.5, '#48764a', '#8dc084', i))),
+    make((b) => { b.box(-1.9, 0.52, 0, 0.09, 1.15, 0.09, '#7a6854'); b.box(0, 0.7, 0, 3.85, 0.05, 0.04, '#8b7b66'); }),
+  ];
+}
+
 function buildCropInstances(data, height) {
-  const geos = [
+  const geos = LITE ? buildFarSegs() : [ // the simple rows do for a phone
+   
     buildVineyardSeg(),  // 0
     buildMaizeSeg(),     // 1
     buildSunflowerSeg(), // 2
@@ -571,7 +602,7 @@ function buildCropInstances(data, height) {
     }
   }
 
-  const group = new THREE.Group();
+  const group = new THREE.Group(), farGeos = LITE ? null : buildFarSegs();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.userData.leaf = true;
   const dummy = new THREE.Object3D();
@@ -615,6 +646,12 @@ function buildCropInstances(data, height) {
     const lod = new THREE.LOD();
     lod.position.set(cellX, 0, cellZ);
     lod.addLevel(mesh, 0);
+    if (farGeos) {
+      const far = new THREE.InstancedMesh(farGeos[type], mat, n);
+      far.instanceMatrix = mesh.instanceMatrix; far.instanceColor = mesh.instanceColor; far.boundingSphere = mesh.boundingSphere;
+      far.receiveShadow = true;
+      lod.addLevel(far, CROP_NEAR);
+    }
     lod.addLevel(emptyObj.clone(), hideDist[type]);
     lod.userData.summer = type !== 0 && type !== 6; // vines and posts stay for the winter (main.js)
     group.add(lod);

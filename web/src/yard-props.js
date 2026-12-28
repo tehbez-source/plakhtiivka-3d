@@ -50,49 +50,19 @@ function addVinePergola(x, z, L, W, ang, variant, height, m, seed) {
     m.limb(f(u + 0.07, side + sIn, y - 0.1), f(u - 0.04, side + sIn * 0.4, y + postH + 0.05), 0.052, 0.032, '#5c4635', 4);
   }
 
-  // Multi-layered arched grapevine foliage canopy (faceted lush leaf mats + side hanging curtains)
-  const leaves = ['#4c7631', '#5a8438', '#426b2c', '#658f3f'];
-  const nSeg = Math.max(3, Math.round(L / 1.35));
-  for (let i = 0; i < nSeg; i++) {
-    const a = -l - 0.12 + ((L + 0.24) * i) / nSeg;
-    const b = a + (L + 0.24) / nSeg;
-    const j1 = (((i * 7 + seed) % 5) - 2) * 0.045;
-    const j2 = ((((i + 1) * 7 + seed) % 5) - 2) * 0.045;
-    const col1 = leaves[(i + seed) % leaves.length];
-    const col2 = leaves[(i + seed + 1) % leaves.length];
-
-    // Left arch slope
-    m.quad(
-      f(a, -w - 0.16, y + postH + 0.04 + j1),
-      f(b, -w - 0.16, y + postH + 0.04 + j2),
-      f(b, 0, y + postH + archRise + 0.10 + j2),
-      f(a, 0, y + postH + archRise + 0.10 + j1),
-      col1,
-    );
-    // Right arch slope
-    m.quad(
-      f(a, 0, y + postH + archRise + 0.10 + j1),
-      f(b, 0, y + postH + archRise + 0.10 + j2),
-      f(b, w + 0.16, y + postH + 0.04 + j2),
-      f(a, w + 0.16, y + postH + 0.04 + j1),
-      col2,
-    );
-    // Draped vine valance hanging down ~0.45m on the sunny side
-    if ((i + seed) % 2 === 0) {
-      const sv = ((i + seed) % 4 === 0) ? -w - 0.14 : w + 0.14;
-      m.quad(
-        f(a, sv, y + postH + 0.04),
-        f(b, sv, y + postH + 0.04),
-        f(b, sv * 1.02, y + postH - 0.42 - (i % 2) * 0.14),
-        f(a, sv * 1.02, y + postH - 0.36),
-        leaves[(i + seed + 2) % leaves.length],
-      );
-    }
-    // Small hanging purple grape clusters under the canopy
-    if ((i + seed) % 3 === 1) {
-      const gp = f((a + b) * 0.5, ((i % 2) ? 0.5 : -0.5) * w * 0.45, 0);
-      m.box(gp[0], gp[2], 0.11, 0.11, ang, y + postH + archRise * 0.42, y + postH + archRise * 0.68, '#3f284c');
-    }
+  // The vine: big lobed leaves in several layers over the arch, light coming through, shoots hanging at the edges.
+  const leaves = ['#4c7631', '#5a8438', '#426b2c', '#6b9544', '#537d35'], chance = (k) => { const v = Math.sin(k * 91.7 + seed * 13.1) * 43758.5453; return v - Math.floor(v); };
+  const count = Math.round(L * W * (LITE ? 3.2 : 9));
+  for (let i = 0; i < count; i++) {
+    const u = -l - 0.15 + (L + 0.3) * chance(i), v = (W + 0.44) * (chance(i + 0.31) - 0.5), t = 1 - Math.min(1, Math.abs(v) / (w + 0.16)), edge = t < 0.08;
+    const h = y + postH + archRise * t + 0.02 + 0.16 * chance(i + 0.53) - (edge ? 0.55 * chance(i + 0.71) : 0), r = (LITE ? 0.3 : 0.2) + 0.09 * chance(i + 0.17), a = 6.283 * chance(i + 0.87);
+    const tu = 0.7 * (chance(i + 0.41) - 0.5), tv = 0.7 * (chance(i + 0.63) - 0.5) + (v > 0 ? -1 : 1) * (edge ? 1.4 : archRise / w), P = (d, q) => { const p = r * q * Math.cos(a + d), z_ = r * q * Math.sin(a + d); return f(u + p, v + z_, h + p * tu + z_ * tv); };
+    const col = leaves[Math.floor(chance(i + 0.23) * leaves.length)];
+    m.quad(P(0, 1), P(1.25, 0.86), P(3.1416, 0.7), P(-1.25, 0.86), col); // a leaf: tip, two lobes, stalk
+  }
+  for (let i = 0; i < Math.round(L * 1.6); i++) { // bunches under the roof
+    const u = -l + L * chance(i + 7.1), v = W * 0.8 * (chance(i + 7.7) - 0.5), top = y + postH + archRise * (1 - Math.abs(v) / w) - 0.02, p = f(u, v, 0);
+    m.prism(p[0], p[2], 0.02, 0.075, top - 0.26, top - 0.08, 5, i % 3 ? '#3f284c' : '#8a9a4a', 0, true);
   }
 }
 
@@ -271,16 +241,25 @@ function buildWoodpileGeo() {
 }
 
 // Kind 3: Rounded Bessarabian haystack (стіг сіна)
+// One normal for all corners that meet in a point: a round thing without facets.
+function softened(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map(), key = (i) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+  for (let i = 0; i < p.count; i++) { const k = key(i), s = sum.get(k) || [0, 0, 0]; s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); sum.set(k, s); }
+  for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)), l = Math.hypot(...s) || 1; n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); }
+  return geo;
+}
 function buildHaystackGeo() {
-  const b = new PropBuilder();
-  // Slightly pinched weathered dark-straw base -> bulging warm golden middle -> conical dome top
-  b.prism(0, 0, 1.38, 1.62, -0.1, 0.65, 10, '#9a8248', '#b59a54', false);
-  b.prism(0, 0, 1.62, 1.54, 0.65, 1.55, 10, '#bfa45a', '#c9ae62', false);
-  b.prism(0, 0, 1.54, 1.12, 1.55, 2.30, 10, '#cfb566', '#d8bf72', false);
-  b.prism(0, 0, 1.12, 0.14, 2.30, 2.95, 10, '#dcc478', '#e2cc82', true);
-  // Central wooden staking pole sticking slightly out of top
-  b.prism(0, 0, 0.055, 0.04, 2.85, 3.45, 5, '#685038', '#685038', true);
-  return b.toGeometry();
+  const b = new PropBuilder(), n = 16, rows = [[1.45, -0.1], [1.62, 0.5], [1.66, 1.05], [1.5, 1.65], [1.18, 2.2], [0.72, 2.65], [0.14, 2.98]];
+  const at = (k, i) => { const a = (i % n) / n * 6.2832 + k * 0.13, [r, y] = rows[k], w = r * (1 + 0.05 * Math.sin(i * 2.9 + k * 1.7) + 0.03 * Math.sin(i * 5.3 - k)); return [Math.cos(a) * w, y - (k > 1 ? 0.05 * Math.sin(i * 3.7 + k) : 0), Math.sin(a) * w]; };
+  const tone = (k, i) => new THREE.Color().setHSL(0.118 + 0.008 * Math.sin(i * 7.1 + k * 3), 0.42 + 0.06 * Math.sin(i * 3.3), 0.4 + 0.045 * k / 2 + 0.05 * Math.sin(i * 11.3 + k * 5.1));
+  for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < n; i++) { b.tri(at(k, i), at(k + 1, i + 1), at(k, i + 1), tone(k, i)); b.tri(at(k, i), at(k + 1, i), at(k + 1, i + 1), tone(k, i + 0.5)); }
+  // loose wisps that stick out
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.39996, k = i % 5, [r, y] = rows[k + 1], c = Math.cos(a), s = Math.sin(a), l = 0.16 + 0.1 * Math.sin(i * 1.9);
+    b.tri([c * r * 0.98 - s * 0.03, y, s * r * 0.98 + c * 0.03], [c * r * 0.98 + s * 0.03, y, s * r * 0.98 - c * 0.03], [c * (r + l), y - 0.16 - 0.1 * (i % 3), s * (r + l)], tone(k, i));
+  }
+  b.prism(0, 0, 0.055, 0.04, 2.85, 3.5, 5, '#685038', '#685038', true);
+  return softened(b.toGeometry());
 }
 
 // Kind 4: Chicken run with wooden coop, wire-frame fence & pecking hens (курник / загорожа)

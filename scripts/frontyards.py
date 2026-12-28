@@ -119,11 +119,26 @@ def close_fronts(pl, rng):
                         lo = min(lo, t) if lo == 8.0 else max(lo, t)
                     elif t > line.length - 9.5:
                         hi = max(hi, t) if hi == line.length - 8.0 else min(hi, t)
-        part = shapely.ops.substring(line, lo, hi)
-        k = pl.put(part, int(rng.integers(0, 6)), int(rng.choice([1, 1, 3, 4, 4, 5])), gate=True)
-        if k:
-            n += 1
-            length += part.length
+        # not where a fence stands already, a little nearer to the house or to the street
+        free, t = [], lo
+        while t < hi:
+            p = np.array(line.interpolate(t).coords[0])
+            ray = LineString([p - nrm * 2.2, p + nrm * 9])
+            walls = [ray.project(Point(shapely.get_coordinates(pl.all[i].intersection(ray))[0])) for i in pl.walls.query(ray, predicate='intersects')]
+            ray = LineString([p - nrm * 2.2, p - nrm * 2.2 + nrm * min([11.2] + walls)])
+            free.append(not any(pl.d['fences'][i][5] != 14 for i in pl.ftree.query(ray, predicate='intersects')))
+            t += 1.0
+        colour, style, i = int(rng.integers(0, 6)), int(rng.choice([1, 1, 3, 4, 4, 5])), 0
+        while i < len(free):
+            j = i
+            while j < len(free) and free[j]:
+                j += 1
+            if j - i >= 3:
+                part = shapely.ops.substring(line, lo + i - 0.5, min(lo + j + 0.2, hi))
+                if pl.put(part, colour, style, gate=True):
+                    n += 1
+                    length += part.length
+            i = j + 1
     pl.fences()
     print(f'open street fronts closed: {n}, {length:.0f} m')
 
@@ -199,11 +214,12 @@ def front_gardens(pl, rng):
             continue
         room = Point(wall).distance(edge) - 0.2                                  # to the edge of the carriageway and its verge
         fence = [Point(wall).distance(pl.line[i].intersection(ray)) for i in pl.ftree.query(ray, predicate='intersects')]
+        fence = [q for q in fence if q < room + 1.5]                              # what lies beyond the road belongs to the neighbours
         seed = int(rng.integers(0, 1000))
         if fence and min(fence) > 1.5:
             deep, own = min(min(fence) - 0.45, 3.6), False
-        elif room > 3.6 and rng.random() < 0.72:
-            deep, own = float(min(room - 1.6, rng.uniform(1.8, 2.7))), True
+        elif room > 3.2 and rng.random() < 0.85:
+            deep, own = float(min(room - 1.4, rng.uniform(1.8, 2.7))), True
         else:
             continue
         a, e = -wide / 2 + (0.1 if own else 0.3), wide / 2 - (0.1 if own else 0.3)
@@ -236,6 +252,30 @@ def front_gardens(pl, rng):
                 plants += 1
     pl.fences()
     print(f'front gardens {m}, of them with a low fence of their own {n}, plants {plants}')
+
+
+def drop_scraps(pl):
+    """Short pieces of the fences between yards that join neither a fence nor a wall."""
+    F, tied = pl.d['fences'], list(range(len(pl.line)))
+
+    def root(i):
+        while tied[i] != i:
+            tied[i] = tied[tied[i]]
+            i = tied[i]
+        return i
+    for i, g in enumerate(pl.line):
+        for k in pl.ftree.query(g.buffer(0.5), predicate='intersects'):
+            tied[root(i)] = root(int(k))
+    chains = {}
+    for i in range(len(F)):
+        chains.setdefault(root(i), []).append(i)
+    out = set()
+    for c in chains.values():
+        if all(F[i][5] == 14 for i in c) and sum(pl.line[i].length for i in c) < 14 and min(pl.all[pl.walls.nearest(pl.line[i])].distance(pl.line[i]) for i in c) > 1.0:
+            out.update(c)
+    pl.d['fences'] = [f for i, f in enumerate(F) if i not in out]
+    pl.fences()
+    print('loose scraps of fences dropped:', len(out))
 
 
 def courts(pl, im):
@@ -289,8 +329,7 @@ def courts(pl, im):
                 kind = 0 if l_ > 118 and w < 34 else 1
                 g = outline(part, X[sl][0, 0], Z[sl][0, 0], m)
                 home = homes[tree.nearest(Point(cx, cz))][1]
-                solid = homes[tree.nearest(g)][0]
-                if g.is_empty or solid.distance(g) > 1.6:                 # a pale patch out in the garden
+                if g.is_empty or homes[tree.nearest(g)][0].distance(g) > 1.6:                 # a pale patch out in the garden
                     continue
                 for q in getattr(g, 'geoms', [g]):
                     q = q.simplify(0.3)
@@ -313,6 +352,7 @@ def finish(d, im):
     close_fronts(pl, rng)
     lone_yards(pl, rng)
     front_gardens(pl, rng)
+    drop_scraps(pl)
     courts(pl, im)
     return d
 

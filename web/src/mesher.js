@@ -13,11 +13,24 @@ const grown = (a, n) => { const b = new a.constructor(n); b.set(a); return b; };
 // A growing list of floats: four times smaller than a plain array while something large is built.
 export class Floats {
   constructor() { this.a = new Float32Array(3000); this.length = 0; }
-  push(...v) {
-    if (this.length + v.length > this.a.length) this.a = grown(this.a, Math.ceil(this.a.length * 1.6));
-    for (const e of v) this.a[this.length++] = e;
+  push(a, b, c, d) { // one, three or four at a time
+    if (this.length + 4 > this.a.length) this.a = grown(this.a, this.a.length * 2);
+    const q = this.a;
+    q[this.length++] = a;
+    if (b === undefined) return;
+    q[this.length++] = b; q[this.length++] = c;
+    if (d !== undefined) q[this.length++] = d;
   }
   done() { return this.a.slice(0, this.length); }
+}
+
+// Reading a colour name takes longer than laying the triangle, and there are few different ones.
+const known = new Map();
+function paint(col) {
+  if (typeof col !== 'string') { tmp.set(col); return; }
+  let c = known.get(col);
+  if (!c) { tmp.set(col); c = [tmp.r, tmp.g, tmp.b]; if (known.size > 40000) known.clear(); known.set(col, c); return; }
+  tmp.r = c[0]; tmp.g = c[1]; tmp.b = c[2];
 }
 
 // Triangles are collected in typed arrays from the start: a village in plain arrays takes a gigabyte while it is built.
@@ -39,7 +52,7 @@ export class Mesher {
 
   reserve(n) {
     if (n <= this.room) return;
-    this.room = this.room ? Math.max(n, Math.ceil(this.room * 1.5), 96) : n;
+    this.room = this.room ? Math.max(n, this.room * (LITE ? 1.5 : 2), 96) : n;
     this.P = grown(this.P, this.room * 3); this.G = grown(this.G, this.room); this.C = grown(this.C, this.room * 4); this.N = grown(this.N, this.room * 4);
     if (this.U) this.U = grown(this.U, this.room * 2);
   }
@@ -58,14 +71,14 @@ export class Mesher {
   onGround(a, b, c) { this.G[this.n - 3] = a; this.G[this.n - 2] = b; this.G[this.n - 1] = c; }
 
   tri(a, b, c, col) {
-    tmp.set(col);
+    paint(col);
     this.put(a, 1, 0, 0); this.put(b, 1, 1, 0); this.put(c, 1, 0, 1);
   }
 
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
 
   triUV(a, b, c, col, uva, uvb, uvc, ka = 1, kb = 1, kc = 1) {
-    tmp.set(col);
+    paint(col);
     this.put(a, ka, uva[0], uva[1]); this.put(b, kb, uvb[0], uvb[1]); this.put(c, kc, uvc[0], uvc[1]);
   }
 

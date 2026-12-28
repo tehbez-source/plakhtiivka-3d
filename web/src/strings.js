@@ -19,7 +19,7 @@ export const STRINGS = {
     unsure: 'Потребує перевірки.', source: 'джерело', point: 'Точка на карті',
     altitude: 'Висота близько % м над рівнем моря', copy: 'Скопіювати координати', copied: 'Скопійовано',
     report: 'Повідомити про помилку', reportTitle: 'Помилка на карті:', reportBody: 'Точка: %\n\nЩо не так і як має бути:\n\n(можна додати фото)',
-    loading: 'Будую село…',
+    loading: 'Будую село…', rest: 'Додаю паркани, дерева та двори…',
     credits: 'Дані: © учасники OpenStreetMap (ODbL) · Microsoft Building Footprints (ODbL) · рельєф: Copernicus DEM © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, надано ЄС та ESA за програмою Copernicus; GEDTM30 © OpenGeoHub (CC BY 4.0); ICESat-2 (NASA) · дерева: Canopy Height Map v2, Meta і WRI (CC BY 4.0) · кольори за знімками Esri World Imagery (Esri, Maxar)',
   },
   en: {
@@ -42,7 +42,7 @@ export const STRINGS = {
     unsure: 'Needs checking.', source: 'source', point: 'Point on the map',
     altitude: 'About % m above sea level', copy: 'Copy coordinates', copied: 'Copied',
     report: 'Report a mistake', reportTitle: 'Mistake on the map:', reportBody: 'Point: %\n\nWhat is wrong and how it should be:\n\n(photos are welcome)',
-    loading: 'Building the village…',
+    loading: 'Building the village…', rest: 'Adding fences, trees and yards…',
     credits: 'Data: © OpenStreetMap contributors (ODbL) · Microsoft Building Footprints (ODbL) · terrain: Copernicus DEM © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; GEDTM30 © OpenGeoHub (CC BY 4.0); ICESat-2 (NASA) · trees: Canopy Height Map v2, Meta and WRI (CC BY 4.0) · colours from Esri World Imagery (Esri, Maxar)',
   },
 };

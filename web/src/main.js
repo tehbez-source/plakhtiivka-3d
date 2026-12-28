@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { relief } from './mesher.js';
 import { createWorld, setRelief } from './world.js';
 import { createTerrain } from './terrain.js';
+import { startRoads, roadPaint } from './road-surface.js';
 import { createReliefMap } from './reliefmap.js';
 import { STRINGS } from './strings.js';
 import { createNavigation } from './navigation.js';
@@ -12,9 +13,12 @@ import { createBus } from './bus.js';
 import { WINTER, winterise, lightWindows, streetLight, createSnowfall } from './snow.js';
 import { createHoliday, TREE } from './holiday.js';
 import { createSmoke } from './smoke.js';
+import { createSky } from './sky.js';
+import { createGrass } from './grass.js';
 
 const data = JSON.parse(document.getElementById('scene').textContent);
 document.getElementById('scene').remove(); // ten megabytes of text
+const sheet = startRoads(data);
 const $ = (id) => document.getElementById(id);
 const REPORT = 'https://github.com/tehbez-source/plakhtiivka-3d/issues/new';
 
@@ -51,12 +55,29 @@ stage('scene');
 const terrain = createTerrain(data);
 stage('ground');
 const toCard = LITE ? sender(renderer) : null;
-const { world, outline, trees, lamps } = await createWorld(data, terrain, (part, keep) => {
-  lightWindows(part, data);
-  if (LITE) { toCard(part, keep); relief.length = 0; }
-});
-stage('gardens, trees');
+// Shaders take the graphics driver many seconds. Each kind of material is handed over as soon as it exists and is
+// translated in the background while the rest of the village is built. All lamps must be there before the first one.
 const holiday = createHoliday(data, terrain.height);
+scene.add(holiday.userData.glow);
+const warm = (part) => { winterise(part); renderer.compile(part, camera, scene); renderer.getContext().flush(); };
+const skyDome = createSky(), grass = createGrass(data, terrain.height, terrain.tint), snowfall = createSnowfall();
+for (const o of [terrain.group, holiday, grass, skyDome, new THREE.Mesh(new THREE.BufferGeometry(), roadPaint())]) warm(o);
+// On a phone and in the tests the loading screen stays until everything stands.
+let settled = Infinity; // the speed is judged only when everything stands and has reached the graphics card
+const waits = LITE || hash === 'test', crops = [];
+let built = 0, trees = { visible: true, userData: { update() {} } }, finished = null;
+const { world, outline, lamps } = await new Promise((show) => { finished = createWorld(data, terrain, sheet, (part, keep) => {
+  part.traverse((o) => { if (o.userData.summer) { crops.push(o); o.visible = WINTER.cover.value < 0.45; } });
+  lightWindows(part, data);
+  warm(part);
+  if (LITE) { toCard(part, keep); relief.length = 0; }
+  if (keep) trees = part;
+  const share = Math.min(98, Math.round(100 * ++built / (LITE ? 496 : 84)));
+  $('loaded').style.width = `${share}%`;
+  $('share').textContent = `${share} %`;
+}, show); });
+if (waits) await finished;
+stage('gardens, trees');
 world.add(holiday);
 scene.add(terrain.group, world);
 // plain ground beyond the modelled area, so the edge does not float in the sky
@@ -64,10 +85,9 @@ const apron = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000).rotateX(-Math
 apron.position.y = -1.5;
 scene.add(apron);
 apron.position.y = -8; // below the river bed
-scene.add(holiday.userData.glow);
 const smoke = createSmoke();
 scene.add(smoke);
-const snowfall = createSnowfall();
+scene.add(skyDome, grass);
 scene.add(snowfall);
 scene.add(outline); // stays visible on the relief map
 
@@ -565,8 +585,6 @@ function setFestive(on) {
   holiday.visible = $('festive').checked = on;
   marks.find((m) => m.id === 'xmas').item.hidden = !on;
 }
-const crops = [];
-world.traverse((o) => { if (o.userData.summer) crops.push(o); });
 function updateWinter(dt) {
   const before = winter.cover, sky0 = clouds;
   // while it snows the cover grows to full in about a minute; ticked by hand it is there in a few seconds
@@ -636,6 +654,16 @@ function placeSun() {
   streetLight(lamps.userData.places, { x0: Math.min(...xs) - 60, z0: Math.min(...zs) - 60, x1: Math.max(...xs) + 60, z1: Math.max(...zs) + 60 });
 }
 winterise(scene);
+$('rest').hidden = waits;
+for (const b of document.querySelectorAll('[data-relief]')) b.disabled = true; // until everything can be lifted together
+finished.then(() => {
+  if (hash === 'test') window.__parts = built;
+  setTimeout(grass.userData.prepare, 1500);
+  trees.visible = $('showTrees').checked;
+  $('rest').hidden = true;
+  for (const b of document.querySelectorAll('[data-relief]')) b.disabled = false;
+  settled = performance.now() + (LITE ? 5000 : 2500);
+});
 let shadeAge = 0, shadeKey = '';
 if (LITE) { // heights ×2 and ×3 need a second copy of everything
   document.querySelector('[data-relief]').parentNode.style.display = 'none';
@@ -666,10 +694,9 @@ if (hash === 'bus' || hash === 'cabin') { centre(true); controls.update(); if (h
 if (['walk', 'drone', 'free'].includes(hash)) { centre(true); controls.update(); startMove(hash); }
 
 // Sharper edges where the machine has time to spare, fewer pixels where it has not.
-let settled = Infinity; // a phone is judged only after the first seconds, when everything has reached its graphics card
 let slow = 0, fast = 0, ceiling = LITE ? Math.min(devicePixelRatio, 2 - 0.5 * (LEVEL - 1)) : Math.max(2, devicePixelRatio);
 function adapt(dt) {
-  if (document.hidden || (dt >= 0.1 && !LITE) || (LITE && performance.now() < settled)) return;
+  if (document.hidden || (dt >= 0.1 && !LITE) || performance.now() < settled) return;
   slow = dt > 1 / 42 ? slow + 1 : Math.max(0, slow - 0.5);
   fast = dt < 1 / 57 ? fast + 1 : Math.max(0, fast - 2);
   let next = quality;
@@ -700,6 +727,7 @@ if (hash === 'test') { // hooks for movecheck.mjs
     return { stages, out, tex, info: { ...renderer.info.memory, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }, size: [renderer.domElement.width, renderer.domElement.height], shadow: sun.shadow.mapSize.x };
   };
   window.__scene = scene;
+  window.__walk = (at) => { nav.start('walk', at); };
   window.__winter = winter;
   window.__wall = () => {
     const b = data.big.find((e) => e.id === 'lyceum').parts[0];
@@ -748,6 +776,8 @@ renderer.setAnimationLoop(() => {
   updateWinter(dt);
   // stoves are lit when it is winter on the map
   smoke.userData.update(dt, reliefMode ? 0 : Math.max(clouds, Math.min(1, winter.cover * 3)), WINTER.night.value, dusk, exaggeration, scene.fog);
+  skyDome.userData.update(dt, camera, scene.fog.color, sun, WINTER.night.value, dusk, clouds);
+  grass.userData.update(dt, camera, exaggeration, reliefMode ? 1 : WINTER.cover.value, camera.position.y - ground(camera.position.x, camera.position.z));
   const pixels = renderer.domElement.height;
   snowfall.userData.update(dt, camera, reliefMode ? 0 : clouds, pixels, bus.active && bus.view === 'cabin' ? 6 : 0.6, 1 - 0.55 * WINTER.night.value);
   if (WINTER.night.value > 0) lamps.userData.update(dt, pixels, camera.fov);
@@ -761,5 +791,5 @@ renderer.setAnimationLoop(() => {
   }
   renderer.render(scene, camera);
   placeLabels();
-  if (loaded && !$('loading').hidden) { $('loading').hidden = true; setTimeout(started, 6000); settled = performance.now() + 5000; }
+  if (loaded && !$('loading').hidden) { $('loading').hidden = true; setTimeout(started, 6000); }
 });
