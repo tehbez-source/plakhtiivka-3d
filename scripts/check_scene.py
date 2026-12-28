@@ -24,7 +24,7 @@ for r in s['roads']:
     for a, b, wa, wb in zip(r['p'], r['p'][1:], r['ws'], r['ws'][1:]):
         if a != b:
             road.append(LineString([a, b]).buffer((wa + wb) / 4))
-road += [Polygon(p).buffer(0) for p in s['plazas']]
+road += [Polygon(p).buffer(0) for p in s['plazas']] + [Polygon(a['r'], a['h']).buffer(0) for a in s.get('roadAreas', [])]
 houses = [rect(*b[:5]) for b in s['buildings']] + [rect(p['x'], p['z'], p['L'], p['W'], p['ang']) for e in s['big'] for p in e['parts']]
 T, H = STRtree(road), STRtree(houses)
 groups = {

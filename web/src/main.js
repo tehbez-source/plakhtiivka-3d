@@ -630,6 +630,7 @@ function adapt(dt) {
 if (hash === 'test') { // hooks for movecheck.mjs
   window.__cam = () => [...camera.position.toArray(), camera.rotation.y];
   window.__bus = bus;
+  window.__look = (x, z, distance, azimuth = 0, polar = 0.02) => { flyTo(x, z, distance, azimuth, polar, true); controls.update(); }; // topdown.mjs
   window.__data = data;
   window.__winter = winter;
   window.__wall = () => {

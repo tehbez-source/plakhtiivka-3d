@@ -15,6 +15,8 @@ Sources
  * Esri World Imagery of 9 March 2024 (WorldView-3, 0.31 m) and the Wayback release of 15 March 2023, captured on 29 April 2018:
    asphalt reads grey-violet and even, crushed stone pale grey, earth tan with two ruts.
 """
+import json
+from pathlib import Path
 
 # way id -> code, or a function of (lat, lon) where the surface changes along the way
 SURFACE = {
@@ -22,6 +24,7 @@ SURFACE = {
     '231667201': 0, '61730879': 0, '161757682': 0, '822803283': 4,
     # Tsentralna
     '1079101362': 0, '1079101364': 0,
+    't_west_road': 5, 't_nw': 5,
     '161757683': lambda la, lo: 5 if la > 46.1150 else 4,
     '1079101322': 4,
     # Soniachna, Soborna, Lesi Ukrainky (west), Myru
@@ -46,13 +49,23 @@ SURFACE = {
     # field roads
     '1079101340': 5, '1079101341': 5, '1079101360': 5, '1079101365': 5, '1079101366': 5, '1079101372': 5,
 }
+# what the tenders tell, for measure_surfaces.py: 1 asphalt, 0 earth, by latitude
+TENDERS = {
+    **dict.fromkeys(('233962816', '233964636', '233964631', '1079101362', '1079101364'), lambda la: 1),
+    '233964628': lambda la: 1 if la > 46.0803 else None,
+    **dict.fromkeys(('233965708', '233965698', '233964635', '823199087', '233965707'), lambda la: 0),
+    '233962822': lambda la: 0 if la > 46.1003 else None,
+}
+# these keep the code of SURFACE whatever the colour: highways, streets of the tenders, the short streets of the centre
+FIXED = {*TENDERS, '231667201', '61730879', '161757682', '161757683', '233962815', '856264356', '856264357',
+         '1079101323', '1079101328'}
 # points (local metres) that a road passes where it hardly differs from the field beside it
 PINS = {'1079101332': [(-337 + x, -463 + z) for x, z in ((-70, -25), (-30, -9.5), (0, 3.5), (20, 13.5), (40, 23), (52, 30))],
         '233964634': [(-816 + x, -67 + z) for x, z in ((-20, -17), (-5, -11.5), (10, -6.5), (22, -3), (32, 1))]}
 BY_CLASS = dict(trunk=0, secondary=0, tertiary=4, unclassified=1, residential=1, service=2, track=2, path=2)
 
 # plausible visible width per surface, metres: (smallest, largest, when nothing could be measured)
-WIDTH = {0: (6.0, 9.0, 7.5), 4: (4.4, 8.4, 6.0), 1: (3.6, 6.8, 5.0), 5: (3.6, 6.8, 5.0), 2: (2.6, 4.0, 3.0), 3: (2.0, 3.0, 2.2)}
+WIDTH = {0: (6.0, 10.5, 7.5), 4: (4.2, 9.5, 6.0), 1: (3.4, 9.0, 5.0), 5: (3.4, 12.0, 5.0), 2: (2.4, 5.0, 3.0), 3: (2.0, 3.0, 2.2)}
 MAIN_HIGHWAY_WIDTH = 9.0
 
 
@@ -93,7 +106,21 @@ NAMES = {
 
 
 def surface(way, highway, lat, lon):
-    if way in ('x2', 'x3'):          # drives of the cemetery, paved long ago (photo of 2025)
+    if way in ('x_cem1', 'x_cem2'):          # drives of the cemetery, paved long ago (photo of 2025)
         return 4
+    if way not in FIXED and way in _measured():
+        q = _measured()[way]
+        return q['code'][min(range(len(q['line'])), key=lambda k: (q['line'][k][0] - lat) ** 2 + (0.69 * (q['line'][k][1] - lon)) ** 2)]
     s = SURFACE.get(way, BY_CLASS.get(highway, 2))
     return s(lat, lon) if callable(s) else s
+
+
+_cache = {}
+
+
+def _measured():
+    """data/surfaces.json, written by measure_surfaces.py."""
+    if 'q' not in _cache:
+        path = Path(__file__).resolve().parent.parent / 'data/surfaces.json'
+        _cache['q'] = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    return _cache['q']

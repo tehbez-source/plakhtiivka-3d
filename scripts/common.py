@@ -45,7 +45,7 @@ def load_osm():
         pts = [nodes[r.get('ref')] for r in w.findall('nd') if r.get('ref') in nodes]
         ways.append((w.get('id'), t, pts))
     for k, r in enumerate(json.loads((ROOT / 'data/extra_ways.json').read_text(encoding='utf-8'))):   # roads missing in OpenStreetMap
-        ways.append((f'x{k + 1}', r['tags'], [tuple(p) for p in r['points']]))
+        ways.append((r.get('id', f'x{k + 1}'), r['tags'], [tuple(p) for p in r['points']]))
     return ntags, ways
 
 

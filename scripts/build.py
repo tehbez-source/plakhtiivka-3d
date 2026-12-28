@@ -373,6 +373,20 @@ edges = []
 for r in roads:
     for (a, wa), (b_, wb) in zip(zip(r['p'], r['ws']), zip(r['p'][1:], r['ws'][1:])):
         edges.append(LineString([a, b_]).buffer(max(wa, wb) / 2 + 1.5))
+# worn ground where roads meet: outline from the picture (measure_roads.py), without what the buildings and squares cover
+road_areas = []
+yards_of_centre = [Polygon(r).buffer(0) for r in centre.ZONES]
+for a in json.loads((ROOT / 'data/road_areas.json').read_text(encoding='utf-8')):
+    g = Polygon(a['ring'], a['holes']).buffer(0)
+    g = g.difference(unary_union([kept[k].buffer(0.7) for k in btree.query(g)] + big_polys + yards_of_centre)).buffer(-0.4, quad_segs=2).buffer(0.4, quad_segs=2).simplify(0.3)
+    for part in getattr(g, 'geoms', [g]):
+        if part.area < 15 or not bound.buffer(120).intersects(part):
+            continue
+        # asphalt only where every road is paved: else the corners are the earth that wheels have laid bare
+        kind = 4 if a['paved'] > 1 or all(k in (0, 4) for k in a['k']) else 1 if 1 in a['k'] and 5 not in a['k'] else 5
+        road_areas.append(dict(k=kind, r=[[R(x), R(z)] for x, z in part.exterior.coords[:-1]], h=[[[R(x), R(z)] for x, z in q.coords[:-1]] for q in part.interiors]))
+        edges.append(part.buffer(1.0))
+print('worn junctions', len(road_areas))
 blocked = unary_union([squares, river_zone] + edges + big_polys)
 streets_for_fences = [(p, w) for r, (p, w) in zip(roads, road_geo) if r['c'] <= 1 and w >= 3.4]
 fences, corridors, fence_sides = FN.build(imagery, streets_for_fences, kept, unary_union([blocked] + [Point(*xz(la, lo)).buffer(r) for la, lo, r in centre.NO_FENCES]),
@@ -440,6 +454,7 @@ keep_clear = [Point(*centre.OBJECTS[k]['p']).buffer(r) for k, r in (('uprising',
 keep_clear += [Point(*xz(46.09585, 29.71322)).buffer(3.5)] + [LineString(p).buffer(1.6) for p, _, _ in centre.HEDGES]
 keep_clear += [LineString([p[:2], p[2:4]]).buffer(0.7) for p in fences] + [Point(*xz(46.094400, 29.719540)).buffer(8)] + paved
 keep_clear += [dk_fp, silo_geo.buffer(1.5)] + landuse('pitch', key='leisure')
+keep_clear += [Polygon(a['r'], a['h']).buffer(0.8) for a in road_areas]
 church_fp = [g for g in foot if g.distance(church_pt) < 3]
 trees = T.build(kept + [dk_fp] + church_fp, [(p, max(r['ws'])) for r, (p, w) in zip(roads, road_geo)], water_polys, keep_clear)
 trees = [[R(x), R(z), round(float(s), 2), k, R(h)] for x, z, s, k, h in trees if X0 + 5 < x < X1 - 5 and Z0 + 5 < z < Z1 - 5]
@@ -447,7 +462,7 @@ trees = [[R(x), R(z), round(float(s), 2), k, R(h)] for x, z, s, k, h in trees if
 
 # ---------------------------------------------------------------- street furniture
 rng2 = np.random.default_rng(11)
-road_area = unary_union([e.buffer(-1.0) for e in edges])
+road_area = unary_union([e.buffer(-1.0) for e in edges] + [Polygon(a['r'], a['h']).buffer(0.6) for a in road_areas])
 shapely.prepare(road_area)
 poles, wires, drops = [], [], []
 taken = []
@@ -595,7 +610,7 @@ scene = dict(
     origin=dict(lat=LAT0, lon=LON0, mx=MX, mz=MZ, base=base),
     terrain=dict(x0=X0, z0=Z0, step=STEP, nx=nx, nz=nz, chunkW=CHUNK_W, chunkH=CHUNK_H,
                  h=base64.b64encode(np.round(H * 10).astype('<i2').tobytes()).decode()),
-    textures=textures, drives=drives, big=big, streets=street_names, buildings=out_b, roofs=B.ROOFS, walls=B.WALLS, trees=trees, roads=roads, streams=streams,
+    textures=textures, drives=drives, roadAreas=road_areas, big=big, streets=street_names, buildings=out_b, roofs=B.ROOFS, walls=B.WALLS, trees=trees, roads=roads, streams=streams,
     water=water, fences=fences, silos=[[R(x), R(z), r, h, c] for x, z, r, h, c in silos],
     elevator=[[R(x), R(z)] for x, z in elevator], towers=nodes('man_made', 'water_tower'),
     mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=[], stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES, vineWalk=centre.VINE_WALK,

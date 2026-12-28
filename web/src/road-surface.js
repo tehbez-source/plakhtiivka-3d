@@ -90,6 +90,29 @@ function buildField(data) {
   }
   for (const p of data.paths) road(p, p.map(() => 3), 1);
 
+  // worn ground where roads meet, with the outline it has on the picture (scripts/measure_roads.py)
+  for (const { k: kind, r, h } of data.roadAreas || []) {
+    const rings = [r, ...h], xs = r.map((p) => p[0]), zs = r.map((p) => p[1]), paved = PAVED.has(kind);
+    const U = paved ? F.P : F.E, K = F['k' + kind] || F.k5;
+    for (let i = Math.ceil((Math.min(...xs) - MARGIN) / STEP); i <= (Math.max(...xs) + MARGIN) / STEP; i++) {
+      for (let j = Math.ceil((Math.min(...zs) - MARGIN) / STEP); j <= (Math.max(...zs) + MARGIN) / STEP; j++) {
+        const x = i * STEP, z = j * STEP;
+        let d2 = Infinity, inside = false;
+        for (const ring of rings) for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+          const [ax, az] = ring[a], [bx, bz] = ring[b], dx = bx - ax, dz = bz - az;
+          if ((az > z) !== (bz > z) && x < ax + dx * (z - az) / dz) inside = !inside;
+          const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+          d2 = Math.min(d2, (x - ax - t * dx) ** 2 + (z - az - t * dz) ** 2);
+        }
+        const value = (inside ? 1 : -1) * Math.sqrt(d2) + 0.25;
+        if (value < -MARGIN) continue;
+        const n = vertex(i, j), strip = Math.max(F.P[n], F.E[n]);
+        U[n] = Math.max(U[n], value);
+        K[n] = Math.max(K[n], value);
+        F.junc[n] = Math.max(F.junc[n], clamp01((value - Math.max(strip, 0)) / 1.2));
+      }
+    }
+  }
   // the open squares: signed distance to their outline
   for (const ring of data.plazas) {
     const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
@@ -160,7 +183,7 @@ const PAINT = /* glsl */`
     float patchy = rNoise(p * 0.13 + 5.0);
 
     // unpaved: graded soil, crushed stone or a field track, mixed where one turns into another
-    vec3 soil = ${vec('#ae956f')} * (1.0 + grain * 0.3 * fine + blotch * 0.28);
+    vec3 soil = ${vec('#b8a487')} * (1.0 + grain * 0.3 * fine + blotch * 0.28);
     float wob = (rNoise(p * 0.09) - 0.5) * 0.45;
     float rut = rBand(de + wob, 0.85, 0.3) * (1.0 - junc);
     soil *= 1.0 - 0.16 * rut;
@@ -172,14 +195,14 @@ const PAINT = /* glsl */`
     soil *= 1.0 - 0.18 * smoothstep(0.74, 0.9, rNoise(p * 1.1 + 9.0)) * mid;
     soil = mix(soil, vec3(0.2, 0.24, 0.08), smoothstep(0.8, 0.0, E) * smoothstep(0.45, 0.7, rNoise(p * 1.8)));
     if (stone > 0.0) {
-      vec3 g = ${vec('#b9b1a0')} * (1.0 + grain * 0.36 * fine + blotch * 0.2);
+      vec3 g = ${vec('#b3aa98')} * (1.0 + grain * 0.36 * fine + blotch * 0.2);
       g *= 1.0 + 0.28 * smoothstep(0.72, 0.86, rNoise(p * 9.0 + 11.0)) * fine;
       g *= 1.0 - 0.22 * smoothstep(0.74, 0.88, rNoise(p * 8.0 + 29.0)) * fine;
       g *= 1.0 + 0.12 * rBand(de, 1.0, 0.45) * (1.0 - junc);
       soil = mix(soil, g, smoothstep(0.3, 0.7, stone + blotch * 0.5));
     }
     if (track > 0.0) {
-      vec3 g = ${vec('#957e5c')} * (1.0 + grain * 0.3 * fine + blotch * 0.3);
+      vec3 g = ${vec('#a38f70')} * (1.0 + grain * 0.3 * fine + blotch * 0.3);
       g *= 1.0 - 0.2 * rBand(de, 0.75, 0.24);
       float grass = max(1.0 - smoothstep(0.12, 0.45, de), smoothstep(0.7, 0.1, E)) * (1.0 - junc);
       g = mix(g, vec3(0.13, 0.22, 0.05), grass * smoothstep(0.35, 0.65, rNoise(p * 2.1)));
@@ -190,7 +213,7 @@ const PAINT = /* glsl */`
     float paved = clamp(pe / soft + 0.5, 0.0, 1.0);
     if (paved > 0.0) {
       float worn = smoothstep(0.25, 0.75, oldness + (rNoise(p * 0.35) - 0.5) * 0.6);
-      vec3 a = mix(${vec('#67676a')}, ${vec('#827f7a')}, worn);
+      vec3 a = mix(${vec('#737376')}, ${vec('#8d8982')}, worn);
       a *= 1.0 + grain * 0.32 * fine + blotch * 0.22;
       // darker repair patches
       vec2 broken = p + 0.35 * vec2(rNoise(p * 3.1), rNoise(p * 3.1 + 40.0)); // irregular outlines
