@@ -65,6 +65,7 @@ function water(lines, group) {
     for (let i = 0; i < p.length - 1; i++) g.quad(edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1), '#ffffff');
   }
   const material = new THREE.MeshPhongMaterial({ color: '#4d7373', shininess: 70, specular: '#88aab8', side: THREE.DoubleSide });
+  Object.assign(material.userData, { ice: true, snow: '0.7 * smoothstep(0.35, 0.7, snNoise(snAt.xz * 0.16))' });
   group.add(g.mesh(material));
 }
 

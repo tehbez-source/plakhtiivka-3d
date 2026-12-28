@@ -178,7 +178,7 @@ def build(images, streets, footprints, blocked, drives, bound, rng, homes=None):
                         if hi > lo:
                             put(part.interpolate(lo).coords[0], part.interpolate(hi).coords[0], colour, 2)
                         t = max(hi, t)
-    return fences, [c for _, c in corridors]
+    return fences, [c for _, c in corridors], sides
 
 
 def _beyond(d, length):
@@ -186,3 +186,172 @@ def _beyond(d, length):
     u = np.array([d[2] - d[0], d[3] - d[1]])
     u /= max(np.linalg.norm(u), 1e-6)
     return (d[2] + u[0] * length, d[3] + u[1] * length)
+
+
+def lots(im, sides, buildings, drives, blocked, bound, rng):
+    """Fences between neighbours and along the back of the yards: [ax, az, bx, bz, colour, 14].
+
+    A yard is entered through its gate, so between two entrances next to each other there is a boundary. It is looked
+    for in the picture of 2018 as the line, about parallel to the walls of the houses, that shows best as an edge or a
+    thin stripe and crosses no building. The back fence is the edge between the yard and the ploughed garden."""
+    tree = STRtree(buildings)
+    area = np.array([g.area for g in buildings])
+    axes = np.array([_axis(g) for g in buildings])
+    core, skin = [g.buffer(-0.35) for g in buildings], [g.buffer(0.1) for g in buildings]
+    through = lambda ray: sum(core[i].intersection(ray).length for i in tree.query(ray))
+    blocks = list(getattr(blocked, 'geoms', [blocked]))
+    btree = STRtree(blocks)
+
+    # corner plots have two streets: a line ends at a fence that is there already, and never doubles one
+    streets = [line for _, line, _, yard, _ in sides]
+    stree, cells = STRtree(streets), {}
+
+    def around(line):
+        x0, z0, x1, z1 = line.bounds
+        keys = [(i, j) for i in range(int((x0 - 3) // 40), int((x1 + 3) // 40) + 1) for j in range(int((z0 - 3) // 40), int((z1 + 3) // 40) + 1)]
+        return keys, {id(q): q for k in keys for q in cells.get(k, ())}.values()
+
+    def settle(p, q, own):
+        """The part of p-q that may stand, or None."""
+        line = LineString([p, q])
+        others = [streets[i] for i in stree.query(line.buffer(2.5)) if i != own] + list(around(line)[1])
+        near = LineString([line.interpolate(1.0), line.interpolate(line.length)])
+        stop = line.length
+        for o in others:
+            hit = near.intersection(o)
+            for g in getattr(hit, 'geoms', [hit]):
+                if not g.is_empty:
+                    stop = min(stop, line.project(Point(g.coords[0])))
+        if stop < 5:
+            return None
+        line = LineString([p, line.interpolate(stop)])
+        for o in others:
+            if line.intersection(o.buffer(2.4)).length > max(0.45 * line.length, 5.0):
+                return None
+        for k in around(line)[0]:
+            cells.setdefault(k, []).append(line)
+        return line
+
+    def emit(line, colour):
+        for i in tree.query(line, predicate='intersects'):
+            line = line.difference(skin[i])
+        for i in btree.query(line, predicate='intersects'):
+            line = line.difference(blocks[i])
+        for part in _pieces(line.intersection(bound)):
+            if part.length < 1.2:
+                continue
+            n = max(1, int(round(part.length / 5.0)))
+            q = [part.interpolate(i / n, normalized=True).coords[0] for i in range(n + 1)]
+            out.extend([[round(float(v), 2) for v in (*a, *b)] + [colour, 14] for a, b in zip(q, q[1:])])
+
+    ends = [LineString([d[:2], _beyond(d, 10)]) for d in drives]
+    dtree = STRtree(ends)
+    out = []
+
+    def score(p, d, depth):
+        """How well a line shows: from p along d."""
+        s = np.arange(1.0, depth, 0.7)
+        q = p[None] + d[None] * s[:, None]
+        n = np.array([-d[1], d[0]])
+        off = np.array([-0.9, -0.5, 0.0, 0.5, 0.9])
+        lum = im.sample(q[:, 0, None] + n[0] * off[None], q[:, 1, None] + n[1] * off[None]).mean(-1)
+        step, thin = np.abs(lum[:, 3] - lum[:, 1]), np.abs(lum[:, 2] - 0.5 * (lum[:, 0] + lum[:, 4]))
+        v = np.convolve(step + 1.3 * thin, np.ones(5) / 5, 'same')
+        return float(np.minimum(v, 30).mean())
+
+    for own in sorted(range(len(sides)), key=lambda i: -sides[i][1].length):
+        _, line, along, yard, u = sides[own]
+        if line.length < 24 or not yard.any():
+            continue
+        cross = sorted(line.project(line.intersection(ends[k])) for k in dtree.query(line, predicate='intersects')
+                       if line.intersection(ends[k]).geom_type == 'Point')
+        gates = []
+        for t in cross:
+            if not gates or t - gates[-1] > 5:
+                gates.append(t)
+        cuts = [0.0] + gates + [line.length]
+        lines = []
+        for a, b in zip(cuts, cuts[1:]):
+            room = b - a
+            if room < 7:
+                continue
+            count = 1 if room < 38 else int(round(room / 24))
+            lo = a + (2.0 if a > 0 else 0.5)
+            hi = b - (2.0 if b < line.length else 0.5)
+            t = np.arange(lo, hi, 0.5)
+            t = t[[bool(yard[min(int(v / 2.0), len(yard) - 1)]) for v in t]] if len(t) else t
+            found = []
+            for v in t:
+                p = np.array(line.interpolate(v).coords[0])
+                k = min(int(v / 2.0), len(u) - 1)
+                nrm = u[k] / max(np.hypot(*u[k]), 1e-6)
+                near = [i for i in tree.query(Point(p + nrm * 14).buffer(17)) if area[i] > 14]
+                if not near:
+                    continue
+                turns = [((axes[i] - np.arctan2(nrm[1], nrm[0]) + np.pi / 4) % (np.pi / 2)) - np.pi / 4 for i in near]
+                turn = float(np.average(np.clip(turns, -0.5, 0.5), weights=area[near]))
+                base = np.arctan2(nrm[1], nrm[0]) + turn
+                back = max(float(((np.array(buildings[i].exterior.coords) - p) @ nrm).max()) for i in near)
+                depth = float(np.clip(back + 3.0, 14, 40))
+                for da in (-0.05, 0.0, 0.05):
+                    d = np.array([np.cos(base + da), np.sin(base + da)])
+                    ray = LineString([p + d * 0.3, p + d * depth])
+                    if through(ray) > 0.8:
+                        continue
+                    middle = 0.06 * abs(v - (a + b) / 2) / max(room / 2, 1)
+                    found.append((score(p, d, depth) * (1 - middle), v, p, d, depth))
+            found.sort(key=lambda q: -q[0])
+            kept = []
+            for q in found:
+                if len(kept) == count:
+                    break
+                if all(abs(q[1] - w[1]) > 11 for w in kept):
+                    kept.append(q)
+            lines += kept
+        lines.sort(key=lambda q: q[1])
+        whole = []
+        for q in lines:
+            _, v, p, d, depth = q
+            stands = settle(p, p + d * depth, own)
+            if stands is None:
+                whole.append(False)
+                continue
+            whole.append(stands.length > depth - 0.5)
+            emit(stands, int(rng.integers(0, 6)))
+        # the back of the yard between two boundaries of one lot
+        for (q, w), fit in zip(zip(lines, lines[1:]), zip(whole, whole[1:])):
+            if not all(fit) or w[1] - q[1] > 46 or not any(q[1] < t < w[1] for t in gates):
+                continue
+            a0, a1 = q[2] + q[3] * q[4], w[2] + w[3] * w[4]
+            best = None
+            for back in np.arange(-3.0, 9.1, 1.0):
+                b0, b1 = a0 + q[3] * back, a1 + w[3] * back
+                L = np.hypot(*(b1 - b0))
+                if L < 6 or through(LineString([b0, b1])) > 0.8:
+                    continue
+                v = score(b0, (b1 - b0) / L, L) - 0.25 * abs(back)
+                if best is None or v > best[0]:
+                    best = (v, b0, b1)
+            if best is None:
+                continue
+            _, b0, b1 = best
+            back = settle(b0, b1, own)
+            if back is None or back.length < np.hypot(*(b1 - b0)) - 1.5:
+                continue
+            gap = rng.uniform(0.25, 0.75)
+            L = np.hypot(*(b1 - b0))
+            style = int(rng.integers(0, 6))
+            for s0, s1 in ((0.0, gap - 0.7 / L), (gap + 0.7 / L, 1.0)):                  # a wicket to the garden
+                emit(LineString([b0 + (b1 - b0) * s0, b0 + (b1 - b0) * s1]), style)
+            for e, o in ((b0, a0), (b1, a1)):                                            # the sides reach the back fence
+                if np.hypot(*(e - o)) > 0.4:
+                    emit(LineString([o, e]), style)
+    return out
+
+
+def _axis(g):
+    c = np.array(g.minimum_rotated_rectangle.exterior.coords)
+    e = c[1:3] - c[:2]
+    k = int(np.hypot(*e[1]) > np.hypot(*e[0]))
+    return float(np.arctan2(e[k][1], e[k][0]))
+

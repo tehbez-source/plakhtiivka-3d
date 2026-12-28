@@ -19,6 +19,7 @@ import yards
 import streets
 import big_buildings
 import centre
+import cemetery
 from z18 import Imagery
 from landmarks import LANDMARKS
 
@@ -65,7 +66,7 @@ for wid, t, pts in ways:
     hw = t.get('highway')
     if hw not in CLASS or wid not in measured:
         continue
-    drives += [d + [5] for d in measured[wid]['drives']]  # earth, whatever the street is paved with
+    drives += measured[wid]['drives']
     samples = np.array(measured[wid]['p'])
     cls = 0 if 'Центральна' in t.get('name', '') else CLASS[hw]
     line = LineString(samples[:, :2]).intersection(box(X0, Z0, X1, Z1))
@@ -349,6 +350,10 @@ squares = unary_union([Polygon(r).buffer(0) for r in centre.PLAZAS] + [Polygon(r
 drives = [d for d in drives if not any(kept[k].intersects(LineString([d[:2], d[2:4]]))
                                        for k in btree.query(LineString([d[:2], d[2:4]])))
           and not squares.contains(Point(d[0], d[1]))]
+# what lies along another road is the mouth of that road, not an entrance
+road_area_all = unary_union(road_polys)
+shapely.prepare(road_area_all)
+drives = [d for d in drives if LineString([d[:2], d[2:4]]).intersection(road_area_all).length < 3.4]
 # a road does not run through a house: where a wall stands close to its middle line it is narrower there
 for r in roads:
     for i, p in enumerate(r['p']):
@@ -356,6 +361,13 @@ for r in roads:
         gap = min((kept[k].distance(pt) for k in btree.query(pt.buffer(6))), default=99)
         if 1.7 < gap < r['ws'][i] / 2 + 0.7:
             r['ws'][i] = R(max(2 * (gap - 0.7), 2.2))
+# cars go round the New Year tree on the market square (web/src/holiday.js)
+tree_xz = xz(46.096066, 29.714015)
+for r in roads:
+    for p in r['p']:
+        d = math.dist(p, tree_xz)
+        if d < 9.5:
+            p[0], p[1] = (R(t + (v - t) / max(d, 0.1) * 9.5) for v, t in zip(p, tree_xz))
 # the real edge of the carriageway, station by station, plus a strip of verge
 edges = []
 for r in roads:
@@ -363,14 +375,22 @@ for r in roads:
         edges.append(LineString([a, b_]).buffer(max(wa, wb) / 2 + 1.5))
 blocked = unary_union([squares, river_zone] + edges + big_polys)
 streets_for_fences = [(p, w) for r, (p, w) in zip(roads, road_geo) if r['c'] <= 1 and w >= 3.4]
-fences, corridors = FN.build(imagery, streets_for_fences, kept, unary_union([blocked] + [Point(*xz(la, lo)).buffer(r) for la, lo, r in centre.NO_FENCES]),
+fences, corridors, fence_sides = FN.build(imagery, streets_for_fences, kept, unary_union([blocked] + [Point(*xz(la, lo)).buffer(r) for la, lo, r in centre.NO_FENCES]),
                              drives, bound, rng, homes=[g for g in kept if g.area < 420 and not farm_zone.contains(g.centroid)])
+yard_zone = unary_union([Polygon(r).buffer(0) for r in centre.ZONES] + [farm_zone, river_zone] + [e.buffer(0.8) for e in edges] + big_polys)
+shapely.prepare(yard_zone)
+between = FN.lots(imagery[0], fence_sides, [g for g in kept if not farm_zone.contains(g.centroid)], drives, yard_zone, bound, rng)
+print('fences between yards', len(between), 'km', round(sum(math.dist(f[:2], f[2:4]) for f in between) / 1000, 1))
+fences += between
 for pts, style, colour in centre.FENCES:
     for a, b_ in zip(pts, pts[1:]):                     # a shed in the line of a fence takes its place
         run = LineString([a, b_])
         for k in btree.query(run, predicate='intersects'):
             run = run.difference(kept[k])
         fences += [[*map(R2, q.coords[0]), *map(R2, q.coords[-1]), colour, style] for q in getattr(run, 'geoms', [run]) if q.length > 0.3]
+for wall in cemetery.WALLS:                             # high slabs; the side to the village is white with oval openings
+    side = 13 if wall in cemetery.WHITE else 11
+    fences += [[*map(R2, a), *map(R2, b_), 1, side] for a, b_ in zip(wall, wall[1:])]
 print('fences', len(fences), 'driveways', len(drives))
 
 # ---------------------------------------------------------------- yard details
@@ -541,13 +561,8 @@ def nodes(key, val):
     return [[R(x), R(z)] for t, (x, z) in ntags if t.get(key) == val and X0 < x < X1 and Z0 < z < Z1]
 
 
-graves = []
-for g in landuse('cemetery'):
-    x0, z0, x1, z1 = g.bounds
-    for x in np.arange(x0, x1, 3.6):
-        for z in np.arange(z0, z1, 2.8):
-            if g.buffer(-3).contains(Point(x, z)) and rng.random() < 0.55:
-                graves.append([R(x), R(z)])
+graves = cemetery.graves(imagery[0], [(r['p'], max(r['ws'])) for r in roads if any(cemetery.AREA.contains(Point(p)) for p in r['p'])],
+                         [g for g in kept if g.intersects(cemetery.AREA)] + [Point(t[0], t[1]).buffer(0.3) for t in trees if cemetery.AREA.contains(Point(t[0], t[1]))])
 pitches = []
 for g in landuse('pitch', key='leisure'):
     cc = list(g.minimum_rotated_rectangle.exterior.coords)
@@ -583,9 +598,9 @@ scene = dict(
     textures=textures, drives=drives, big=big, streets=street_names, buildings=out_b, roofs=B.ROOFS, walls=B.WALLS, trees=trees, roads=roads, streams=streams,
     water=water, fences=fences, silos=[[R(x), R(z), r, h, c] for x, z, r, h, c in silos],
     elevator=[[R(x), R(z)] for x, z in elevator], towers=nodes('man_made', 'water_tower'),
-    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=[], stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES,
+    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=[], stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES, vineWalk=centre.VINE_WALK,
         gate=centre.CHURCH_GATE, objects={k: dict(x=R2(o['p'][0]), z=R2(o['p'][1]), ang=round(math.radians(o['ang']), 4), y=R2(height(*o['p']))) for k, o in centre.OBJECTS.items()}),
-    pylons=nodes('power', 'tower'), power=power, graves=graves, pitches=pitches, churchFence=church_fence, plazas=plazas, channel=CHANNEL, crossings=crossings, dam=dam_line,
+    pylons=nodes('power', 'tower'), power=power, graves=graves, graveGates=cemetery.GATES, pitches=pitches, churchFence=church_fence, plazas=plazas, channel=CHANNEL, crossings=crossings, dam=dam_line,
     range=[R(H.min()), R(H.max())], poles=poles, wires=wires, drops=drops, sidewalks=sidewalks, whitewashed=whitewashed, pergolas=pergolas, porches=porches, paths=paths, stones=stones, garden=garden,
     church=dict(x=R(lm['church']['x']), z=R(lm['church']['z']), y=R(height(lm['church']['x'], lm['church']['z']))),
     dk=dk, marks=marks, boundary=[[R(x), R(z)] for x, z in resample(list(bound.exterior.coords), 25)])

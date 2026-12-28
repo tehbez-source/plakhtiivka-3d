@@ -5,6 +5,7 @@ import { buildLayoutIndex } from './house-layout.js';
 import {
   UV_SCALE, tint, hash2, facePoint, faceQuad, faceLedge,
   addWindow, addDoor, addMainWalls, addRoof, addChimney, addVeranda, addPorch,
+  floorLevel,
 } from './house-parts.js';
 
 // Roof palette indices that correspond to painted metal tile / corrugated metal (others are asbestos-cement slate).
@@ -23,7 +24,7 @@ const BLUE_FASCIA = ['#2f7db8', '#3c8bc4', '#4c98cc', '#2772ad'];
 // Walls of a farm building that has lost its roof: bare masonry, broken off at uneven heights.
 function buildRuin(m, b) {
   const [x, z, L, W, ang, , , , , , gmin, gmax] = b;
-  const f = frame(x, z, ang), floor = (gmin + gmax) / 2, y0 = gmin - 0.5, h = hash2(x, z), t = 0.42;
+  const f = frame(x, z, ang), floor = floorLevel(gmin, gmax), y0 = gmin - 0.5, h = hash2(x, z), t = 0.42;
   m.setGy(floor);
   const wall = (u0, v0, u1, v1, seed) => {
     const len = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(len / 5.5)), along = Math.abs(u1 - u0) > 0.1;
@@ -40,6 +41,18 @@ function buildRuin(m, b) {
   wall(l, -w + t / 2, l, w - t / 2, 13);
 }
 
+let groundAt = () => 0;
+// Steps down from a door where the ground lies lower than the floor.
+function doorSteps(m, f, ang, face, base, t, hw, floor) {
+  const out = Math.sign(base) || 1, long = face[0] === 'v';
+  const at = (d) => (long ? f(t, base + out * d, 0) : f(base + out * d, t, 0));
+  const q = at(0.6), drop = floor - groundAt(q[0], q[2]), n = Math.min(6, Math.round(drop / 0.19));
+  for (let i = 0; i < n; i++) {
+    const deep = 0.55 + (n - 1 - i) * 0.0 + i * 0.27, p = at(deep / 2), top = floor - i * (drop / n);
+    m.masonry.boxUV(p[0], p[2], long ? hw * 2 + 0.5 : deep, long ? deep : hw * 2 + 0.5, ang, floor - drop - 0.4, top, '#8f8b82', '#b5b1a7', UV_SCALE.masonryU, UV_SCALE.masonryV);
+  }
+}
+
 function buildHouse(m, data, layout, b, idx) {
   if (b[6] === 4) { buildRuin(m, b); return; }
   // tie: 1 and 2 the -u and +u end runs into the next part of the house, 4 a wing or annex without its own entrance
@@ -47,8 +60,9 @@ function buildHouse(m, data, layout, b, idx) {
   // from `split` (metres from the middle) to the +u end the roof has the colour rc2
   const [x, z, L, W, ang, wh, roof, rc, wc, kind, gmin, gmax, inside, tie = 0, split = null, rc2 = 0, span = W] = b;
   const f = frame(x, z, ang);
-  const floor = (gmin + gmax) / 2;
+  const floor = floorLevel(gmin, gmax);
   m.setGy(floor);
+  const steps = (face, base, t, hw) => doorSteps(m, f, ang, face, base, t, hw, floor);
 
   const h = hash2(x, z);
   const varK = 0.955 + ((h & 31) / 31) * 0.09; // subtle +/-4.5% per-building brightness variation
@@ -120,6 +134,7 @@ function buildHouse(m, data, layout, b, idx) {
     if (L > 2.6) {
       const doorCol = (h & 1) ? '#6b5342' : '#58695f';
       const doorFace = (h & 2) ? 'v+' : 'v-';
+      steps(doorFace, doorFace === 'v+' ? w : -w, 0, 0.52);
       addDoor(m.detail, m.glass, f, doorFace, doorFace === 'v+' ? w : -w, 0, floor + 0.05, Math.min(1.85, wh - 0.35), 0.52, doorCol, '#d8d3c6', false);
       if (L >= 5.0 && wh >= 2.2) {
         const winOff = Math.min(L * 0.28, 2.2);
@@ -414,6 +429,7 @@ function buildHouse(m, data, layout, b, idx) {
         if (porchSide === s && Math.abs(u - porchU) < 1.55) continue;
         if (!verandaSide && !porchSide && !(tie & 4) && s === 1 && i === (nLong >> 1)) {
           const tDoor = u;
+          steps(face, s * w, tDoor, 0.48);
           addDoor(m.detail, m.glass, f, face, w, tDoor, floor + 0.05, Math.min(2.1, wh - 0.45), 0.48, doorCol, '#f1efe8', true);
           continue;
         }
@@ -446,7 +462,8 @@ function buildHouse(m, data, layout, b, idx) {
 }
 
 // `add(mesher, material, castShadow, receiveShadow)` puts a finished mesh into the world.
-export function addBuildings(data, add) {
+export function addBuildings(data, add, height) {
+  groundAt = height;
   const mats = getHouseMaterials();
   const layout = buildLayoutIndex(data);
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Mesher, frame, lambert } from './mesher.js';
 import { createPaving } from './paving.js';
-import { uprising, memorial, bust, fountain, entranceSign } from './monuments.js';
+import { uprising, memorial, bust, fountain, churchFountain, jugWell, roofedWell, vineWalk, entranceSign } from './monuments.js';
 
 function lamp(m, x, z, y) {
   m.gy = y;
@@ -112,6 +112,16 @@ export function createCentre(data, height) {
   memorial(m, o.memorial);
   bust(m, o.bust);
   fountain(m, o.fountain, water);
+  churchFountain(m, o.churchFountain, water);
+  jugWell(m, o.jugWell);
+  roofedWell(m, o.roofedWell);
+  vineWalk(m, c.vineWalk, 4.6, height);
+  { // a clipped round thuja and a pointed one by the southern door of the church
+    const { x, z } = data.church, at = (dx, dz) => [x + dx, z + dz, height(x + dx, z + dz)];
+    const [bx, bz, by] = at(-13.2, 7.6), [cx, cz, cy] = at(-8.2, 10.6);
+    m.gy = by; m.ball(bx, by + 0.95, bz, 1.5, 1.3, '#2c4a2b', 18);
+    m.gy = cy; m.lathe(cx, cz, cy - 0.1, [[0.5, 0], [0.95, 0.5], [0.98, 1.3], [0.72, 2.4], [0.34, 3.3], [0.02, 3.9]], 18, '#2f4f2d');
+  }
   entranceSign(m, o.sign);
   kiosk(m, o.kiosk);
   for (const h of c.hedges) hedge(m, h, height);

@@ -8,6 +8,7 @@ Kinds (first 4 preserved for the whitewash in roads.js):
   4 = black locust (біла акація)
   5 = weeping willow (верба), by the river and the reservoir
   6 = Russian olive / mulberry (лох сріблястий / шовковиця)
+  7 = silver birch (береза), only where photos show them
 The kind is a guess from size, slenderness and place; position, crown and height come from the data.
 """
 import json, math
@@ -19,7 +20,7 @@ from common import *
 import centre
 
 # crown radius of each kind at scale 1, metres (web/src/tree-geom.js)
-CROWN = [3.09, 1.35, 1.68, 2.05, 2.93, 3.11, 2.27]
+CROWN = [3.09, 1.35, 1.68, 2.05, 2.93, 3.11, 2.27, 1.65]
 
 
 def build(houses, roads, water, keep_clear):
@@ -38,6 +39,10 @@ def build(houses, roads, water, keep_clear):
     crowns = sorted(json.loads((ROOT / 'data/trees_found.json').read_text()), key=lambda t: -t[2])
     crowns = [[x, z, 2.2, 7.0] for x, z in centre.EXTRA_TREES] + crowns
     out, taken = [], {}
+    # trees known from photos: they stand as given, and take the place of the crowns found there
+    for (x, z), rad, tall, kind in centre.KNOWN_TREES:
+        taken.setdefault((int(x // 12), int(z // 12)), []).append((x, z, rad + 1.0))
+        out.append((x, z, rad / (CROWN[kind] * 0.85), kind, tall))
     for x, z, rad, tall in crowns:
         cell = (int(x // 12), int(z // 12))
         near = [t for i in (-1, 0, 1) for j in (-1, 0, 1) for t in taken.get((cell[0] + i, cell[1] + j), ())]
@@ -96,5 +101,5 @@ def build(houses, roads, water, keep_clear):
         scale = float(np.clip(rad / (CROWN[kind] * 0.85), 0.3, 1.9))
         taken.setdefault((int(x // 12), int(z // 12)), []).append((x, z, rad))
         out.append((float(x), float(z), scale, int(kind), float(tall)))
-    print('trees', len(out), 'of', len(crowns), 'crowns; by kind', np.bincount([t[3] for t in out], minlength=7).tolist())
+    print('trees', len(out), 'of', len(crowns), 'crowns; by kind', np.bincount([t[3] for t in out], minlength=8).tolist())
     return out

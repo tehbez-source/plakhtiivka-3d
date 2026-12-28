@@ -93,5 +93,7 @@ NAMES = {
 
 
 def surface(way, highway, lat, lon):
+    if way in ('x2', 'x3'):          # drives of the cemetery, paved long ago (photo of 2025)
+        return 4
     s = SURFACE.get(way, BY_CLASS.get(highway, 2))
     return s(lat, lon) if callable(s) else s

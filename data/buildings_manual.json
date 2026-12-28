@@ -7462,6 +7462,29 @@
    "roof": "gable",
    "now": 0,
    "why": "E30: east wing of the blue-roofed house"
+  },
+  {
+   "ring": [
+    [
+     -896.6,
+     246.7
+    ],
+    [
+     -882.4,
+     250.7
+    ],
+    [
+     -885.4,
+     263.3
+    ],
+    [
+     -899.6,
+     259.7
+    ]
+   ],
+   "roof": "mono",
+   "now": 1,
+   "why": "white hall by the main gate of the cemetery, new since 2018"
   }
  ],
  "recolour": [

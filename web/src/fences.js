@@ -3,14 +3,17 @@
 //
 // Styles (scripts/fences.py, scripts/centre.py): 0 concrete panels, 1 metal pickets, 2 gate, 3 openwork concrete,
 // 4 mesh panels between concrete posts, 5 profiled sheet, 7 plastered wall, 8 church wall, 9 low whitewashed wall,
-// 10 low ornamental fence. Looks follow photos of the village (data/photos/olx, data/photos/found_neon).
+// 10 low ornamental fence, 11 high concrete panels (cemetery), 12 low wall with cast ornament,
+// 13 white wall with oval openings (cemetery, towards the village), 14 between neighbouring yards. Looks follow photos of the village (data/photos/olx, data/photos/found_neon).
 import * as THREE from 'three';
 import { Mesher, lambert, relief } from './mesher.js';
 
 const PAINT = ['#4a5357', '#2f6b47', '#3f8f86', '#2f62a0', '#6e4236', '#c9ced0'];
 const WALL = ['#cdc8bb', '#a9adab', '#c2ab98', '#c3cabf', '#e4dfd2', '#b3bfca'];
 const POST = '#b7b0a2', PLINTH = '#a39c8e';
-const HEIGHT = { 0: 1.5, 1: 1.35, 2: 1.75, 3: 1.05, 4: 1.15, 5: 1.7, 7: 1.7, 8: 1.35, 9: 0.55, 10: 0.45 };
+const HEIGHT = { 0: 1.5, 1: 1.35, 2: 1.75, 3: 1.05, 4: 1.15, 5: 1.7, 7: 1.7, 8: 1.35, 9: 0.55, 10: 0.45, 11: 2.0, 12: 1.3, 13: 1.36, 14: 1.25 };
+const CELL = 500;
+const YARD = ['#8d9294', '#8d9294', '#7d8a86', '#8a7c69', '#7a6f61', '#5f7d70']; // three of mesh, three of boards
 
 const GLSL = /* glsl */`
   // share of a pixel of width d covered by stripes of width w repeated every p
@@ -54,6 +57,43 @@ const BODY = /* glsl */`
       c = mix(c, c * 0.72, edge);
       float strip = band(v, h - 0.26, h - 0.03, dv);
       a = 1.0 - strip * (1.0 - max(stripes(u, 0.13, 0.03, du), band(length(vec2((fract(u / 0.26) - 0.5) * 0.26, v - h + 0.145)), 0.07, 0.095, max(du, dv))));
+    } else if (kind == 8) {                                          // church wall: a long cross and hollow corners in pebble dash
+      float w = 3.0, x = fract(u / w) * w, y = v / h;
+      float inCross = max(band(x, 0.72, 2.28, du) * band(y, 0.5, 0.66, dv / h), band(x, 1.38, 1.62, du) * band(y, 0.3, 0.86, dv / h));
+      float side = min(x, w - x);
+      float arc = band(side, 0.16, 0.62, du) * band(y, 0.22, 0.92, dv / h) * step(0.3, length(vec2(side - 0.66, (y - 0.57) * h)));
+      float seam = band(side, -1.0, 0.012, du);
+      float dash = 0.9 + 0.2 * fract(sin(dot(floor(vec2(u, v) * 42.0), vec2(12.9898, 78.233))) * 43758.5453);
+      c = mix(c, vec3(0.31, 0.3, 0.26) * mix(1.0, dash, clamp(1.0 - du * 26.0, 0.0, 1.0)), clamp(inCross + arc, 0.0, 1.0));
+      c *= 1.0 - 0.45 * seam;
+    } else if (kind == 14 || kind == 15) {                           // between neighbours: mesh or old boards on posts
+      float post = stripes(u + 0.05, 2.5, 0.09, du);
+      if (kind == 14) {
+        float q = 0.7071 * (du + dv);
+        a = 1.0 - (1.0 - stripes((u + v) * 0.7071, 0.07, 0.008, q)) * (1.0 - stripes((u - v) * 0.7071, 0.07, 0.008, q));
+        a = max(a, band(v, h - 0.12, h - 0.1, dv));
+      } else {
+        float n = fract(sin(floor(u / 0.13) * 12.9898) * 43758.5453);
+        a = stripes(u, 0.13, 0.115, du) * band(v, 0.03, h - 0.03 - 0.14 * n, dv);
+        c *= 0.82 + 0.3 * n;
+      }
+      a = max(a * band(v, 0.0, h - 0.08, dv), post);
+      c = mix(c, vec3(0.42, 0.4, 0.36), post * (kind == 14 ? 1.0 : 0.6));
+    } else if (kind == 13) {                                         // white slab: three upright ovals, hollows between the crests
+      float w = 0.7, x = (fract(u / w) - 0.5) * w;
+      float oval = length(vec2(x, max(abs(v - h * 0.5) - 0.2, 0.0)));
+      a = 1.0 - band(oval, -1.0, 0.105, max(du, dv));
+      float dip = length(vec2(w * 0.5 - abs(x), v - h - 0.02));
+      a = min(a, 1.0 - band(dip, -1.0, 0.15, max(du, dv)));
+      c *= 1.0 - 0.35 * band(mod(u + 0.35, 2.1), 0.0, 0.015, du);
+    } else if (kind == 12) {                                         // black cast panels: rails, scrolls and leaves
+      vec2 q = vec2(fract(u / 0.5) - 0.5, v / h - 0.5);
+      float r1 = length(vec2(abs(q.x) - 0.24, q.y * 0.8)), r2 = length(vec2(q.x, abs(q.y) - 0.27));
+      float d = max(du / 0.5, dv / h);
+      a = max(band(r1, 0.13, 0.2, d), band(r2, 0.08, 0.14, d));
+      a = max(a, band(length(vec2(q.x * 1.6, q.y * 0.7)), -1.0, 0.13, d));
+      a = max(a, band(abs(q.y), 0.44, 0.5, d));
+      a = max(a, band(abs(q.x), 0.475, 0.5, d));
     } else if (kind == 10) {                                          // low hoops
       vec2 p = vec2((fract(u / 0.36) - 0.5) * 0.36, v);
       float r = p.y > 0.24 ? abs(length(p - vec2(0.0, 0.24)) - 0.15) : abs(abs(p.x) - 0.15);
@@ -117,7 +157,12 @@ export function createFences(data, height) {
     if (L < 0.2) continue;
     const joined = k + 1 < list.length && near([bx, bz], list[k + 1]);
     const h = HEIGHT[style] ?? 1.3;
-    const bay = style === 2 ? L : style === 8 ? 3 : style === 1 || style === 10 ? 2.6 : style === 5 ? 2.4 : 2.2;
+    if (style === 14) { // one panel per piece, posts and all are drawn by the shader: there are a hundred kilometres of them
+      const p = [ax, az, height(ax, az)], q = [bx, bz, height(bx, bz)];
+      panel(p, q, 0, Math.max(1, Math.round(L / 2.5)) * 2.5, -0.05, h + 0.05, c < 3 ? 14 : 15, YARD[c]);
+      continue;
+    }
+    const bay = style === 2 ? L : style === 8 ? 3 : style === 12 ? 2.4 : style === 13 ? 2.1 : style === 11 ? 3 : style === 1 || style === 10 ? 2.6 : style === 5 ? 2.4 : 2.2;
     const n = Math.max(1, Math.round(L / bay));
     const nodes = Array.from({ length: n + 1 }, (_, i) => {
       const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
@@ -126,7 +171,13 @@ export function createFences(data, height) {
     for (let i = 0; i < n; i++) {
       const p = nodes[i], q = nodes[i + 1], u0 = L * i / n, u1 = L * (i + 1) / n;
       solid.gy = (p[2] + q[2]) / 2;
-      if (style === 0) {
+      if (style === 11) {                                             // plain slabs, stained by rain
+        wall(p, q, -0.7, h, 0.09, 0.09, i % 3 ? '#a8987c' : '#b3a488', '#8a7d66');
+      } else if (style === 13) {
+        wall(p, q, -0.7, 0.3, 0.2, 0.19, '#a9bbcf', '#b9c8d8');
+        const s = 0.06 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), nx = -(q[1] - p[1]) * s, nz = (q[0] - p[0]) * s;
+        for (const k of [-1, 1]) panel([p[0] + nx * k, p[1] + nz * k, p[2]], [q[0] + nx * k, q[1] + nz * k, q[2]], 2.1 * i, 2.1 * (i + 1), 0.3, h - 0.3, 13, '#f2f3f3');
+      } else if (style === 0) {
         wall(p, q, -0.6, h - 0.38, 0.06, 0.06, WALL[c]);
         panel(p, q, u0, u1, h - 0.38, 0.38, 3, WALL[c]);
         wall(p, q, 0.32, 0.4, 0.085, 0.085, '#e2ddd0');
@@ -134,12 +185,16 @@ export function createFences(data, height) {
         wall(p, q, -0.7, h, 0.13, 0.12, style === 9 ? '#eceae2' : '#e6e2d6');
         wall(p, q, h, h + 0.07, 0.18, 0.18, '#d8d3c6', '#dedacd');
       } else if (style === 8) {
-        wall(p, q, -0.7, h, 0.12, 0.12, '#b9b4a6');
-        wall(p, q, h, h + 0.09, 0.17, 0.17, '#dad6ca');
-        const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, y = (p[2] + q[2]) / 2, w = L / n;
-        solid.box(x, z, w * 0.66, 0.31, ang, y + 0.62, y + 0.76, '#dcd8cc');
-        solid.box(x, z, 0.15, 0.31, ang, y + 0.28, y + 1.12, '#dcd8cc');
-        for (const s of [-1, 1]) solid.box(x + Math.cos(ang) * s * w * 0.32, z + Math.sin(ang) * s * w * 0.32, 0.12, 0.31, ang, y + 0.52, y + 0.86, '#dcd8cc');
+        wall(p, q, -0.7, h, 0.1, 0.1, '#a9a48f');
+        wall(p, q, -0.7, 0.24, 0.15, 0.14, '#8e8977');
+        wall(p, q, h, h + 0.1, 0.17, 0.15, '#c3beab', '#cdc8b6');
+        const s = 0.112 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), nx = -(q[1] - p[1]) * s, nz = (q[0] - p[0]) * s;
+        for (const k of [-1, 1]) panel([p[0] + nx * k, p[1] + nz * k, p[2]], [q[0] + nx * k, q[1] + nz * k, q[2]], 3 * i, 3 * (i + 1), 0.24, h - 0.24, 8, '#b0ab97');
+      } else if (style === 12) {
+        wall(p, q, -0.7, 0.42, 0.13, 0.12, '#b4afa0');
+        wall(p, q, 0.42, 0.5, 0.17, 0.17, '#cac6b9');
+        panel(p, q, 0.5 * Math.round(u0 / 0.5), 0.5 * Math.round(u1 / 0.5), 0.5, h - 0.56, 12, '#17181a');
+        wall(p, q, h - 0.06, h, 0.03, 0.03, '#17181a');
       } else if (style === 2) {
         const mid = [0.3, 0.65].map((t) => { const x = ax + (bx - ax) * t, z = az + (bz - az) * t; return [x, z, height(x, z)]; });
         // a wicket and two leaves, level at the higher of the two pillars
@@ -171,7 +226,9 @@ export function createFences(data, height) {
       if (i === n && joined) continue;
       if (i === 0 && before && before[5] === 2 && near([before[2], before[3]], [ax, az])) continue;
       if (i === n && after && after[5] === 2 && joined) continue;
-      if (style === 0) post(nodes[i], ang, 0.2, -0.6, h + 0.06, '#d5cfc0');
+      if (style === 12) post(nodes[i], ang, 0.24, -0.6, h + 0.1, '#b9b5a8', '#cfcbbf');
+      else if (style === 11) post(nodes[i], ang, 0.14, -0.6, h, '#94866d');
+      else if (style === 0) post(nodes[i], ang, 0.2, -0.6, h + 0.06, '#d5cfc0');
       else if (style === 4) post(nodes[i], ang, 0.24, -0.6, h + 0.12, POST, '#cbc5b6');
       else if (style === 8) post(nodes[i], ang, 0.34, -0.7, h + 0.22, '#d5d0c3', '#e6e2d6');
       else if (style === 3) post(nodes[i], ang, 0.22, -0.6, h + 0.1, WALL[c]);
@@ -182,16 +239,31 @@ export function createFences(data, height) {
   const group = new THREE.Group();
   const body = solid.build(lambert());
   body.castShadow = body.receiveShadow = true;
-  const geo = new THREE.BufferGeometry();
-  const base = new Float32Array(pos);
-  geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  geo.setAttribute('aPan', new THREE.Float32BufferAttribute(pan, 4));
-  geo.computeBoundingSphere();
-  relief.push({ geo, base, ground: new Float32Array(ground) });
-  const panels = new THREE.Mesh(geo, panelMaterial());
-  panels.receiveShadow = true;
-  group.add(body, panels);
+  // panels in squares of the map: what is out of sight is not drawn, and thin yard fences vanish far away
+  const material = panelMaterial(), cells = new Map();
+  for (let i = 0; i < ground.length; i += 6) {
+    const far = pan[i * 4 + 2] >= 14 && pan[i * 4 + 2] <= 15, key = `${far ? 1 : 0}|${Math.floor(pos[i * 3] / CELL)}|${Math.floor(pos[i * 3 + 2] / CELL)}`;
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(i);
+  }
+  for (const [key, starts] of cells) {
+    const [yard, i, j] = key.split('|').map(Number), cx = (i + 0.5) * CELL, cz = (j + 0.5) * CELL;
+    const take = (from, size) => { const out = new Float32Array(starts.length * 6 * size); starts.forEach((s, k) => { for (let e = 0; e < 6 * size; e++) out[k * 6 * size + e] = from[s * size + e]; }); return out; };
+    const geo = new THREE.BufferGeometry(), base = take(pos, 3);
+    for (let v = 0; v < base.length; v += 3) { base[v] -= cx; base[v + 2] -= cz; }
+    geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(take(col, 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(take(nor, 3), 3));
+    geo.setAttribute('aPan', new THREE.BufferAttribute(take(pan, 4), 4));
+    geo.computeBoundingSphere();
+    relief.push({ geo, base, ground: take(ground, 1) });
+    const panels = new THREE.Mesh(geo, material), lod = new THREE.LOD();
+    panels.receiveShadow = true;
+    lod.position.set(cx, 0, cz);
+    lod.addLevel(panels, 0);
+    if (yard) lod.addLevel(new THREE.Object3D(), 1100);
+    group.add(lod);
+  }
+  group.add(body);
   return group;
 }

@@ -52,6 +52,8 @@
   #street[hidden], #hud[hidden] { display: none; }
   #hud { left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .modes button { flex: 1 1 auto; }
+  .winter { background: #e8f0f7; border-radius: 6px; padding: 5px 7px; gap: 4px 9px; }
+  #places button[hidden] { display: none; }
   #busPanel { right: 12px; top: 12px; width: 280px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
   #busPanel[hidden] { display: none; }
   #busPanel p { margin: 0; }
@@ -136,11 +138,16 @@
     <button data-relief="2">×2</button>
     <button data-relief="3">×3</button>
   </div>
-  <div class="row"><span data-t="time"></span> <input id="time" type="range" min="6.5" max="19.5" step="0.25" value="15.5"> <span id="clock"></span></div>
+  <div class="row"><span data-t="time"></span> <input id="time" type="range" min="6.5" max="23" step="0.25" value="15.5"> <span id="clock"></span></div>
   <div class="row">
     <label class="check"><input type="checkbox" id="showLabels" checked><span data-t="labels"></span></label>
     <label class="check"><input type="checkbox" id="showBoundary" checked><span data-t="boundary"></span></label>
     <label class="check"><input type="checkbox" id="showTrees" checked><span data-t="trees"></span></label>
+  </div>
+  <div class="row winter">
+    <label class="check"><input type="checkbox" id="festive"><span data-t="festive"></span></label>
+    <label class="check"><input type="checkbox" id="snowfall"><span data-t="snowfall"></span></label>
+    <label class="check"><input type="checkbox" id="snowCover"><span data-t="snowCover"></span></label>
   </div>
   <div id="places"></div>
 </div>

@@ -54,50 +54,10 @@ for w, _, p in highways:
         line[w] = out
 
 
-def driveways(pts, width):
-    """Bare strips that leave the road across the verge: entrances to the yards."""
-    s, p, nrm = frame(pts, 0.6)
-    found = []
-    offs = np.arange(0.0, 13.0, 0.4)
-    for side in (-1, 1):
-        # profiles from the centre outwards, one per station, in both images
-        a = p[None] + nrm[None] * (side * offs)[:, None, None]
-        first_k = np.searchsorted(offs, width / 2 + 1.4)
-        score, probe, cut = None, None, None
-        for im in m.images:
-            sc = bareness(im.sample(a[..., 0], a[..., 1])).T                    # stations x offsets
-            road = sc[:, offs <= 1.2].mean(1)
-            verge = rolling(np.percentile(sc[:, (offs > 4.5) & (offs < 10)], 30, axis=1), 40, 30)
-            c = verge + 0.42 * (rolling(road, 40) - verge)
-            hit = sc[:, first_k:first_k + 5].mean(1) - c                        # just beyond the road edge
-            score = sc - c[:, None] if score is None else score + sc - c[:, None]
-            probe = hit if probe is None else probe + hit
-        probe = np.nan_to_num(probe, nan=-1.0) > 0
-        i = 0
-        while i < len(s):
-            if not probe[i]:
-                i += 1
-                continue
-            j = i
-            while j < len(s) and probe[j]:
-                j += 1
-            run = (j - i) * 0.6
-            if 1.8 <= run <= 6.0:
-                c = (i + j - 1) // 2
-                bare = score[max(c - 2, 0):c + 3].mean(0) > -14
-                k = first_k
-                while k < len(offs) - 1 and bare[k]:
-                    k += 1
-                reach = float(offs[k])
-                if reach > width / 2 + 2.6:
-                    u = nrm[c] * side
-                    found.append((p[c], u, min(run, 3.6), reach))
-            i = j
-    out = []
-    for c, u, w, reach in found:
-        a, b = c + u * (width / 2 - 0.3), c + u * min(reach, 12.0)
-        out.append([round(float(v), 1) for v in (a[0], a[1], b[0], b[1], w)])
-    return out
+import driveways
+from shapely.strtree import STRtree
+import buildings
+houses, judge = STRtree([buildings.poly(p) for p in buildings.load_parts()]), driveways.learned()
 
 
 result = {}
@@ -123,7 +83,9 @@ for w, hw, _ in highways:
     vals = np.convolve(np.pad(vals, 3, 'edge'), np.ones(7) / 7, 'valid')
     drives = []
     if w in inside and hw in ('residential', 'unclassified', 'tertiary', 'service') and ls.length > 40:
-        drives = driveways(pts, float(np.median(vals)))
+        laid = [ls.interpolate(d).coords[0] for d in s]
+        rows = [r for side in (-1, 1) for r in driveways.candidates(m.images[1], laid, vals, side, houses)]
+        drives = driveways.entrances([r for r in rows if near.contains(Point(r['x'], r['z']))], judge)
     result[w] = dict(
         p=[[round(float(x), 2), round(float(z), 2), round(float(v), 2), int(c)]
            for (x, z), v, c in zip((ls.interpolate(d).coords[0] for d in s), vals, surf)],

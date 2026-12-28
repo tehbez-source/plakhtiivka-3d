@@ -74,6 +74,7 @@ export function createNearTrees(records, nKinds) {
       // light falls on the crown as a whole, not on the single card
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
   };
+  leaf.userData.leaf = true;
   const near = getTreeMaterial(true), group = new THREE.Group(), sets = [];
   for (let k = 0; k < nKinds; k++) {
     const a = new THREE.InstancedMesh(body[k], near, MAX), b = new THREE.InstancedMesh(cards[k], leaf, MAX);

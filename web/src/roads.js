@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Mesher, lambert, relief } from './mesher.js';
 import { roadSheet } from './road-surface.js';
+import { bulbPoints } from './lights.js';
 
 // Pavements: brickwork along the line. Road surfaces themselves are in road-surface.js.
 function pavements(data, height) {
@@ -41,22 +42,26 @@ function pavements(data, height) {
 // Concrete poles along the streets, wires between them and to some houses, street lamps.
 function powerLines(data, height, group) {
   const m = new Mesher();
-  const top = 8.4;
+  const top = 8.4, lamps = [];
   for (const [x, z, ang, lamp] of data.poles) { // ang points across the street, towards it
     const y = height(x, z);
     m.gy = y;
     m.prism(x, z, 0.2, 0.12, y - 0.5, y + top + 0.3, 4, '#b9b6ad', ang + Math.PI / 4);
+    m.prism(x, z, 0.205, 0.19, y - 0.2, y + 1.5, 4, '#eeece6', ang + Math.PI / 4, false);
     m.box(x, z, 1.1, 0.1, ang, y + top, y + top + 0.1, '#5d5a54');
     for (const s of [-0.45, 0.45]) m.box(x + Math.cos(ang) * s, z + Math.sin(ang) * s, 0.09, 0.09, ang, y + top + 0.1, y + top + 0.26, '#e8e8e2');
     if (lamp) {
       const lx = x + Math.cos(ang) * 1.5, lz = z + Math.sin(ang) * 1.5;
       m.limb([x, y + 7, z], [lx, y + 7.4, lz], 0.05, 0.05, '#8a8d8f', 4);
       m.box(lx, lz, 0.6, 0.28, ang, y + 7.28, y + 7.46, '#dfe3e4');
+      lamps.push([lx, y + 7.22, lz, y, '#ffd9a0', 9, -2]);
     }
   }
   const mesh = m.build(lambert());
   mesh.castShadow = true;
   group.add(mesh);
+
+  group.add(group.userData.lamps = bulbPoints(lamps));
 
   const pts = [], ground = [];
   const span = (a, ya, ga, b, yb, gb, sag) => {

@@ -83,7 +83,11 @@ function buildField(data) {
   };
 
   for (const r of data.roads) road(r.p, r.ws || r.p.map(() => r.w), r.k);
-  for (const [x0, z0, x1, z1, w, k] of data.drives) road([[x0, z0], [x1, z1]], [w, w], k);
+  // an entrance opens towards the street, where wheels cut the corners
+  for (const [x0, z0, x1, z1, w, k] of data.drives) {
+    const L = Math.hypot(x1 - x0, z1 - z0) || 1, at = (d) => [x0 + (x1 - x0) * d / L, z0 + (z1 - z0) * d / L];
+    road([[x0, z0], at(Math.min(1.1, L / 3)), at(Math.min(2.6, L / 2)), [x1, z1]], [w + 2.4, w + 1.0, w, w * 0.92], k);
+  }
   for (const p of data.paths) road(p, p.map(() => 3), 1);
 
   // the open squares: signed distance to their outline
@@ -208,9 +212,14 @@ const PAINT = /* glsl */`
       float carried = smoothstep(0.0, 1.6, E) * smoothstep(3.2, 0.2, P) * smoothstep(0.25, 0.75, rNoise(p * 0.7 + 2.0) + 0.2);
       a = mix(a, soil, carried * 0.75);
       if (square > -16.0) {
-        vec3 dusty = mix(${vec('#8f8c86')}, vec3(0.31, 0.28, 0.225), 0.5 * smoothstep(0.4, 0.8, rNoise(p * 0.09)));
-        dusty *= 1.0 + 0.16 * (rNoise(p * 0.31 + 3.0) - 0.5);
-        dusty *= 1.0 + grain * 0.24 * fine - 0.16 * crack * fine - 0.1 * repair * mid;
+        // the squares: worn grey asphalt laid in lanes, with seams, patches and sealed cracks (photos of 2008 and 2025)
+        vec3 dusty = mix(${vec('#6d6d6f')}, ${vec('#807f7d')}, smoothstep(0.3, 0.75, rNoise(p * 0.07)));
+        dusty *= 1.0 + 0.12 * (rNoise(p * 0.31 + 3.0) - 0.5);
+        vec2 lane = vec2(p.x * 0.956 + p.y * 0.292, -p.x * 0.292 + p.y * 0.956);
+        float seam = abs(fract(lane.x / 4.2 + 0.03 * rNoise(p * 0.5)) - 0.5);
+        dusty *= 1.0 - 0.16 * smoothstep(0.494, 0.4985, seam) * mid;
+        dusty *= 1.0 + 0.05 * (rHash(vec2(floor(lane.x / 4.2 + 0.5), 3.0)) - 0.5);
+        dusty *= 1.0 + grain * 0.26 * fine - 0.22 * crack * fine - 0.16 * repair * mid;
         // the surface of the square runs out into the streets over some fifteen metres, in tongues
         a = mix(a, dusty, smoothstep(-15.0, 5.0, square + (patchy - 0.5) * 9.0 + (rNoise(p * 0.5) - 0.5) * 3.0));
       }
@@ -224,7 +233,7 @@ const PAINT = /* glsl */`
 // Close up the surface is not flat: the light is bent by the same grain that colours it.
 const BUMP = /* glsl */`
   {
-    float px = fwidth(vWorld.x) + fwidth(vWorld.y), k = clamp(1.0 - px * 9.0, 0.0, 1.0);
+    float px = fwidth(vWorld.x) + fwidth(vWorld.y), k = clamp(1.0 - px * 9.0, 0.0, 1.0) * (1.0 - 0.9 * uSnow); // snow is smooth
     if (k > 0.0) {
       bool hard = max(vA.x, vSquare) > 0.1;
       vec2 p = vWorld;
@@ -295,6 +304,8 @@ export function roadSheet(data, height) {
     side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
+  // wheels keep two tracks half clear
+  material.userData.snow = '1.0 - 0.62 * (rBand(min(vA.z, vA.w), 0.95, 0.42) * (1.0 - vB.w)) * smoothstep(0.2, 0.7, rNoise(vWorld * 0.23) + 0.35)';
   material.onBeforeCompile = (shader) => {
     const varyings = 'varying vec4 vA;\nvarying vec4 vB;\nvarying float vSquare;\nvarying vec2 vWorld;';
     shader.vertexShader = shader.vertexShader

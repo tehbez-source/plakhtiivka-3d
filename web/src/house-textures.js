@@ -431,6 +431,7 @@ export function getHouseMaterials() {
       side: THREE.DoubleSide,
     }),
   };
+  cached.glass.userData.glow = true; // lit in the evening (snow.js)
   return cached;
 }
 

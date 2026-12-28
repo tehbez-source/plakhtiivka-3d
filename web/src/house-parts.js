@@ -100,6 +100,13 @@ export function addWindow(detail, glass, f, face, baseCoord, tCenter, ya, yb, hw
 }
 
 // Panelled entrance door with frame, threshold, and optional upper glass light.
+// Ground floor of a building whose corners stand between gmin and gmax: at the upper side of the slope, so that no wall
+// sinks into the ground; the plinth shows on the lower side. On steep ground a yard is cut into the slope a little.
+export function floorLevel(gmin, gmax) {
+  const fall = gmax - gmin;
+  return gmax - Math.min(0.1, fall * 0.3) - 0.35 * Math.max(0, fall - 1.3);
+}
+
 export function addDoor(detail, glass, f, face, baseCoord, tCenter, yFloor, doorH, hw, doorCol, frameCol, hasGlass = true) {
   faceQuad(detail, f, face, baseCoord, tCenter - hw - 0.10, tCenter + hw + 0.10, yFloor - 0.04, yFloor + doorH + 0.10, 0.035, frameCol);
   faceQuad(detail, f, face, baseCoord, tCenter - hw, tCenter + hw, yFloor, yFloor + doorH, 0.055, doorCol);

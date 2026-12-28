@@ -6,6 +6,8 @@ import { createReliefMap } from './reliefmap.js';
 import { STRINGS } from './strings.js';
 import { createNavigation } from './navigation.js';
 import { createBus } from './bus.js';
+import { WINTER, winterise, lightWindows, createSnowfall } from './snow.js';
+import { createHoliday, TREE } from './holiday.js';
 
 const data = JSON.parse(document.getElementById('scene').textContent);
 const $ = (id) => document.getElementById(id);
@@ -41,13 +43,18 @@ sun.shadow.normalBias = 0.6;
 scene.add(hemi, sun, sun.target);
 
 const terrain = createTerrain(data);
-const { world, outline, trees } = createWorld(data, terrain);
+const { world, outline, trees, lamps } = createWorld(data, terrain);
+const holiday = createHoliday(data, terrain.height);
+world.add(holiday);
 scene.add(terrain.group, world);
 // plain ground beyond the modelled area, so the edge does not float in the sky
 const apron = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#9aa468' }));
 apron.position.y = -1.5;
 scene.add(apron);
 apron.position.y = -8; // below the river bed
+scene.add(holiday.userData.glow);
+const snowfall = createSnowfall();
+scene.add(snowfall);
 scene.add(outline); // stays visible on the relief map
 
 let exaggeration = 1;
@@ -301,14 +308,17 @@ function showInfo(render) {
 function hideInfo() { current = null; info.hidden = true; }
 const geo = (x, z) => [data.origin.lat - z / data.origin.mz, data.origin.lon + x / data.origin.mx];
 
+data.marks.unshift({ id: 'xmas', x: TREE.x, z: TREE.z, y: terrain.height(TREE.x, TREE.z), h: TREE.h + 2.5, sure: true, src: '',
+  name: { uk: 'Новорічна ялинка', en: 'New Year tree' },
+  text: { uk: 'Святкове оздоблення центру. Увечері загоряються вогні: пересуньте повзунок часу.', en: 'Festive decorations of the centre. The lights glow in the evening: move the time slider.' } });
 const marks = data.marks.map((m) => {
   const el = document.createElement('button');
   el.className = 'label' + (m.sure ? '' : ' unsure');
   const select = () => {
     setReliefMode(false, false);
     const near = ['elev1', 'elev2', 'farm', 'stadium', 'cemetery'].includes(m.id) ? 420
-      : (m.id === 'dam' ? 1100 : (['grave', 'ww1', 'ww2', 'playground', 'shevchenko', 'sign'].includes(m.id) ? 45 : (m.id === 'field' ? 90 : 130)));
-    const azimuth = m.id === 'dk' || m.id === 'shevchenko' ? -1.45 : (['grave', 'ww2', 'ww1', 'sign'].includes(m.id) ? -0.3 : (m.id === 'church' ? -0.9 : -0.5));
+      : (m.id === 'dam' ? 1100 : (['grave', 'ww1', 'ww2', 'playground', 'shevchenko', 'sign'].includes(m.id) ? 45 : (m.id === 'field' ? 90 : (m.id === 'xmas' ? 48 : 130))));
+    const azimuth = m.id === 'dk' || m.id === 'shevchenko' ? -1.45 : (['grave', 'ww2', 'ww1', 'sign'].includes(m.id) ? -0.3 : (m.id === 'church' ? -0.9 : (m.id === 'xmas' ? 0.55 : -0.5)));
     flyTo(m.x, m.z, near, azimuth, 1.15);
     const [lat, lon] = geo(m.x, m.z);
     showInfo(() => `<b>${m.name[lang]}</b><p>${m.text[lang]}</p>${m.sure ? '' : `<p class="warn">${T().unsure}</p>`}
@@ -412,7 +422,7 @@ function placeLabels() {
   for (const { m, d } of order) {
     v.set(m.x, m.y * exaggeration + m.h, m.z).project(camera);
     const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
-    let visible = showLabels && !reliefMode && v.z < 1 && x > 0 && x < w && y > 0 && y < h && d < (nav.mode === 'walk' || bus.active ? 450 : 16000);
+    let visible = showLabels && !reliefMode && v.z < 1 && x > 0 && x < w && y > 0 && y < h && d < (nav.mode === 'walk' || bus.active ? 450 : 16000) && (m.id !== 'xmas' || holiday.visible);
     if (visible) {
       const half = m.el.offsetWidth / 2 || 70;
       visible = !taken.some((t) => Math.abs(t.x - x) < t.half + half && Math.abs(t.y - y) < 24);
@@ -479,17 +489,61 @@ info.addEventListener('click', (e) => {
 });
 
 // ------------------------------------------------------------- panel
+const DAY = new THREE.Color(), DUSK = new THREE.Color('#ff9a4d'), sky = new THREE.Color();
+let clouds = 0; // 0 clear .. 1 snowing hard
 function setSun(hour) {
-  const t = (hour - 6) / 14; // 6:00 .. 20:00
+  const t = Math.min((hour - 6) / 14, 0.985); // 6:00 .. 20:00
   const az = Math.PI * (0.05 + 0.9 * t), el = Math.max(0.12, Math.sin(Math.PI * t) * 1.0);
   sun.userData.dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el) * 0.9).normalize();
   const warm = 1 - Math.min(1, Math.sin(el) * 1.5);
-  sun.color.set('#fff3dc').lerp(new THREE.Color('#ff9a4d'), warm);
-  scene.background.set('#bcd6ea').lerp(new THREE.Color('#f0b98c'), warm);
-  scene.fog.color.copy(scene.background);
+  const night = THREE.MathUtils.smoothstep(hour, 18.6, 20.6);
+  WINTER.night.value = THREE.MathUtils.smoothstep(hour, 18, 19.8);
+  sun.color.set('#fff3dc').lerp(DUSK, warm * (1 - clouds)).lerp(DAY.set('#8fa9d8'), night);
+  sun.intensity = 2.1 * (1 - 0.62 * clouds) * (1 - night) + (0.5 + 0.25 * WINTER.cover.value) * night;
+  hemi.color.set('#dfeeff').lerp(DAY.set('#42587f'), night);
+  hemi.groundColor.set('#7c6a4e').lerp(DAY.set('#a9b0ba'), WINTER.cover.value * 0.8).lerp(DAY.set('#1d2536'), night);
+  hemi.intensity = (1.55 + 0.25 * clouds) * (1 - night) + (1.1 + 0.5 * WINTER.cover.value) * night;
+  sky.set('#bcd6ea').lerp(DAY.set('#f0b98c'), warm).lerp(DAY.set('#c3cbd3'), clouds * 0.9).lerp(DAY.set(clouds > 0.5 ? '#2a3140' : '#131d33'), night);
+  scene.background.copy(sky);
+  scene.fog.color.copy(sky);
   $('clock').textContent = `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
 }
 $('time').addEventListener('input', (e) => setSun(+e.target.value));
+
+// ------------------------------------------------------------- winter: snow falls, lies until it is cleared, and is remembered
+const winter = { falling: false, lying: false, cover: 0 };
+{
+  const day = new Date(), md = (day.getMonth() + 1) * 100 + day.getDate();
+  let festive = md >= 1210 || md <= 120, saved = null;
+  try { saved = JSON.parse(localStorage.getItem('winter')); } catch { /* storage blocked */ }
+  if (saved) { winter.falling = !!saved.falling; winter.lying = !!saved.lying; winter.cover = saved.lying ? THREE.MathUtils.clamp(+saved.cover || 0, 0, 1) : 0; }
+  const keep = () => { try { localStorage.setItem('winter', JSON.stringify(winter)); } catch { /* storage blocked */ } };
+  const show = () => { $('snowfall').checked = winter.falling; $('snowCover').checked = winter.lying; };
+  $('snowfall').onchange = (e) => { winter.falling = e.target.checked; if (winter.falling) winter.lying = true; show(); keep(); };
+  $('snowCover').onchange = (e) => { winter.lying = e.target.checked; if (!winter.lying) winter.falling = false; else winter.cover = Math.max(winter.cover, 0.02); show(); keep(); };
+  $('festive').onchange = (e) => setFestive(e.target.checked);
+  addEventListener('pagehide', keep);
+  setFestive(festive);
+  show();
+}
+function setFestive(on) {
+  holiday.visible = $('festive').checked = on;
+  marks.find((m) => m.id === 'xmas').item.hidden = !on;
+}
+const crops = [];
+world.traverse((o) => { if (o.userData.summer) crops.push(o); });
+function updateWinter(dt) {
+  const before = winter.cover, sky0 = clouds;
+  // while it snows the cover grows to full in about a minute; ticked by hand it is there in a few seconds
+  if (winter.lying) winter.cover = Math.min(1, winter.cover + dt * (winter.falling ? 1 / 55 : 1 / 5));
+  else winter.cover = Math.max(0, winter.cover - dt / 4);
+  clouds = THREE.MathUtils.clamp(clouds + (winter.falling ? dt : -dt) / 4, 0, 1);
+  if (before !== winter.cover || sky0 !== clouds || WINTER.cover.value !== winter.cover) {
+    WINTER.cover.value = winter.cover;
+    setSun(+$('time').value);
+    for (const o of crops) o.visible = winter.cover < 0.45; // vegetables and sunflowers do not stand in the snow
+  }
+}
 $('overview').onclick = () => { hideInfo(); overview(); };
 $('centre').onclick = () => { hideInfo(); centre(); };
 for (const id of ['walk', 'drone', 'free']) $(id).onclick = (e) => { setReliefMode(false); hideInfo(); startMove(id); e.currentTarget.blur(); document.body.classList.remove('menu'); };
@@ -542,6 +596,8 @@ function placeSun() {
   sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 4000);
 }
 
+lightWindows(world, data);
+winterise(scene);
 setSun(+$('time').value);
 setLang(lang);
 
@@ -575,6 +631,7 @@ if (hash === 'test') { // hooks for movecheck.mjs
   window.__cam = () => [...camera.position.toArray(), camera.rotation.y];
   window.__bus = bus;
   window.__data = data;
+  window.__winter = winter;
   window.__wall = () => {
     const b = data.big.find((e) => e.id === 'lyceum').parts[0];
     nav.start('walk', { x: b.x + 45, z: b.z + 14, yaw: Math.atan2(45, 14) });
@@ -611,10 +668,20 @@ renderer.setAnimationLoop(() => {
   const near = THREE.MathUtils.clamp((camera.position.y - ground(camera.position.x, camera.position.z)) * 0.12, 0.3, 500);
   if (Math.abs(near / camera.near - 1) > 0.08) { camera.near = near; camera.updateProjectionMatrix(); }
   scene.fog.far = scene.fog.near + 18000;
+  if (clouds > 0) { // falling snow closes the view, but never hides what one looks at from above
+    const seen = walking ? 60 + nav.altitude() * 2 : far;
+    scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, seen * 0.7, clouds);
+    scene.fog.far = THREE.MathUtils.lerp(scene.fog.far, Math.max(seen * 5, 900) + 400, clouds);
+  }
+  updateWinter(dt);
+  const pixels = renderer.domElement.height;
+  snowfall.userData.update(dt, camera, reliefMode ? 0 : clouds, pixels, bus.active && bus.view === 'cabin' ? 6 : 0.6, 1 - 0.55 * WINTER.night.value);
+  if (WINTER.night.value > 0) lamps.userData.update(dt, pixels, camera.fov);
+  if (holiday.visible || holiday.userData.glow.intensity) holiday.userData.update(dt, pixels, camera.fov, exaggeration);
   placeSun();
   trees.userData.update(camera, ground, exaggeration);
+  adapt(dt); // before drawing: a change of size clears the canvas
   renderer.render(scene, camera);
   placeLabels();
-  adapt(dt);
   $('loading').hidden = true;
 });

@@ -522,6 +522,7 @@ function buildCropInstances(data, height) {
 
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  mat.userData.leaf = true;
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const emptyObj = new THREE.Object3D(); // LOD1 empty placeholder hides distant tiny crops cleanly!
@@ -564,6 +565,7 @@ function buildCropInstances(data, height) {
     lod.position.set(cellX, 0, cellZ);
     lod.addLevel(mesh, 0);
     lod.addLevel(emptyObj.clone(), hideDist[type]);
+    lod.userData.summer = type !== 0 && type !== 6; // vines and posts stay for the winter (main.js)
     group.add(lod);
   }
 

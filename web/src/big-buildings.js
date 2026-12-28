@@ -5,6 +5,7 @@ import { getHouseMaterials, GLASS_UV } from './house-textures.js';
 import {
   UV_SCALE, tint, facePoint, faceQuad, faceLedge,
   addWindow, addDoor, addChimney, addVeranda,
+  floorLevel,
 } from './house-parts.js';
 
 // Group connected parts of a multi-wing building so they share one exact floor elevation and gy
@@ -56,7 +57,7 @@ function connectedElevations(parts) {
       if (p.gmax > gmax) gmax = p.gmax;
       sumMid += (p.gmin + p.gmax) * 0.5;
     }
-    const floor = sumMid / comp.length;
+    const floor = Math.max(sumMid / comp.length, floorLevel(gmin, gmax));
     const y0 = gmin - 0.55 - (gmax - gmin) * 2.0;
     for (const idx of comp) res[idx] = { floor, y0 };
   }

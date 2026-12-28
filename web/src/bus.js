@@ -49,6 +49,9 @@ export function createBus({ scene, camera, ground, data }) {
     // stops of the village that lie on the way
     halts = track ? data.stops.map(([x, z, , , name]) => ({ name, ...track.nearest(x, z) })).filter((h) => h.dist < 14).sort((a, b) => a.d - b.d) : [];
     d = v = wait = 0;
+    // a route past the market square starts there, not at the edge of the village
+    const square = track && track.nearest(data.centre.objects.uprising.x, data.centre.objects.uprising.z);
+    if (square && square.dist < 60) d = square.d;
     called = null;
     draw();
     return track && { length: track.length, stops: halts.length };
@@ -58,7 +61,7 @@ export function createBus({ scene, camera, ground, data }) {
   const pose = () => {
     const f = track.at(d + AXLES.front), r = track.at(d + AXLES.rear), far = track.at(d + AXLES.front + 4);
     const dx = f[0] - r[0], dz = f[1] - r[1], l = Math.hypot(dx, dz) || 1, c = dx / l, s = dz / l;
-    const h = (x, z) => ground(x, z) + ROAD, w = 1.03;
+    const h = (x, z) => ground(x, z) + ROAD, w = 0.81;
     const y = [[f, -1], [f, 1], [r, -1], [r, 1]].map(([p, k]) => h(p[0] - s * k * w, p[1] + c * k * w));
     const front = (y[0] + y[1]) / 2, rear = (y[2] + y[3]) / 2, base = AXLES.front - AXLES.rear;
     const k = -AXLES.rear / base; // the origin lies between the axles

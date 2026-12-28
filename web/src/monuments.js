@@ -213,6 +213,93 @@ export function fountain(m, o, water) {
   water.lathe(o.x, o.z, o.y + 0.5, [[0.01, 0], [2.3, 0]], 26, '#5f8a86');
 }
 
+// The churchyard (photos of 2010, 2016, 2022 and 2024): white fountain with four scalloped bowls and a kneeling child
+// on top, its pool edged with rough stones on four sides.
+export function churchFountain(m, o, water) {
+  const W = '#f0efea', S = '#e0ded6', ROCK = ['#6f7276', '#5d6064', '#82858a'];
+  m.gy = water.gy = o.y;
+  m.lathe(o.x, o.z, o.y - 0.1, [[2.6, 0], [2.6, 0.14], [1.9, 0.15]], 36, '#c9b5ab');
+  m.lathe(o.x, o.z, o.y - 0.3, [[1.95, 0], [1.98, 0.36], [1.88, 0.42], [1.86, 0.62], [1.98, 0.68], [1.98, 0.76], [1.66, 0.76], [1.64, 0.45]], 36, W);
+  for (let q = 0; q < 4; q++) for (let i = 0; i < 9; i++) {
+    const a = o.ang + q * Math.PI / 2 + (i % 3 - 1) * 0.13, d = 1.86 + (i % 2) * 0.12, h = 0.12 + Math.floor(i / 3) * 0.17;
+    m.box(o.x + Math.cos(a) * d, o.z + Math.sin(a) * d, 0.3 + (i % 4) * 0.04, 0.3, a + i * 0.4, o.y + h - 0.1, o.y + h + 0.1, ROCK[i % 3]);
+  }
+  m.lathe(o.x, o.z, o.y, [[0.42, 0], [0.4, 0.2], [0.24, 0.34], [0.22, 0.62], [0.3, 0.84]], 18, W);
+  for (const [y, r, up] of [[0.8, 0.86, 0.62], [1.52, 0.65, 0.5], [2.12, 0.46, 0.4], [2.6, 0.32, 0.16]]) {
+    m.lathe(o.x, o.z, o.y + y, [[0.2, 0], [r * 0.55, 0.04], [r * 0.95, 0.13], [r, 0.18], [r * 0.92, 0.17], [r * 0.45, 0.1]], 26, W);
+    for (let i = 0; i < 14; i++) m.ball(o.x + Math.cos(i * 0.4488) * r * 0.97, o.y + y + 0.16, o.z + Math.sin(i * 0.4488) * r * 0.97, r * 0.125, 0.05, W, 6);
+    if (up > 0.2) m.lathe(o.x, o.z, o.y + y + 0.1, [[0.13, 0], [0.1, up * 0.16], [0.19, up * 0.45], [0.12, up * 0.75], [0.17, up]], 14, S);
+    water.lathe(o.x, o.z, o.y + y + 0.14, [[0.01, 0.02], [r * 0.88, 0]], 18, '#86adb9');
+    for (let i = 0; i < 9; i++) {
+      const c = Math.cos(i * 0.698 + y), s = Math.sin(i * 0.698 + y);
+      water.limb([o.x + c * r * 0.99, o.y + y + 0.17, o.z + s * r * 0.99], [o.x + c * (r + 0.12), o.y + Math.max(0.36, y - 0.5), o.z + s * (r + 0.12)], 0.014, 0.009, '#cfe3ea', 4);
+    }
+  }
+  // the child: legs folded, body, head, arms round the head
+  const f = frame(o.x, o.z, o.ang), y = o.y + 2.76;
+  m.ball(o.x, y + 0.08, o.z, 0.15, 0.1, W, 10);
+  m.limb([o.x, y + 0.08, o.z], f(0.03, 0, y + 0.34), 0.1, 0.075, W, 8);
+  const h = f(0.05, 0, 0);
+  m.ball(h[0], y + 0.43, h[2], 0.075, 0.09, W, 10);
+  for (const s of [-1, 1]) { m.limb(f(0.02, s * 0.08, y + 0.31), f(0.12, s * 0.12, y + 0.42), 0.028, 0.024, W, 6); m.limb(f(0.02, s * 0.07, y + 0.08), f(0.17, s * 0.09, y + 0.1), 0.05, 0.035, W, 6); }
+  for (let i = 0; i < 8; i++) { const a = 0.5 + i * 0.22, b = a + 0.22; m.limb(f(-0.42 + Math.sin(a) * 0.4, 0, y - 0.05 + a * 0.32), f(-0.42 + Math.sin(b) * 0.4, 0, y - 0.05 + b * 0.32), 0.012, 0.012, S, 4); }
+  water.lathe(o.x, o.z, o.y + 0.3, [[0.01, 0], [1.66, 0]], 28, '#5f8f92');
+}
+
+// Well in the shape of a fluted jug on a tiled octagonal step, with a wheel and a pail.
+export function jugWell(m, o) {
+  const G = '#a7a398', W = '#efeee8', T = '#8d6f66';
+  m.gy = o.y;
+  m.prism(o.x, o.z, 1.75, 1.75, o.y - 0.4, o.y + 0.17, 8, T); m.prism(o.x, o.z, 1.2, 1.2, o.y + 0.17, o.y + 0.36, 8, '#9a7c72');
+  const prof = [[0.44, 0], [0.46, 0.07], [0.63, 0.35], [0.64, 0.6], [0.5, 0.95], [0.42, 1.25], [0.52, 1.6]], y = o.y + 0.36;
+  m.lathe(o.x, o.z, y, prof, 24, G);
+  for (let i = 0; i < 12; i++) {
+    const c = Math.cos(i * 0.5236), s = Math.sin(i * 0.5236);
+    for (let k = 0; k < 6; k++) m.limb([o.x + c * (prof[k][0] + 0.005), y + prof[k][1], o.z + s * (prof[k][0] + 0.005)], [o.x + c * (prof[k + 1][0] + 0.005), y + prof[k + 1][1], o.z + s * (prof[k + 1][0] + 0.005)], 0.02, 0.02, W, 4);
+    m.ball(o.x + Math.cos(i * 0.5236 + 0.26) * 0.5, y + 1.6, o.z + Math.sin(i * 0.5236 + 0.26) * 0.5, 0.12, 0.13, i % 2 ? W : G, 8);
+  }
+  m.lathe(o.x, o.z, y + 1.55, [[0.5, 0], [0.34, 0.12], [0.02, 0.17]], 20, G); m.ball(o.x, y + 1.82, o.z, 0.1, 0.1, W, 10);
+  const f = frame(o.x, o.z, o.ang), p = f(0.58, 0, 0);
+  m.box(p[0], p[2], 0.1, 0.5, o.ang, y + 0.62, y + 1.35, '#2f2f2e');
+  const q = f(0.72, 0, 0); m.prism(q[0], q[2], 0.13, 0.17, y + 0.6, y + 0.92, 14, '#9aa0a4');
+  const c = f(0, 0.56, 0);
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, b = a + Math.PI / 8; m.limb(f(Math.cos(a) * 0.25, 0.56, y + 1.2 + Math.sin(a) * 0.25), f(Math.cos(b) * 0.25, 0.56, y + 1.2 + Math.sin(b) * 0.25), 0.014, 0.014, W, 4); if (i % 4 === 0) m.limb([c[0], y + 1.2, c[2]], f(Math.cos(a) * 0.25, 0.56, y + 1.2 + Math.sin(a) * 0.25), 0.012, 0.012, W, 4); }
+}
+
+// The other well: a ring under a dark shingled roof on four posts.
+export function roofedWell(m, o) {
+  const f = frame(o.x, o.z, o.ang);
+  m.gy = o.y;
+  m.prism(o.x, o.z, 0.6, 0.6, o.y - 0.3, o.y + 0.85, 16, '#b9b5aa'); m.prism(o.x, o.z, 0.68, 0.68, o.y + 0.85, o.y + 0.93, 16, '#8a6b4c');
+  for (const u of [-1.35, 1.35]) for (const v of [-1.35, 1.35]) { const p = f(u, v, 0); m.box(p[0], p[2], 0.13, 0.13, o.ang, o.y - 0.3, o.y + 2.25, '#4a372a'); }
+  const C = [[-1.8, -1.8], [1.8, -1.8], [1.8, 1.8], [-1.8, 1.8]].map(([u, v]) => f(u, v, o.y + 2.15)), top = f(0, 0, o.y + 3.15);
+  for (let i = 0; i < 4; i++) { m.tri(C[i], C[(i + 1) % 4], top, i % 2 ? '#4b352a' : '#553d31'); }
+  m.quad(C[0], C[1], C[2], C[3], '#5d4637');
+}
+
+// Vines over the way from the gate to the church: white steel frames, leaves on top, low white railings at the sides.
+export function vineWalk(m, [a, b], width, height) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]), n = Math.round(L / 2.4), W = '#eceeee';
+  for (let i = 0; i <= n; i++) {
+    const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n, y = height(x, z), f = frame(x, z, ang), w = width / 2;
+    m.gy = y;
+    for (const s of [-1, 1]) m.limb(f(0, s * w, y - 0.2), f(0, s * w, y + 2.7), 0.04, 0.04, W, 6);
+    for (const [y0, y1] of [[2.7, 3.15], [2.98, 3.42]]) for (const s of [-1, 1]) m.limb(f(0, s * w, y + y0), f(0, 0, y + y1), 0.03, 0.03, W, 5);
+    for (let k = -3; k <= 3; k++) m.limb(f(0, k * w / 3.5, y + 3.15 - Math.abs(k) * 0.45 / 3.5), f(0, (k + 0.5) * w / 3.5, y + 3.42 - Math.abs(k + 0.5) * 0.44 / 3.5), 0.018, 0.018, W, 4);
+    if (i === n) continue;
+    const step = L / n;
+    for (const s of [-1, 1]) {
+      for (const h of [0.35, 0.95]) m.limb(f(0, s * w, y + h), f(step, s * w, y + h), 0.02, 0.02, W, 4);
+      for (let k = 1; k < 9; k++) m.limb(f(step * k / 9, s * w, y + 0.12), f(step * k / 9, s * w, y + 0.95), 0.012, 0.012, W, 4);
+      m.limb(f(0, s * w, y + 2.7), f(step, s * w, y + 2.7), 0.025, 0.025, W, 4);
+    }
+    for (let k = 0; k < 26; k++) {
+      const r = (k * 0.618 + i * 0.37) % 1, t = (k * 0.382 + i * 0.71) % 1, v = (r * 2 - 1) * (w + 0.25), p = f(t * step, v, 0);
+      m.ball(p[0], y + 3.45 - Math.abs(v) / w * 0.42 + ((k * 7) % 5) * 0.03, p[2], 0.34 + (k % 3) * 0.08, 0.13, ['#4c7a33', '#5a8a3b', '#426c2d', '#6a963f'][k % 4], 7);
+    }
+  }
+}
+
 // Strokes of the letters: bottom x0..x1, top x0..x1, from y0 to y1, in units of the letter height; then the width.
 const LETTERS = {
   П: [0.7, [0, 0.2, 0, 0.2, 0, 1], [0.5, 0.7, 0.5, 0.7, 0, 1], [0.2, 0.5, 0.2, 0.5, 0.78, 1]],

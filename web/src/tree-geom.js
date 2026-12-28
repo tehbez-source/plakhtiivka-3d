@@ -191,6 +191,7 @@ export function getTreeMaterial(near = false) {
         #endif`,
       );
   };
+  mat.userData.leaf = true;
   cachedMat[near] = mat;
   return mat;
 }
@@ -585,6 +586,30 @@ function buildRussianOlive(lod) {
   return b.toGeometry();
 }
 
+// Silver birch: white trunk with dark marks, thin hanging twigs (photos of the church, 2008 and 2018).
+function buildBirch(lod) {
+  const b = new TreeMeshBuilder(), segs = lod === 0 ? 6 : 4;
+  b.limb([0, 0, 0], [0.05, 0.55, 0], 0.17, 0.145, segs, '#6b655c');
+  b.limb([0.05, 0.5, 0], [0.16, 4.6, 0.08], 0.145, 0.085, segs, '#efece4');
+  b.limb([0.16, 4.5, 0.08], [0.1, 8.6, 0], 0.085, 0.02, 4, '#dedad0');
+  if (lod === 0) {
+    for (let i = 0; i < 9; i++) { const y = 0.9 + i * 0.43, x = 0.05 + (y - 0.5) * 0.027; b.limb([x, y, 0.01], [x, y + 0.05 + (i % 3) * 0.02, 0.01], 0.146 - i * 0.0058, 0.145 - i * 0.0058, segs, i % 2 ? '#3a3733' : '#8d877d'); }
+    for (const [x, y, z, h] of [[1.0, 5.4, 0.5, 3.0], [-0.9, 5.7, 0.4, 3.2], [0.2, 6.0, -1.0, 3.6], [-0.3, 6.6, 0.8, 4.2]]) b.limb([0.13, h, 0.05], [x, y, z], 0.05, 0.02, 4, '#cfcabf');
+    b.lobe(0.1, 7.5, 0, 0.95, 1.65, 0.9, 6, 4, 1.4, 5.5, 4.2, { noiseAmp: 0.24, pointTop: 0.45, tintK: 1.08 });
+    b.lobe(0.1, 5.9, 0, 1.25, 1.5, 1.2, 6, 4, 2.7, 5.5, 4.2, { noiseAmp: 0.24, tintK: 1.0 });
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.4, r = 1.12 + (i % 2) * 0.24;
+      b.lobe(0.1 + Math.cos(a) * r, 4.55 + (i % 3) * 0.55, Math.sin(a) * r, 0.58, 1.45, 0.56, 5, 4, 3.4 + i, 5.5, 4.2, { noiseAmp: 0.2, droop: 0.5, tintK: 0.94 + (i % 3) * 0.05 });
+    }
+  } else if (lod === 1) {
+    b.lobe(0.1, 7.0, 0, 1.15, 2.1, 1.1, 5, 3, 1.4, 5.5, 4.2, { pointTop: 0.45, tintK: 1.06 });
+    b.lobe(0.1, 4.8, 0, 1.65, 1.7, 1.6, 5, 3, 2.7, 5.5, 4.2, { droop: 0.4, tintK: 0.96 });
+  } else {
+    b.lobe(0.1, 5.7, 0, 1.6, 3.2, 1.55, 4, 3, 1.4, 5.5, 4.2, { pointTop: 0.35 });
+  }
+  return b.toGeometry();
+}
+
 const BUILDERS = [
     buildWalnut,       // 0: walnut / mature broadleaf
     buildPoplar,       // 1: Lombardy poplar
@@ -593,6 +618,7 @@ const BUILDERS = [
     buildAcacia,       // 4: black locust / white acacia
     buildWillow,       // 5: weeping willow
     buildRussianOlive, // 6: Russian olive / mulberry
+    buildBirch,        // 7: silver birch
 ];
 
 // Clusters of leaves over the lobes, boughs of needles round the tiers of conifers.
@@ -678,4 +704,5 @@ export const SPECIES_TINTS = [
   ['#6d9442', '#7ba04c', '#60883b', '#84a652', '#739846'],            // 4 acacia (lacy sunlit steppe yellow-green)
   ['#78994d', '#86a458', '#6d8f47', '#8ea860'],                       // 5 willow (silvery-chartreuse cascade)
   ['#7b9575', '#87a181', '#708a6b', '#8ea486'],                       // 6 Russian olive (distinctive silvery sage!)
+  ['#7d9c4a', '#8aa856', '#728f42', '#95b060'],                       // 7 birch (light, yellowish)
 ];

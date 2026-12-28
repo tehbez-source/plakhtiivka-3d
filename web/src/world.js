@@ -12,6 +12,7 @@ import { createYards } from './yards.js';
 import { churchPlot, memorials, extras } from './objects.js';
 import { createFences } from './fences.js';
 import { createCentre } from './centre.js';
+import { createCemetery } from './cemetery.js';
 
 // Flat ribbon following the ground.
 function ribbon(m, pts, width, lift, col, height) {
@@ -45,10 +46,11 @@ export function createWorld(data, terrain) {
     return mesh;
   };
 
-  addBuildings(data, add);
+  addBuildings(data, add, height);
   bigBuildings(data, add);
 
-  world.add(createRoads(data, height));
+  const roads = createRoads(data, height);
+  world.add(roads);
 
   world.add(createRiver(data, terrain));
 
@@ -67,6 +69,7 @@ export function createWorld(data, terrain) {
 
   // reservoir
   const waterMat = new THREE.MeshPhongMaterial({ color: '#4a7f9f', shininess: 90, specular: '#9fc3d8', transparent: true, opacity: 0.93, side: THREE.DoubleSide });
+  Object.assign(waterMat.userData, { ice: true, snow: '0.75 * smoothstep(0.4, 0.75, snNoise(snAt.xz * 0.021) * 0.6 + snNoise(snAt.xz * 0.11) * 0.4)' }); // frozen in winter, the wind sweeps it bare in places
   for (const w of data.water) {
     const ring = w.ring.map(([x, z]) => new THREE.Vector2(x, z));
     const faces = THREE.ShapeUtils.triangulateShape(ring.slice(), []);
@@ -82,16 +85,8 @@ export function createWorld(data, terrain) {
   }
 
   // fences, the centre, graves
-  const small = new Mesher();
   world.add(createFences(data, height), createCentre(data, height));
-  data.graves.forEach(([x, z], i) => {
-    const y = height(x, z);
-    small.gy = y;
-    const col = ['#3f4245', '#e6e6e2', '#54789c', '#6d5a49'][i % 4];
-    small.box(x, z, 0.12, 0.12, 0, y - 0.2, y + 1.4, col);
-    small.box(x, z, 0.12, 0.7, 0, y + 0.95, y + 1.07, col);
-  });
-  add(small, lambert(), false);
+  world.add(createCemetery(data, height));
 
   const big = new Mesher(), gold = new Mesher();
   for (const [x, z, r, h, rust] of data.silos) {
@@ -179,7 +174,7 @@ export function createWorld(data, terrain) {
   const outline = red.build(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   world.add(outline);
 
-  return { world, outline, trees };
+  return { world, outline, trees, lamps: roads.userData.lamps };
 }
 
 export function setRelief(k) {

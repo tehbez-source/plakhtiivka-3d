@@ -22,8 +22,11 @@ SIGN = (46.07885, 29.70308)   # south-western entrance to the village
 
 # ---------------------------------------------------------------- asphalt squares
 PLAZAS = [
+    # the asphalt reaches from the fence of the lyceum to the kerb below the church wall (photo of 2008), and runs on
+    # as a wide street to the corner south of the gate
     at(*SQ1, (-36, -55), (-39, -48), (-46, -24), (-46, -12), (-43.5, -4), (-39.4, -2.6), (-38.8, 3.6), (-40, 6), (-40, 14), (-41, 28), (-46, 38), (-50, 48),
-       (-31, 48), (-27, 44), (-23, 37), (-18, 33), (-12, 34), (2, 38), (20, 44), (34, 48), (38, 41), (22, 35), (19, 32),
+       (-52.7, 55.2), (-53.7, 62.2), (-57.7, 68.2), (-68, 73.2), (-80, 75.2), (-80, 82.2), (-63, 83.2), (-50, 86.2), (-44, 94), (-42, 106), (-36, 106), (-34.6, 94),
+       (-33.6, 86.2), (-31.6, 80), (-29.6, 72), (-27.4, 64), (-26.2, 57), (-24.6, 50), (-22.6, 42), (-20.6, 35), (-18, 31.6), (-12, 32.4), (2, 37), (20, 43.4), (34, 48), (38, 41), (22, 35), (19, 32),
        (21, 24), (22, 14), (24.5, 2), (24, -8), (26, -16), (28, -24), (34, -32), (38, -44), (42, -50), (30, -56), (0, -57.5)),
     at(*SQ2, (25, -52), (14, -44), (5, -33), (0, -20), (-6, -3), (-11, 11), (-20, 9), (-26, 20), (-20, 25), (-24, 40),
        (-32, 52), (-34, 62), (-25, 64), (-14, 61), (-2, 61), (12, 66), (18, 68), (19, 63), (10, 57), (8, 52), (12, 42),
@@ -47,6 +50,7 @@ WALKS = [
     (at(*SQ2, (-35, 20), (-46, 48)), 2.0, 0),
     (at(*CHURCH, (-25, 0), (-27, 17)), 1.2, 0), (at(*CHURCH, (-19, 2), (-22, 21)), 1.2, 0),
     (at(*CHURCH, (-17, -16), (-10, -13), (2, -15), (12, -12)), 3.0, 0),
+    (at(*CHURCH, (-21, -41.3), (0.6, -33.4), (18.6, -27.4), (24, -25)), 1.7, 2),       # tiled pavement north of the church wall
 ]
 # ---------------------------------------------------------------- paved areas: (ring, kind)
 ROADSIDE = (46.078872, 29.705081)      # pavilion with a tiled forecourt on the main road, south-west of the village
@@ -61,7 +65,10 @@ AREAS = [
     (at(*PARK, (-43.5, -4.5), (-9, 5), (-11, 8), (-45, -0.8)), 4),                    # beds between the walks
     (at(*PARK, (5, 8.5), (72, 31.5), (112, 45), (110, 52), (72, 39), (3, 15)), 4),
     (at(*SQ2, (-36, -4.5), (-17.5, 1), (-20, 8.5), (-38.5, 2.5)), 1),                 # forecourt of the memorial
-    (at(*CHURCH, (-33, -11), (-18, -12), (-17, -1), (-30, -2.5)), 1),                 # gate to the church door
+    (at(*CHURCH, (-33, -12.6), (-19, -8.8), (-18, -15), (-8, -13), (-8.4, -8), (-17, -8), (-16.5, 1.5), (-31.4, -4.6)), 2),   # red and grey paving, gate to the church door
+    # beds with poppies and irises between the kerb and the church wall
+    (at(*CHURCH, (-24.1, -40.6), (-28.5, -27.3), (-32.9, -14.9), (-35.0, -15.4), (-30.9, -27.9), (-26.3, -41.4)), 4),
+    (at(*CHURCH, (-35.3, -5.6), (-38.7, 4.1), (-29.1, 16.7), (-31.0, 18.0), (-40.8, 4.5), (-37.1, -6.1)), 4),
     (at(*KG, (0, 33), (3, 34), (4, 37), (3, 40), (0, 41), (-2, 39), (-3, 36)), 0),
 ]
 
@@ -75,9 +82,10 @@ FENCES = [
     (at(*KG, (20, 19.5), (25.5, -2), (31, -18)), 7, 0),                               # the white wall
     (at(*YARD, (-7, -36), (6, -32)), 7, 0),                                            # workshop to the store
     (at(*SQ2, (-43, -32), (-24, -25), (-5, -18)), 7, 0),                              # wall behind the memorial
-    (at(*CHURCH, (-23.5, -39.5), (0, -31), (18, -25)), 1, 0),
-    (at(*CHURCH, (17, -24), (22, -22.5), (30, -11), (38, 0)), 8, 0), (at(*CHURCH, (38, 0), (35, 10), (32.5, 20), (29, 25)), 8, 0),
-    (at(*CHURCH, (-27.5, -27), (-32, -14.5)), 8, 0), (at(*CHURCH, (-34.3, -5.5), (-37.5, 4), (-28, 16.5), (-26.5, 28), (-25.5, 41), (-24.5, 52)), 8, 0),
+    (at(*CHURCH, (-23.5, -39.5), (0, -31), (18, -25)), 8, 0),
+    # east of the long house the wall is low and carries panels of black cast ornament (photo of 2018)
+    (at(*CHURCH, (18, -25), (22, -22.5), (30, -11), (38, 0)), 12, 0), (at(*CHURCH, (38, 0), (35, 10), (32.5, 20), (29, 25)), 12, 0),
+    (at(*CHURCH, (-23.5, -39.5), (-27.5, -27), (-32, -14.5)), 8, 0), (at(*CHURCH, (-34.3, -5.5), (-37.5, 4), (-28, 16.5), (-26.5, 28), (-25.5, 41), (-24.5, 52)), 8, 0),
     (at(*PARK, (-53.3, -0.5), (-60.8, 18), (-58.8, 23.6)), 9, 0),                           # low whitewashed wall of the park
     (at(*PARK, (-51.5, -10.5), (-7, 1.5)), 10, 0),
 ]
@@ -91,12 +99,18 @@ ZONES = [
     at(*SQ1, (-50, -62), (52, -62), (30, 20), (64, 46), (60, 58), (-52, 62)),
     at(*SQ2, (-48, -36), (-6, -48), (40, -60), (30, 66), (-50, 70), (-52, 20)),
     at(*PARK, (-62, -60), (-30, -66), (22, -46), (14, -18), (122, 34), (112, 66), (-20, 46), (-66, 24)),
+    at(46.09787, 29.70841, (-124, -160), (62, -142), (58, -70), (150, -46), (184, -4), (166, 62), (150, 134), (118, 134), (-12, 119), (-158, 100), (-146, -10)),   # cemetery
 ]
 # crowns found inside these outlines are conifers (tall spruces and thujas on the photos)
 CONIFERS = [
-    at(*SQ2, (-14, -18), (-2, -18), (-10, 10), (-20, 10)), at(*CHURCH, (-34, -44), (-24, -40), (-32, -16), (-40, 4), (-44, 2)),
+    at(46.09787, 29.70841, (-124, -160), (62, -142), (58, -70), (150, -46), (184, -4), (166, 62), (150, 134), (118, 134), (-12, 119), (-158, 100), (-146, -10)),   # thujas of the cemetery (green in March 2024)
+    at(*SQ2, (-14, -18), (-2, -18), (-10, 10), (-20, 10)),
     at(*SQ2, (-50, -14), (-37, -8), (-38, 2), (-50, -1)), at(*PARK, (-52, -44), (-24, -44), (-24, -18), (-52, -14)),
 ]
+# birches in the bed under the church wall (photos of 2008 and 2018) and by the northern gable: (place), crown radius, height, kind
+KNOWN_TREES = [(q, r, h, 7) for q, r, h in zip(
+    at(*CHURCH, (-25.3, -38.6), (-26.9, -33.6), (-28.3, -29.2), (-29.8, -24.8), (-31.5, -19.8), (-36.1, -4.4), (-38.3, 1.2), (-35.4, 9.6), (-31.0, 15.4), (15.8, -24.4)),
+    (1.7, 1.5, 1.2, 1.7, 1.5, 1.5, 1.6, 1.5, 1.9, 2.6), (10.5, 10.0, 8.0, 11.0, 10.0, 10.5, 10.0, 9.0, 12.0, 11.0))]
 # the dam, its spillway and the ponds below it: bare in the picture, dark water there looks like foliage
 NO_TREES = [at(46.1235, 29.7305, (-330, -170), (330, -170), (330, 260), (-330, 260))]
 # places where the audit found fences drawn over open grass, fields or farm roads: (lat, lon, radius)
@@ -104,7 +118,7 @@ NO_FENCES = [(46.09842, 29.70425, 28), (46.09785, 29.7111, 16), (46.09666, 29.71
              (46.12316, 29.73598, 60), (46.10708, 29.73485, 45), (46.07890, 29.70508, 30),
              (46.07648, 29.70716, 26), (46.10181, 29.73257, 40), (46.10629, 29.73677, 40), (46.07825, 29.71620, 40), (46.07886, 29.70308, 26), (46.09638, 29.72901, 24)]
 # trees that the detector cannot separate from the shadow of a building
-EXTRA_TREES = at(*CHURCH, (-10.5, -34.5), (14.5, -28))
+EXTRA_TREES = at(*CHURCH, (-10.5, -34.5))
 
 # ---------------------------------------------------------------- objects: position and direction, degrees
 # ang: direction of the long side from east towards south; the front looks to its right-hand side (south for 0)
@@ -114,10 +128,14 @@ OBJECTS = dict(
     bust=dict(p=at(*PARK, (-48.7, -4))[0], ang=106),
     fountain=dict(p=at(*PARK, (-2.5, 9.8))[0], ang=17),
     flag=dict(p=at(*PARK, (3, 8.5))[0], ang=0),
+    churchFountain=dict(p=at(*CHURCH, (-22.6, 12.0))[0], ang=17),   # its top shows over the wall on the photo of 2018
     sign=dict(p=at(*SIGN, (0.2, -2.6))[0], ang=20.5),
     circle=dict(p=at(*PARK, (-29.5, -22))[0], ang=0),
     kiosk=dict(p=at(*SQ1, (-42, 0.6))[0], ang=287),            # white kiosk at the corner of the lyceum park (photo of 2025)
 )
+OBJECTS['jugWell'] = dict(p=at(*CHURCH, (-10.2, 13.0))[0], ang=200)       # well shaped as a jug by the southern door (photo of 2010)
+OBJECTS['roofedWell'] = dict(p=at(*CHURCH, (-11.2, -20.2))[0], ang=17)    # by the parish house (photo of 2024)
+VINE_WALK = at(*CHURCH, (-31.6, -9.6), (-19.6, -5.8))
 # frames of the Alley of Glory along the outer sides of the walks, white globe lamps, benches: rows (from, to, count)
 STANDS = [(*at(*PARK, (-41, -8.3), (-10, 0.4)), 11), (*at(*PARK, (-42, 2.4), (-14, 10.4)), 10)]
 LAMPS = [(*at(*PARK, (-50, -11), (-9, 1)), 4), (*at(*PARK, (-52, 0.5), (-13, 12)), 4), (*at(*PARK, (10, 6.2), (103, 38)), 7),
