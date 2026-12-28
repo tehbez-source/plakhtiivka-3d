@@ -1,4 +1,5 @@
 // Modular Bessarabian architectural components for village houses, sheds, farms, and public buildings.
+import { LITE } from './device.js';
 import { CHIMNEYS } from './smoke.js';
 import { GLASS_UV } from './house-textures.js';
 
@@ -54,6 +55,7 @@ export function faceLedge(m, f, face, baseCoord, t0, t1, y0, y1, off0, off1, col
   m.quad(b0, b1, t1f, t0f, col);
   // Top face (catches sunlight)
   m.quad(t0f, t1f, t1i, t0i, topCol);
+  if (LITE) return;
   // Underside (shadowed)
   m.quad(b0i, b1i, b1, b0, tint(col, 0.78));
   // Left & right caps
@@ -78,7 +80,7 @@ export function addWindow(detail, glass, f, face, baseCoord, tCenter, ya, yb, hw
   // Projecting 3D window sill (підвіконня)
   faceLedge(detail, f, face, baseCoord, tCenter - cw - 0.05, tCenter + cw + 0.05, ya - 0.10, ya - 0.01, 0.02, 0.15, sillCol, tint(sillCol, 1.04));
   // Top lintel / drip hood (сандрик)
-  if (lintel) {
+  if (lintel && !LITE) {
     faceLedge(detail, f, face, baseCoord, tCenter - cw - 0.06, tCenter + cw + 0.06, yb + 0.08, yb + 0.17, 0.02, 0.12, mouldedCol || frameCol, tint(mouldedCol || frameCol, 1.03));
   }
   if (pediment) {
@@ -95,7 +97,7 @@ export function addWindow(detail, glass, f, face, baseCoord, tCenter, ya, yb, hw
       const s0 = s < 0 ? tCenter - cw - sw - 0.02 : tCenter + cw + 0.02;
       const s1 = s < 0 ? tCenter - cw - 0.02 : tCenter + cw + sw + 0.02;
       faceQuad(detail, f, face, baseCoord, s0, s1, ya - 0.04, yb + 0.06, 0.052, shutterCol);
-      faceQuad(detail, f, face, baseCoord, s0 + 0.05, s1 - 0.05, ya + 0.08, yb - 0.06, 0.066, insetCol);
+      if (!LITE) faceQuad(detail, f, face, baseCoord, s0 + 0.05, s1 - 0.05, ya + 0.08, yb - 0.06, 0.066, insetCol);
     }
   }
 }

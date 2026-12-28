@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Mesher, frame, lambert, relief } from './mesher.js';
+import { LITE, stage } from './device.js';
+import { squares } from './lite.js';
 import { church, cultureHouse } from './landmarks.js';
 import { addBuildings } from './houses.js';
 import { bigBuildings } from './big-buildings.js';
@@ -28,7 +30,7 @@ function ribbon(m, pts, width, lift, col, height) {
     const y = height(x, z);
     return { p: [x, y + lift, z], g: y };
   };
-  const tri = (a, b, c) => { m.tri(a.p, b.p, c.p, col); const n = m.g.length; m.g[n - 3] = a.g; m.g[n - 2] = b.g; m.g[n - 1] = c.g; };
+  const tri = (a, b, c) => { m.tri(a.p, b.p, c.p, col); m.onGround(a.g, b.g, c.g); };
   for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < lanes; k++) {
     const a = vert(i, k), b = vert(i, k + 1), c = vert(i + 1, k + 1), d = vert(i + 1, k);
     tri(a, b, c); tri(a, c, d);
@@ -39,6 +41,7 @@ export function createWorld(data, terrain) {
   const height = terrain.height;
   const world = new THREE.Group();
   const add = (mesher, material, cast = true, receive = true) => {
+    if (LITE && mesher.n > 24000) { const cut = squares(mesher, material, { cast, receive, far: mesher.far }); world.add(cut); return cut; }
     const mesh = mesher.build(material);
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
@@ -48,11 +51,14 @@ export function createWorld(data, terrain) {
 
   addBuildings(data, add, height);
   bigBuildings(data, add);
+  stage('buildings');
 
   const roads = createRoads(data, height);
   world.add(roads);
+  stage('roads');
 
   world.add(createRiver(data, terrain));
+  stage('river');
 
   // sports pitches
   const flat = new Mesher();
@@ -85,8 +91,11 @@ export function createWorld(data, terrain) {
   }
 
   // fences, the centre, graves
-  world.add(createFences(data, height), createCentre(data, height));
+  world.add(createFences(data, height));
+  stage('fences');
+  world.add(createCentre(data, height));
   world.add(createCemetery(data, height));
+  stage('centre, cemetery');
 
   const big = new Mesher(), gold = new Mesher();
   for (const [x, z, r, h, rust] of data.silos) {
@@ -177,16 +186,19 @@ export function createWorld(data, terrain) {
   return { world, outline, trees, lamps: roads.userData.lamps };
 }
 
+let shown = 1;
 export function setRelief(k) {
+  const d = k - shown;
+  shown = k;
   for (const r of relief) {
     if (r.geo) {
       const pos = r.geo.attributes.position, a = pos.array;
-      for (let i = 0; i < r.ground.length; i++) a[i * 3 + 1] = r.base[i * 3 + 1] + (k - 1) * r.ground[i];
+      for (let i = 0; i < r.ground.length; i++) a[i * 3 + 1] += d * r.ground[i];
       pos.needsUpdate = true;
       r.geo.computeBoundingSphere();
     } else {
       const a = r.mesh.instanceMatrix.array;
-      for (let i = 0; i < r.ground.length; i++) a[i * 16 + 13] = r.base[i] + (k - 1) * r.ground[i];
+      for (let i = 0; i < r.ground.length; i++) a[i * 16 + 13] += d * r.ground[i];
       r.mesh.instanceMatrix.needsUpdate = true;
       r.mesh.computeBoundingSphere();
     }

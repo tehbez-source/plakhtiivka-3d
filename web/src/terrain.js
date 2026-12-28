@@ -1,7 +1,8 @@
 // Ground surface: the height grid, the river channel and the dam shaped on it, and the relief-map colouring.
 import * as THREE from 'three';
+import { LITE, LEVEL } from './device.js';
 
-const SUB = 10; // cells along the river are split this many times, enough to shape the channel
+const SUB = LITE ? 5 : 10; // cells along the river are split this many times, enough to shape the channel
 
 // Spatial hash of items, each registered around a set of points.
 function bins(size) {
@@ -162,7 +163,7 @@ export function createTerrain(data) {
 
   const group = new THREE.Group();
   const cw = t.chunkW / t.step, chn = t.chunkH / t.step;
-  const loader = new THREE.TextureLoader();
+  const loader = new THREE.TextureLoader(), pictures = [];
   const fine = t.step / SUB;
   for (const tex of data.textures) {
     const i0 = tex.i * cw, j0 = tex.j * chn;
@@ -194,18 +195,40 @@ export function createTerrain(data) {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const map = loader.load(tex.data);
+    const map = LITE ? new THREE.DataTexture(new Uint8Array([134, 142, 92, 255]), 1, 1) : loader.load(tex.data);
+    map.needsUpdate = LITE;
     map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
+    map.anisotropy = LITE ? 4 : 8;
     const material = new THREE.MeshLambertMaterial({ map });
     material.onBeforeCompile = reliefShader;
     const mesh = new THREE.Mesh(geo, material);
     mesh.receiveShadow = true;
     group.add(mesh);
+    if (LITE) pictures.push([material, tex]);
   }
+  // On a phone the pictures are unpacked one by one and made smaller: eight at once at full size take 160 MB.
+  const ready = (async () => {
+    for (const [material, tex] of pictures) try {
+      const img = new Image();
+      img.src = tex.data;
+      await img.decode();
+      const c = document.createElement('canvas'), k = LEVEL > 1 ? 0.4 : 0.6;
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      img.src = '';
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      map.onUpdate = () => { c.width = c.height = 1; }; // the graphics card has it now
+      material.map.dispose();
+      material.map = map;
+    } catch (e) { console.warn('ground picture', e); }
+  })();
 
   const setMode = (on, scale) => { uniforms.uRelief.value = on ? 1 : 0; uniforms.uScale.value = scale; };
   // colour ramp limits, heights in the local frame
   const setRange = (a, b) => { uniforms.uLow.value = data.origin.base + a; uniforms.uHigh.value = data.origin.base + b; };
-  return { group, height, base, setMode, setRange };
+  return { group, height, base, setMode, setRange, ready };
 }

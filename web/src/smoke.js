@@ -2,9 +2,10 @@
 // Every chimney the houses are built with is noted in CHIMNEYS (house-parts.js); each puff is a soft card that turns to
 // the camera, rises, widens and drifts with the same wind as the snow.
 import * as THREE from 'three';
+import { LITE } from './device.js';
 
 export const CHIMNEYS = []; // [x, y of the mouth, z, ground, strength]
-const PUFFS = 15, LIFE = 11, FAR = 1500;
+const PUFFS = LITE ? 9 : 15, LIFE = 11, FAR = 1500;
 
 export function createSmoke() {
   const n = CHIMNEYS.length * PUFFS, at = new Float32Array(n * 4), rnd = new Float32Array(n * 4);

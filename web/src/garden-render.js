@@ -1,10 +1,11 @@
 // Vegetable gardens: draped procedural crop-bed surfaces + spatial-LOD 3D instanced crops & boundaries.
 import * as THREE from 'three';
-import { relief } from './mesher.js';
+import { Floats, relief } from './mesher.js';
+import { LITE, LEVEL } from './device.js';
 
-const CROP_CELL = 650;
-const CROP_HIDE_NEAR = 560; // guaranteed visible within 100m+ even at cell corners; culled at centre/overview
-const CROP_HIDE_TALL = 740; // taller crops (vineyards, maize, sunflowers)
+const CROP_CELL = LITE ? 220 : 650;
+const CROP_HIDE_NEAR = LITE ? 200 : 560; // guaranteed visible within 100m+ even at cell corners; culled at centre/overview
+const CROP_HIDE_TALL = LITE ? 290 : 740; // taller crops (vineyards, maize, sunflowers)
 
 // ------------------------------------------------------------------ Procedural draped plot shader
 const PLOT_SHADER_COMMON = /* glsl */`
@@ -138,7 +139,7 @@ function createPlotMaterial() {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aPlot;\nvarying vec4 vPlot;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlot = aPlot;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlot = aPlot / 256.0;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec4 vPlot;\n${PLOT_SHADER_COMMON}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${PLOT_SHADER_PAINT}`);
@@ -148,9 +149,7 @@ function createPlotMaterial() {
 
 // Build single draped mesh for all garden beds, yard paths, courtyard aprons & earth boundary paths
 function buildDrapedSurfaces(data, height) {
-  const pos = [];
-  const plotAttr = [];
-  const ground = [];
+  const pos = new Floats(), plotAttr = new Floats(), ground = new Floats();
 
   const addDrapedRect = (cx, cz, L, W, ang, kind, rowAlongL, extraW, lift) => {
     const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -223,16 +222,15 @@ function buildDrapedSurfaces(data, height) {
   if (!pos.length) return null;
 
   const geo = new THREE.BufferGeometry();
-  const base = new Float32Array(pos);
-  geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
-  geo.setAttribute('aPlot', new THREE.Float32BufferAttribute(plotAttr, 4));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos.done(), 3));
+  geo.setAttribute('aPlot', new THREE.BufferAttribute(Int16Array.from(plotAttr.done(), (v) => Math.round(v * 256)), 4));
   // Upward normals so ground drapes light smoothly like flat terrain
-  const up = new Float32Array(pos.length);
-  for (let i = 1; i < up.length; i += 3) up[i] = 1;
-  geo.setAttribute('normal', new THREE.BufferAttribute(up, 3));
+  const up = new Int8Array(ground.length * 4);
+  for (let i = 1; i < up.length; i += 4) up[i] = 127;
+  geo.setAttribute('normal', new THREE.BufferAttribute(up, 4, true));
   geo.computeBoundingSphere();
 
-  relief.push({ geo, base, ground: new Float32Array(ground) });
+  relief.push({ geo, ground: ground.done() });
   const mesh = new THREE.Mesh(geo, createPlotMaterial());
   mesh.receiveShadow = true;
   mesh.castShadow = false;
@@ -481,7 +479,7 @@ function buildCropInstances(data, height) {
     else if (crop === 5) { instType = 3; rowSpacing = 1.20; segLen = 3.2; }  // staked tomatoes
     else if (crop === 1) { instType = 4; rowSpacing = 1.15; segLen = 3.4; }  // potato ridges
     else if (crop === 6) { instType = 5; rowSpacing = 1.15; segLen = 3.2; }  // cabbage heads
-    if (instType < 0) continue;
+    if (instType < 0 || (LITE && instType > 3) || LEVEL > 1) continue; // on a phone low crops are only painted on the ground
 
     // Cap density slightly on huge rear beds to keep instance count & FPS super lean
     const nRows = Math.min(12, Math.max(1, Math.floor((acrossW - 0.6) / rowSpacing)));

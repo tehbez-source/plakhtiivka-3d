@@ -3,10 +3,11 @@
 // chicken runs, elevated water tanks/showers, laundry lines, and flower beds.
 import * as THREE from 'three';
 import { Mesher, frame, lambert, relief } from './mesher.js';
+import { LITE } from './device.js';
 
-const PROP_CELL = 650;
-const PROP_HIDE_SMALL = 570;
-const PROP_HIDE_TALL = 720;
+const PROP_CELL = LITE ? 300 : 650;
+const PROP_HIDE_SMALL = LITE ? 280 : 570;
+const PROP_HIDE_TALL = LITE ? 420 : 720;
 
 // ------------------------------------------------------------------ Arched Bessarabian vine pergola
 // Modelled from Plakhtiivka yard photos (oDhPJFhKa9Q_hq2/3.jpg): white/green steel pipe arches,
@@ -440,7 +441,7 @@ export function createYardProps(data, height) {
     const lod = new THREE.LOD();
     lod.position.set(cx, 0, cz);
     lod.addLevel(mesh, 0);
-    lod.addLevel(emptyObj.clone(), 920);
+    lod.addLevel(emptyObj.clone(), LITE ? 480 : 920);
     group.add(lod);
   }
 
@@ -453,7 +454,7 @@ export function createYardProps(data, height) {
     const lod = new THREE.LOD();
     lod.position.set(cx, 0, cz);
     lod.addLevel(mesh, 0);
-    lod.addLevel(emptyObj.clone(), 540);
+    lod.addLevel(emptyObj.clone(), LITE ? 260 : 540);
     group.add(lod);
   }
 

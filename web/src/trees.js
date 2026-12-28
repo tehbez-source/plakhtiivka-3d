@@ -1,12 +1,13 @@
 // Species-distinct South-Bessarabian trees with spatial 3-level LOD instancing.
 import * as THREE from 'three';
 import { relief } from './mesher.js';
+import { LITE } from './device.js';
 import { createNearTrees } from './tree-near.js';
 import { buildSpeciesGeometries, getTreeMaterial, SPECIES_TINTS } from './tree-geom.js';
 
-const CELL_SIZE = 620;
-const LOD_MID = 650;   // guarantees LOD0 hero trees everywhere within >200m even at cell corners, LOD1 at centre (850m)
-const LOD_FAR = 1800;  // ultra-lean LOD2 at overview (10.8km)
+const CELL_SIZE = LITE ? 400 : 620;
+const LOD_MID = LITE ? 330 : 650;   // guarantees LOD0 hero trees everywhere within >200m even at cell corners, LOD1 at centre (850m)
+const LOD_FAR = LITE ? 750 : 1800;  // ultra-lean LOD2 at overview (10.8km)
 
 export function createTrees(data, height) {
   const { hi, mid, lo } = buildSpeciesGeometries();

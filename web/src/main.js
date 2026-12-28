@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { LITE, LEVEL, started, stage, stages } from './device.js';
+import { dropCopies } from './lite.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { relief } from './mesher.js';
 import { createWorld, setRelief } from './world.js';
 import { createTerrain } from './terrain.js';
 import { createReliefMap } from './reliefmap.js';
@@ -11,6 +14,7 @@ import { createHoliday, TREE } from './holiday.js';
 import { createSmoke } from './smoke.js';
 
 const data = JSON.parse(document.getElementById('scene').textContent);
+document.getElementById('scene').remove(); // ten megabytes of text
 const $ = (id) => document.getElementById(id);
 const REPORT = 'https://github.com/tehbez-source/plakhtiivka-3d/issues/new';
 
@@ -24,7 +28,7 @@ const T = () => STRINGS[lang];
 // An ordinary depth buffer: a logarithmic one is written per pixel, which switches off the smoothing of edges wherever
 // two surfaces meet (walls and ground, eaves and walls). Precision comes from a near plane that follows the height.
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-let quality = Math.min(devicePixelRatio, 1.5); // drawn pixels per CSS pixel, adjusted to the speed of the machine
+let quality = Math.min(devicePixelRatio, LITE ? 1.25 : 1.5); // drawn pixels per CSS pixel, adjusted to the speed of the machine
 renderer.setPixelRatio(quality);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -38,13 +42,16 @@ const camera = new THREE.PerspectiveCamera(45, 1, 1, 40000);
 const hemi = new THREE.HemisphereLight('#dfeeff', '#7c6a4e', 1.55);
 const sun = new THREE.DirectionalLight('#fff1d6', 2.1);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.setScalar([4096, 2048, 1024][LEVEL]);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
 scene.add(hemi, sun, sun.target);
 
+stage('scene');
 const terrain = createTerrain(data);
+stage('ground');
 const { world, outline, trees, lamps } = createWorld(data, terrain);
+stage('gardens, trees');
 const holiday = createHoliday(data, terrain.height);
 world.add(holiday);
 scene.add(terrain.group, world);
@@ -615,7 +622,7 @@ function placeSun() {
     s.near = 100; s.far = 9000;
     s.updateProjectionMatrix();
   }
-  const texel = (2 * s.right) / 4096;
+  const texel = (2 * s.right) / sun.shadow.mapSize.x;
   sun.target.position.set(Math.round(focus.x / texel) * texel, focus.y, Math.round(focus.z / texel) * texel);
   sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 4000);
 }
@@ -626,6 +633,21 @@ lightWindows(world, data);
   streetLight(lamps.userData.places, { x0: Math.min(...xs) - 60, z0: Math.min(...zs) - 60, x1: Math.max(...xs) + 60, z1: Math.max(...zs) + 60 });
 }
 winterise(scene);
+let shadeAge = 0, shadeKey = '';
+if (LITE) { // heights ×2 and ×3 need a second copy of everything
+  document.querySelector('[data-relief]').parentNode.style.display = 'none';
+  relief.length = 0;
+  dropCopies(world, [trees]);
+  stage('all');
+  renderer.shadowMap.autoUpdate = false;
+}
+// The phone may take the graphics memory back while the page is in the background: then the map starts again.
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  if (!LITE) return;
+  e.preventDefault();
+  const again = () => { if (!document.hidden) location.reload(); };
+  if (document.hidden) document.addEventListener('visibilitychange', again); else setTimeout(again, 1500);
+});
 setSun(+$('time').value);
 setLang(lang);
 
@@ -642,13 +664,14 @@ if (hash === 'bus' || hash === 'cabin') { centre(true); controls.update(); if (h
 if (['walk', 'drone', 'free'].includes(hash)) { centre(true); controls.update(); startMove(hash); }
 
 // Sharper edges where the machine has time to spare, fewer pixels where it has not.
-let slow = 0, fast = 0, ceiling = Math.max(2, devicePixelRatio);
+let settled = Infinity; // a phone is judged only after the first seconds, when everything has reached its graphics card
+let slow = 0, fast = 0, ceiling = LITE ? Math.min(devicePixelRatio, 2 - 0.5 * (LEVEL - 1)) : Math.max(2, devicePixelRatio);
 function adapt(dt) {
-  if (document.hidden || dt >= 0.1) return;
+  if (document.hidden || (dt >= 0.1 && !LITE) || (LITE && performance.now() < settled)) return;
   slow = dt > 1 / 42 ? slow + 1 : Math.max(0, slow - 0.5);
   fast = dt < 1 / 57 ? fast + 1 : Math.max(0, fast - 2);
   let next = quality;
-  if (slow > 40 && quality > 0.7) { next = quality - 0.25; ceiling = next; } else if (fast > 150 && quality + 0.25 <= ceiling) next = quality + 0.25;
+  if (slow > 40 && quality > (LITE ? 0.8 : 0.7)) { next = quality - 0.25; ceiling = next; } else if (fast > 150 && quality + 0.25 <= ceiling) next = quality + 0.25;
   if (next === quality) return;
   quality = next;
   slow = fast = 0;
@@ -660,6 +683,21 @@ if (hash === 'test') { // hooks for movecheck.mjs
   window.__bus = bus;
   window.__look = (x, z, distance, azimuth = 0, polar = 0.02) => { flyTo(x, z, distance, azimuth, polar, true); controls.update(); }; // topdown.mjs
   window.__data = data;
+  // memory of the page by part, MB: memcheck.mjs
+  window.__bytes = () => {
+    const seen = new Set(), out = {}, tex = {}, add = (k, n) => { out[k] = (out[k] || 0) + n / 1e6; };
+    const image = (t, k) => { if (!t?.isTexture || seen.has(t)) return; seen.add(t); const i = t.image, n = i?.data ? i.data.byteLength : (i?.width || 0) * (i?.height || 0) * 4 * (t.generateMipmaps ? 1.33 : 1); tex[`${k} ${i?.width}x${i?.height}`] = (tex[`${k} ${i?.width}x${i?.height}`] || 0) + n / 1e6; };
+    const walk = (o, name) => {
+      const take = (a) => { const b = (a?.data || a)?.array?.buffer; if (b && !seen.has(b)) { seen.add(b); add(name, b.byteLength); } };
+      if (o.geometry) { for (const a of Object.values(o.geometry.attributes)) take(a); take(o.geometry.index); }
+      take(o.instanceMatrix); take(o.instanceColor);
+      for (const m of [].concat(o.material || [])) for (const [k, v] of Object.entries(m)) image(v, k);
+      for (const c of o.children) walk(c, name);
+    };
+    scene.children.forEach((c, i) => { if (c === world) world.children.forEach((w, j) => walk(w, `world ${j} ${w.type}`)); else walk(c, `scene ${i} ${c.type}`); });
+    return { stages, out, tex, info: { ...renderer.info.memory, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }, size: [renderer.domElement.width, renderer.domElement.height], shadow: sun.shadow.mapSize.x };
+  };
+  window.__scene = scene;
   window.__winter = winter;
   window.__wall = () => {
     const b = data.big.find((e) => e.id === 'lyceum').parts[0];
@@ -677,6 +715,8 @@ if (hash === 'test') { // hooks for movecheck.mjs
 }
 
 const clock = new THREE.Clock();
+let loaded = !LITE;
+terrain.ready.then(() => { loaded = true; for (const t of data.textures) t.data = ''; });
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (flight) {
@@ -713,7 +753,11 @@ renderer.setAnimationLoop(() => {
   placeSun();
   trees.userData.update(camera, ground, exaggeration);
   adapt(dt); // before drawing: a change of size clears the canvas
+  if (LITE) { // shadows are drawn anew only when they change, and then every third picture
+    const p = sun.target.position, d = sun.userData.dir, key = [p.x, p.z, sun.shadow.camera.right, d.x, d.y, trees.visible, holiday.visible, bus.active && bus.group.position.x].join();
+    if (++shadeAge > 2 && (key !== shadeKey || shadeAge > 200)) { renderer.shadowMap.needsUpdate = true; shadeKey = key; shadeAge = 0; }
+  }
   renderer.render(scene, camera);
   placeLabels();
-  $('loading').hidden = true;
+  if (loaded && !$('loading').hidden) { $('loading').hidden = true; setTimeout(started, 6000); settled = performance.now() + 5000; }
 });

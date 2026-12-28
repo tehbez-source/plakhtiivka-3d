@@ -6,7 +6,9 @@
 // 10 low ornamental fence, 11 high concrete panels (cemetery), 12 low wall with cast ornament,
 // 13 white wall with oval openings (cemetery, towards the village), 14 between neighbouring yards. Looks follow photos of the village (data/photos/olx, data/photos/found_neon).
 import * as THREE from 'three';
-import { Mesher, lambert, relief } from './mesher.js';
+import { Floats, Mesher, lambert, relief } from './mesher.js';
+import { LITE } from './device.js';
+import { squares } from './lite.js';
 
 const PAINT = ['#4a5357', '#2f6b47', '#3f8f86', '#2f62a0', '#6e4236', '#c9ced0'];
 const WALL = ['#cdc8bb', '#a9adab', '#c2ab98', '#c3cabf', '#e4dfd2', '#b3bfca'];
@@ -111,7 +113,7 @@ function panelMaterial() {
   });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPan;\nvarying vec4 vPan;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPan = aPan;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPan = aPan * 0.005;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPan;\n${GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${BODY}`);
   };
@@ -120,7 +122,7 @@ function panelMaterial() {
 
 export function createFences(data, height) {
   const solid = new Mesher();
-  const pos = [], col = [], pan = [], nor = [], ground = [];
+  const pos = new Floats(), col = new Floats(), pan = new Floats(), nor = new Floats(), ground = new Floats();
   const tint = new THREE.Color();
   const near = (a, b) => Math.abs(a[0] - b[0]) < 0.06 && Math.abs(a[1] - b[1]) < 0.06;
 
@@ -237,31 +239,32 @@ export function createFences(data, height) {
   }
 
   const group = new THREE.Group();
-  const body = solid.build(lambert());
+  const body = LITE ? squares(solid, lambert(), { cast: true, far: 1000 }) : solid.build(lambert());
   body.castShadow = body.receiveShadow = true;
   // panels in squares of the map: what is out of sight is not drawn, and thin yard fences vanish far away
   const material = panelMaterial(), cells = new Map();
   for (let i = 0; i < ground.length; i += 6) {
-    const far = pan[i * 4 + 2] >= 14 && pan[i * 4 + 2] <= 15, key = `${far ? 1 : 0}|${Math.floor(pos[i * 3] / CELL)}|${Math.floor(pos[i * 3 + 2] / CELL)}`;
+    const far = pan.a[i * 4 + 2] >= 14 && pan.a[i * 4 + 2] <= 15, key = `${far ? 1 : 0}|${Math.floor(pos.a[i * 3] / CELL)}|${Math.floor(pos.a[i * 3 + 2] / CELL)}`;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(i);
   }
   for (const [key, starts] of cells) {
     const [yard, i, j] = key.split('|').map(Number), cx = (i + 0.5) * CELL, cz = (j + 0.5) * CELL;
-    const take = (from, size) => { const out = new Float32Array(starts.length * 6 * size); starts.forEach((s, k) => { for (let e = 0; e < 6 * size; e++) out[k * 6 * size + e] = from[s * size + e]; }); return out; };
+    const take = (from, size) => { const out = new Float32Array(starts.length * 6 * size); starts.forEach((s, k) => { for (let e = 0; e < 6 * size; e++) out[k * 6 * size + e] = from.a[s * size + e]; }); return out; };
     const geo = new THREE.BufferGeometry(), base = take(pos, 3);
     for (let v = 0; v < base.length; v += 3) { base[v] -= cx; base[v + 2] -= cz; }
-    geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(take(col, 3), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(take(nor, 3), 3));
-    geo.setAttribute('aPan', new THREE.BufferAttribute(take(pan, 4), 4));
+    geo.setAttribute('position', new THREE.BufferAttribute(base, 3));
+    const pack = (Type, from, size, k) => { const v = take(from, size), out = new Type(v.length / size * 4); for (let i = 0; i < v.length / size; i++) for (let e = 0; e < size; e++) out[i * 4 + e] = Math.round(v[i * size + e] * k); return out; };
+    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(pack(Uint8Array, col, 3, 255), 4), 3, 0, true));
+    geo.setAttribute('normal', new THREE.BufferAttribute(pack(Int8Array, nor, 3, 120), 4, true));
+    geo.setAttribute('aPan', new THREE.BufferAttribute(pack(Int16Array, pan, 4, 200), 4));
     geo.computeBoundingSphere();
-    relief.push({ geo, base, ground: take(ground, 1) });
+    relief.push({ geo, ground: take(ground, 1) });
     const panels = new THREE.Mesh(geo, material), lod = new THREE.LOD();
     panels.receiveShadow = true;
     lod.position.set(cx, 0, cz);
     lod.addLevel(panels, 0);
-    if (yard) lod.addLevel(new THREE.Object3D(), 1100);
+    if (yard) lod.addLevel(new THREE.Object3D(), LITE ? 700 : 1100);
     group.add(lod);
   }
   group.add(body);

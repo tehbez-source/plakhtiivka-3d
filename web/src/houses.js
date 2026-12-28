@@ -500,6 +500,7 @@ export function addBuildings(data, add, height) {
     if (bucket.masonry.p.length) add(bucket.masonry, mats.masonry, true, true);
     if (bucket.trim.p.length) add(bucket.trim, mats.trim, true, true);
     // Wall-mounted details & reflective glass (skip shadow-map pass for high FPS)
+    bucket.detail.far = 420; // in the light mode
     if (bucket.detail.p.length) add(bucket.detail, mats.trim, false, true);
     if (bucket.glass.p.length) add(bucket.glass, mats.glass, false, true);
   }

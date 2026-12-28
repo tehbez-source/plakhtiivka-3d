@@ -78,12 +78,16 @@
   }
   #help { left: 12px; bottom: 12px; padding: 6px 10px; font-size: 12px; max-width: calc(100% - 24px); }
   #credits { position: fixed; right: 8px; bottom: 4px; font-size: 10px; color: #2d332c; text-shadow: 0 0 3px #fff; max-width: 40%; text-align: right; }
+  #loading div { max-width: 330px; padding: 20px; text-align: center; }
+  #loading svg { display: block; margin: 0 auto 14px; }
+  #loading p { font-size: 13px; color: #3f4a45; }
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; background: #bcd6ea; }
   #loading[hidden], #info[hidden] { display: none; }
   #menu { display: none; position: fixed; top: 10px; left: 10px; z-index: 3; }
   @media (max-width: 720px) {
     #busPanel { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; gap: 7px; padding: 10px; }
-    body.riding #hud { top: 58px; max-width: calc(100% - 24px); white-space: normal; text-align: center; }
+    body.moving #hud { top: 58px; }
+    body.riding #hud { max-width: calc(100% - 24px); white-space: normal; text-align: center; }
     #menu { display: block; }
     #panel { display: none; top: 52px; max-height: 70%; }
     body.menu #panel { display: flex; }
@@ -160,8 +164,13 @@
 </div>
 <div id="help" class="card"></div>
 <div id="credits" data-t="credits"></div>
-<div id="loading" data-t="loading">Будую село…</div>
+<div id="loading"><div>
+  <svg width="96" height="96" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#39603b"/><path d="M5 17 16 7l11 10v9H5z" fill="#f3efe2"/><path d="M13 26v-7h6v7z" fill="#39603b"/></svg>
+  <b data-t="loading">Будую село…</b>
+  <p>Тривимірна карта Плахтіївки: вулиці, будинки, дерева, річка. Спочатку завантажуються близько 10 мегабайтів, потім браузер будує все село на вашому пристрої. На телефоні це може тривати до хвилини, не закривайте сторінку.</p>
+</div></div>
 <script type="application/json" id="scene">/*SCENE*/</script>
-<script>/*APP*/</script>
+<script>requestAnimationFrame(() => setTimeout(() => {/*APP*/
+}, 30)); // the first picture comes before the work</script>
 </body>
 </html>

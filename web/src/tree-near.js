@@ -1,10 +1,11 @@
 // Trees close to the viewer: smooth crowns covered with clusters of leaves or needles. A few hundred of them follow
 // the camera; the light models of trees.js step aside there (see NEAR) and still cast the shadows.
 import * as THREE from 'three';
+import { LITE } from './device.js';
 import { buildNearGeometries, getTreeMaterial } from './tree-geom.js';
 
-export const NEAR = { cam: { value: new THREE.Vector3(1e6, 0, 0) }, radius: { value: 125 } };
-const MAX = 650; // of one species
+export const NEAR = { cam: { value: new THREE.Vector3(1e6, 0, 0) }, radius: { value: LITE ? 55 : 125 } };
+const MAX = LITE ? 160 : 650; // of one species
 
 // Four pictures: two clusters of broad leaves, two of needles. Only lightness matters, the tree brings the colour.
 function leafTexture() {

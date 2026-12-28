@@ -824,6 +824,7 @@ export function bigBuildings(data, add) {
   if (bucket.plaster.p.length) add(bucket.plaster, mats.plaster, true, true);
   if (bucket.masonry.p.length) add(bucket.masonry, mats.masonry, true, true);
   if (bucket.trim.p.length) add(bucket.trim, mats.trim, true, true);
+  bucket.detail.far = 420; // in the light mode
   if (bucket.detail.p.length) add(bucket.detail, mats.trim, false, true);
   if (bucket.glass.p.length) add(bucket.glass, mats.glass, false, true);
 }

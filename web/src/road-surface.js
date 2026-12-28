@@ -5,11 +5,12 @@
 // all roads, rounded corners at junctions, asphalt running through where an earth street joins it.
 import * as THREE from 'three';
 import { relief } from './mesher.js';
+import { LITE } from './device.js';
 
 // surface codes (scripts/streets.py): 0 good asphalt, 4 old patched asphalt, 1 crushed stone,
 // 5 graded earth street, 2 field track
 const PAVED = new Set([0, 4]);
-const STEP = 1.2;      // grid spacing, metres
+const STEP = LITE ? 1.8 : 1.2;      // grid spacing, metres
 const MARGIN = 2.5;    // how far outside a road its vertices are still computed
 const FILLET = 3.2;    // radius-like size of the rounding where two roads meet at an angle
 const LIFT = 0.3;
@@ -271,24 +272,46 @@ const BUMP = /* glsl */`
   }
 `;
 
+// Apart from roadSheet: what a material keeps must not hold on to the arrays the roads are worked out in.
+function roadMaterial() {
+  // alphaToCoverage smooths the outline; the canvas keeps its own alpha, or the page would shine through there
+  const material = new THREE.MeshLambertMaterial({
+    side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  });
+  // wheels keep two tracks half clear
+  material.userData.snow = '1.0 - 0.62 * (rBand(min(vA.z, vA.w), 0.95, 0.42) * (1.0 - vB.w)) * smoothstep(0.2, 0.7, rNoise(vWorld * 0.23) + 0.35)';
+  material.onBeforeCompile = (shader) => {
+    const varyings = 'varying vec4 vA;\nvarying vec4 vB;\nvarying float vSquare;\nvarying vec2 vWorld;';
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec4 aA;\nattribute vec4 aB;\nattribute float aSquare;\n${varyings}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA / 256.0;\nvB = aB;\nvSquare = aSquare / 256.0;\nvWorld = position.xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${varyings}\n${SHADER}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${PAINT}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize(vNormal);\n${BUMP}`);
+  };
+  return material;
+}
+
 export function roadSheet(data, height) {
   const { index, vi, vj, F } = buildField(data);
   const n = vi.length;
-  const pos = new Float32Array(n * 3), up = new Float32Array(n * 3), ground = new Float32Array(n);
-  const a = new Float32Array(n * 4), b = new Float32Array(n * 4), sq = new Float32Array(n);
+  const pos = new Float32Array(n * 3), up = new Int8Array(n * 4), ground = new Float32Array(n);
+  const a = new Int16Array(n * 4), b = new Uint8Array(n * 4), sq = new Int16Array(n * 2), near = (v) => Math.round(Math.max(-120, Math.min(120, v)) * 256);
   for (let v = 0; v < n; v++) {
     const x = vi[v] * STEP, z = vj[v] * STEP, y = height(x, z);
     pos.set([x, y + LIFT, z], v * 3);
-    up[v * 3 + 1] = 1;
+    up[v * 4 + 1] = 127;
     ground[v] = y;
-    a.set([F.P[v], F.E[v], F.dp[v], F.de[v]], v * 4);
+    a.set([near(F.P[v]), near(F.E[v]), near(F.dp[v]), near(F.de[v])], v * 4);
     const oldness = clamp01(0.5 + (F.k4[v] - F.k0[v]) / 3);
     const stone = clamp01(0.5 + (F.k1[v] - Math.max(F.k5[v], F.k2[v])) / 3);
     const track = clamp01(0.5 + (F.k2[v] - Math.max(F.k5[v], F.k1[v])) / 3);
     const flat = (m, other) => (m <= NONE && other <= NONE ? 0 : m <= NONE ? 0 : other <= NONE ? 1 : null);
     b.set([flat(F.k4[v], F.k0[v]) ?? oldness, flat(F.k1[v], Math.max(F.k5[v], F.k2[v])) ?? stone,
-      flat(F.k2[v], Math.max(F.k5[v], F.k1[v])) ?? track, F.junc[v]], v * 4);
-    sq[v] = F.q[v];
+      flat(F.k2[v], Math.max(F.k5[v], F.k1[v])) ?? track, clamp01(F.junc[v])].map((e) => Math.round(e * 255)), v * 4);
+    sq[v * 2] = near(F.q[v]);
   }
   // cut into tiles, each with a fine grid for near views and a twice coarser one for far views
   const inside = (v) => (v === undefined ? NONE : Math.max(F.P[v], F.E[v], F.q[v]));
@@ -308,11 +331,11 @@ export function roadSheet(data, height) {
     }
   }
   const shared = {
-    position: new THREE.BufferAttribute(pos.slice(), 3),
-    normal: new THREE.BufferAttribute(up, 3), // lit like flat ground
+    position: new THREE.BufferAttribute(pos, 3),
+    normal: new THREE.BufferAttribute(up, 4, true), // lit like flat ground
     aA: new THREE.BufferAttribute(a, 4),
-    aB: new THREE.BufferAttribute(b, 4),
-    aSquare: new THREE.BufferAttribute(sq, 1),
+    aB: new THREE.BufferAttribute(b, 4, true),
+    aSquare: new THREE.BufferAttribute(sq, 2),
   };
   const geometry = (faces) => {
     const geo = new THREE.BufferGeometry();
@@ -320,25 +343,9 @@ export function roadSheet(data, height) {
     geo.setIndex(new THREE.BufferAttribute(new Uint32Array(faces), 1));
     return geo;
   };
-  relief.push({ geo: geometry([]), base: pos, ground }); // one entry: the tiles share the vertices
+  relief.push({ geo: geometry([]), ground }); // one entry: the tiles share the vertices
 
-  // alphaToCoverage smooths the outline; the canvas keeps its own alpha, or the page would shine through there
-  const material = new THREE.MeshLambertMaterial({
-    side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending,
-    blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-  });
-  // wheels keep two tracks half clear
-  material.userData.snow = '1.0 - 0.62 * (rBand(min(vA.z, vA.w), 0.95, 0.42) * (1.0 - vB.w)) * smoothstep(0.2, 0.7, rNoise(vWorld * 0.23) + 0.35)';
-  material.onBeforeCompile = (shader) => {
-    const varyings = 'varying vec4 vA;\nvarying vec4 vB;\nvarying float vSquare;\nvarying vec2 vWorld;';
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec4 aA;\nattribute vec4 aB;\nattribute float aSquare;\n${varyings}`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA;\nvB = aB;\nvSquare = aSquare;\nvWorld = position.xz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${varyings}\n${SHADER}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${PAINT}`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = normalize(vNormal);\n${BUMP}`);
-  };
+  const material = roadMaterial();
   const group = new THREE.Group();
   for (const [key, levels] of tiles) {
     const [tx, tz] = key.split(',').map(Number);
