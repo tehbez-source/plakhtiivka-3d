@@ -168,6 +168,8 @@ function crossings(data, lines, terrain, m) {
       // wing walls stepping down along the banks
       for (const u of [-half, half]) for (let k = 0; k < 4; k++) box(u, s * (wall + 0.6 + k * 1.1), 0.45, 1.15, -depth * 3, -0.25 - k * Math.min(0.55, depth / 5), '#a9a69c');
       const rail = hw + 1.55;
+      const cast = data.fences.some((f) => f[5] === 12 && Math.hypot(f[0] - x, f[1] - z) < 25);
+      if (cast) continue; // the railing of cast panels runs across (scripts/centre.py)
       if (main) { // steel railing over the channel
         for (let u = -half; u <= half + 0.01; u += 2) box(u, s * rail, 0.14, 0.14, -0.3, 1.1, '#e8e6dd');
         for (const y of [0.55, 1.05]) box(0, s * rail, half * 2, 0.09, y, y + 0.09, '#e8e6dd');

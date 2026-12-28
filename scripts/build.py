@@ -361,6 +361,15 @@ for r in roads:
         gap = min((kept[k].distance(pt) for k in btree.query(pt.buffer(6))), default=99)
         if 1.7 < gap < r['ws'][i] / 2 + 0.7:
             r['ws'][i] = R(max(2 * (gap - 0.7), 2.2))
+# on the causeway the carriageway lies between the two pavements
+cause = Polygon(centre.CAUSEWAY_N + centre.CAUSEWAY_S[::-1]).buffer(0)
+cause_n, cause_s = LineString(centre.CAUSEWAY_N), LineString(centre.CAUSEWAY_S)
+for r in roads:
+    for i, p in enumerate(r['p']):
+        if cause.contains(Point(p)):
+            a, b = (g.interpolate(g.project(Point(p))) for g in (cause_n, cause_s))
+            r['p'][i] = [R((a.x + b.x) / 2), R((a.y + b.y) / 2)]
+            r['ws'][i] = R(max(a.distance(b) - 4.6, 5.5))
 # cars go round the New Year tree on the market square (web/src/holiday.js)
 tree_xz = xz(46.096066, 29.714015)
 for r in roads:
@@ -375,7 +384,7 @@ for r in roads:
         edges.append(LineString([a, b_]).buffer(max(wa, wb) / 2 + 1.5))
 # worn ground where roads meet: outline from the picture (measure_roads.py), without what the buildings and squares cover
 road_areas = []
-yards_of_centre = [Polygon(r).buffer(0) for r in centre.ZONES]
+yards_of_centre = [Polygon(r).buffer(0) for r in centre.ZONES] + [cause.buffer(1)]
 for a in json.loads((ROOT / 'data/road_areas.json').read_text(encoding='utf-8')):
     g = Polygon(a['ring'], a['holes']).buffer(0)
     g = g.difference(unary_union([kept[k].buffer(0.7) for k in btree.query(g)] + big_polys + yards_of_centre)).buffer(-0.4, quad_segs=2).buffer(0.4, quad_segs=2).simplify(0.3)
@@ -482,9 +491,8 @@ for r, (pts, w) in zip(roads, road_geo):
             last = None
             continue
         ang = math.atan2(-nrm[1], -nrm[0])
-        lamp = int(r['c'] == 0 and len(poles) % 2 == 0)
         taken.append(p)
-        poles.append([R(p[0]), R(p[1]), round(ang, 3), lamp])
+        poles.append([R(p[0]), R(p[1]), round(ang, 3), 0])                          # lamps.py says later which carry a lamp
         i = len(poles) - 1
         if last is not None and np.hypot(*(p - taken[last])) < 50:
             wires.append([last, i])
@@ -565,6 +573,9 @@ for st in centre.STOPS:
     drives = [d for d in drives if LineString([d[:2], d[2:4]]).distance(c) > size]
     trees = [t for t in trees if math.hypot(t[0] - c.x, t[1] - c.y) > size + 1]
     print('stop', st['name'] or '(entrance)', 'moved', round(best[0], 1), 'm')
+import lamps
+halls = [Polygon(big_buildings.corners(b, p)) for b in big_buildings.BUILDINGS if b['id'] in lamps.PUBLIC for p in b['parts']] + [dk_fp]
+print('street lamps %d, junctions %d' % lamps.choose(poles, roads, named, halls, [s[:2] for s in stops]))
 whitewashed = [i for i, t in enumerate(trees) if lines_near.geometries[lines_near.nearest(Point(t[0], t[1]))].distance(Point(t[0], t[1]))
                < road_geo[lines_near.nearest(Point(t[0], t[1]))][1] / 2 + 6.5 and t[3] != 2 and (i * 7919) % 100 < 75]
 # the trees of the park and of the lyceum are whitewashed too (photos of 2025)

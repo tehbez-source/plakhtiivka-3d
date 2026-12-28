@@ -6,8 +6,9 @@ import { createReliefMap } from './reliefmap.js';
 import { STRINGS } from './strings.js';
 import { createNavigation } from './navigation.js';
 import { createBus } from './bus.js';
-import { WINTER, winterise, lightWindows, createSnowfall } from './snow.js';
+import { WINTER, winterise, lightWindows, streetLight, createSnowfall } from './snow.js';
 import { createHoliday, TREE } from './holiday.js';
+import { createSmoke } from './smoke.js';
 
 const data = JSON.parse(document.getElementById('scene').textContent);
 const $ = (id) => document.getElementById(id);
@@ -53,6 +54,8 @@ apron.position.y = -1.5;
 scene.add(apron);
 apron.position.y = -8; // below the river bed
 scene.add(holiday.userData.glow);
+const smoke = createSmoke();
+scene.add(smoke);
 const snowfall = createSnowfall();
 scene.add(snowfall);
 scene.add(outline); // stays visible on the relief map
@@ -394,6 +397,7 @@ function setLang(next) {
   document.documentElement.lang = lang;
   document.title = T().title;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T()[e.dataset.t];
+  { const h = +$('time').value; $('dayNight').textContent = h > 18.5 || h < 6.5 ? T().toDay : T().toNight; }
   for (const m of marks) m.el.textContent = m.item.textContent = m.name[lang] + (m.sure ? '' : ' ?');
   for (const b of document.querySelectorAll('[data-lang]')) b.classList.toggle('on', b.dataset.lang === lang);
   for (const p of roadLabels) p.el.textContent = streetTitle(p.s);
@@ -490,25 +494,45 @@ info.addEventListener('click', (e) => {
 
 // ------------------------------------------------------------- panel
 const DAY = new THREE.Color(), DUSK = new THREE.Color('#ff9a4d'), sky = new THREE.Color();
-let clouds = 0; // 0 clear .. 1 snowing hard
+let dusk = 0, clouds = 0; // clouds: 0 clear .. 1 snowing hard
 function setSun(hour) {
-  const t = Math.min((hour - 6) / 14, 0.985); // 6:00 .. 20:00
+  const S = THREE.MathUtils.smoothstep, t = THREE.MathUtils.clamp((hour - 6) / 14, 0.015, 0.985); // 6:00 .. 20:00
   const az = Math.PI * (0.05 + 0.9 * t), el = Math.max(0.12, Math.sin(Math.PI * t) * 1.0);
-  sun.userData.dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el) * 0.9).normalize();
+  // one lamp in the sky serves for both: the sun goes out before the moon comes up in its place
+  const day = Math.min(S(hour, 6.2, 7.6), 1 - S(hour, 18.3, 19.5)), moon = Math.max(S(hour, 19.5, 20.8), 1 - S(hour, 4.9, 6.2));
+  if (day > 0) sun.userData.dir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el) * 0.9).normalize();
+  else sun.userData.dir = new THREE.Vector3(-0.42, 0.78, 0.46).normalize();
   const warm = 1 - Math.min(1, Math.sin(el) * 1.5);
-  const night = THREE.MathUtils.smoothstep(hour, 18.6, 20.6);
-  WINTER.night.value = THREE.MathUtils.smoothstep(hour, 18, 19.8);
-  sun.color.set('#fff3dc').lerp(DUSK, warm * (1 - clouds)).lerp(DAY.set('#8fa9d8'), night);
-  sun.intensity = 2.1 * (1 - 0.62 * clouds) * (1 - night) + (0.5 + 0.25 * WINTER.cover.value) * night;
+  const night = Math.max(S(hour, 18.6, 20.6), 1 - S(hour, 5.3, 7.3));
+  WINTER.night.value = Math.max(S(hour, 18, 19.8), 1 - S(hour, 6, 7.4));
+  dusk = warm * (1 - night);
+  if (day > 0) sun.color.set('#fff3dc').lerp(DUSK, warm * (1 - clouds)); else sun.color.set('#8fa9d8');
+  sun.intensity = 2.1 * (1 - 0.62 * clouds) * day + (0.55 + 0.25 * WINTER.cover.value) * (1 - 0.4 * clouds) * moon;
   hemi.color.set('#dfeeff').lerp(DAY.set('#42587f'), night);
   hemi.groundColor.set('#7c6a4e').lerp(DAY.set('#a9b0ba'), WINTER.cover.value * 0.8).lerp(DAY.set('#1d2536'), night);
   hemi.intensity = (1.55 + 0.25 * clouds) * (1 - night) + (1.1 + 0.5 * WINTER.cover.value) * night;
   sky.set('#bcd6ea').lerp(DAY.set('#f0b98c'), warm).lerp(DAY.set('#c3cbd3'), clouds * 0.9).lerp(DAY.set(clouds > 0.5 ? '#2a3140' : '#131d33'), night);
   scene.background.copy(sky);
   scene.fog.color.copy(sky);
-  $('clock').textContent = `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
+  $('dayNight').textContent = hour > 18.5 || hour < 6.5 ? T().toDay : T().toNight;
+  $('clock').textContent = `${Math.floor(hour) % 24}:${String(Math.round((hour % 1) * 60)).padStart(2, '0')}`;
 }
-$('time').addEventListener('input', (e) => setSun(+e.target.value));
+$('time').addEventListener('input', (e) => { glide = null; setSun(+e.target.value); });
+// the button lets the evening fall or the morning come, always forwards through the hours
+let glide = null;
+$('dayNight').onclick = (e) => {
+  const from = +$('time').value, dark = from > 18.5 || from < 6.5, to = dark ? 10 : 21;
+  glide = { t: 0, from, way: (to - from + 24) % 24 };
+  e.currentTarget.blur();
+};
+function runClock(dt) {
+  if (!glide) return;
+  glide.t = Math.min(1, glide.t + dt / 9);
+  const k = glide.t * glide.t * (3 - 2 * glide.t), hour = (glide.from + glide.way * k) % 24;
+  $('time').value = hour;
+  setSun(hour);
+  if (glide.t >= 1) glide = null;
+}
 
 // ------------------------------------------------------------- winter: snow falls, lies until it is cleared, and is remembered
 const winter = { falling: false, lying: false, cover: 0 };
@@ -554,7 +578,7 @@ for (const b of document.querySelectorAll('[data-relief]')) {
   b.onclick = () => {
     const k = +b.dataset.relief;
     const dy = (k - exaggeration) * terrain.height(controls.target.x, controls.target.z);
-    exaggeration = k;
+    exaggeration = WINTER.lift.value = k;
     terrain.group.scale.y = k;
     setRelief(k);
     terrain.setMode(reliefMode, k);
@@ -597,6 +621,10 @@ function placeSun() {
 }
 
 lightWindows(world, data);
+{
+  const xs = data.boundary.map((p) => p[0]), zs = data.boundary.map((p) => p[1]);
+  streetLight(lamps.userData.places, { x0: Math.min(...xs) - 60, z0: Math.min(...zs) - 60, x1: Math.max(...xs) + 60, z1: Math.max(...zs) + 60 });
+}
 winterise(scene);
 setSun(+$('time').value);
 setLang(lang);
@@ -674,7 +702,10 @@ renderer.setAnimationLoop(() => {
     scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, seen * 0.7, clouds);
     scene.fog.far = THREE.MathUtils.lerp(scene.fog.far, Math.max(seen * 5, 900) + 400, clouds);
   }
+  runClock(dt);
   updateWinter(dt);
+  // stoves are lit when it is winter on the map
+  smoke.userData.update(dt, reliefMode ? 0 : Math.max(clouds, Math.min(1, winter.cover * 3)), WINTER.night.value, dusk, exaggeration, scene.fog);
   const pixels = renderer.domElement.height;
   snowfall.userData.update(dt, camera, reliefMode ? 0 : clouds, pixels, bus.active && bus.view === 'cabin' ? 6 : 0.6, 1 - 0.55 * WINTER.night.value);
   if (WINTER.night.value > 0) lamps.userData.update(dt, pixels, camera.fov);

@@ -42,7 +42,7 @@ function pavements(data, height) {
 // Concrete poles along the streets, wires between them and to some houses, street lamps.
 function powerLines(data, height, group) {
   const m = new Mesher();
-  const top = 8.4, lamps = [];
+  const top = 8.4, lamps = [], COOL = '#dfeaff'; // LED heads (scripts/lamps.py)
   for (const [x, z, ang, lamp] of data.poles) { // ang points across the street, towards it
     const y = height(x, z);
     m.gy = y;
@@ -54,13 +54,23 @@ function powerLines(data, height, group) {
       const lx = x + Math.cos(ang) * 1.5, lz = z + Math.sin(ang) * 1.5;
       m.limb([x, y + 7, z], [lx, y + 7.4, lz], 0.05, 0.05, '#8a8d8f', 4);
       m.box(lx, lz, 0.6, 0.28, ang, y + 7.28, y + 7.46, '#dfe3e4');
-      lamps.push([lx, y + 7.22, lz, y, '#ffd9a0', 9, -2]);
+      lamps.push([lx, y + 7.22, lz, y, COOL, 9, -2]);
     }
   }
   const mesh = m.build(lambert());
   mesh.castShadow = true;
   group.add(mesh);
 
+  // white globes on posts in the park, by the memorial and at the bridge (centre.js draws the posts)
+  for (const [a, b, n] of data.centre.lamps) for (let i = 0; i < n; i++) {
+    const t = n > 1 ? i / (n - 1) : 0, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y = height(x, z);
+    lamps.push([x, y + 3.72, z, y, '#fff0cf', 6, -2]);
+  }
+  // floodlights on the masts of the small pitch (objects.js draws them)
+  for (const [x, z, L, W, ang] of data.pitches) if (L * W < 3000) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const a = u * (L / 2 + 1.5), b = v * (W / 2 + 1.5), px = x + a * Math.cos(ang) - b * Math.sin(ang), pz = z + a * Math.sin(ang) + b * Math.cos(ang);
+    lamps.push([px, height(x, z) + 9.2, pz, height(x, z), COOL, 16, -2]);
+  }
   group.add(group.userData.lamps = bulbPoints(lamps));
 
   const pts = [], ground = [];

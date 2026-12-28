@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { relief } from './mesher.js';
 
 export const WINTER = {
+  lift: { value: 1 },   // exaggeration of the relief
   cover: { value: 0 },  // 0 bare ground .. 1 deep snow
   night: { value: 0 },  // 0 day .. 1 night: windows and lamps
 };
@@ -81,6 +82,55 @@ export function lightWindows(root, data) {
   });
 }
 
+// Light of the street lamps on whatever stands near them. There are hundreds, so they are no light sources of three.js:
+// two small textures tell for every square of CELL metres which two lamps are nearest, and each lit material adds them.
+const CELL = 16, REACH = 27;
+const near1 = { value: null }, near2 = { value: null }, gridAt = { value: new THREE.Vector4(0, 0, 1, 1) };
+// lamps: [x, height of the lamp, z, ground, cool white?]; the last goes into the height as 100 m more
+export function streetLight(lamps, { x0, z0, x1, z1 }) {
+  const nx = Math.ceil((x1 - x0) / CELL), nz = Math.ceil((z1 - z0) / CELL), a = new Float32Array(nx * nz * 4), b = new Float32Array(nx * nz * 4), best = new Float32Array(nx * nz * 2).fill(1e9);
+  const span = Math.ceil((REACH + CELL) / CELL);
+  for (const [x, y, z, ground, cool] of lamps) {
+    const ci = Math.floor((x - x0) / CELL), cj = Math.floor((z - z0) / CELL);
+    for (let i = Math.max(0, ci - span); i <= Math.min(nx - 1, ci + span); i++) for (let j = Math.max(0, cj - span); j <= Math.min(nz - 1, cj + span); j++) {
+      const n = j * nx + i, d = Math.hypot(x0 + (i + 0.5) * CELL - x, z0 + (j + 0.5) * CELL - z), rec = [x, y - ground + (cool ? 100 : 0), z, ground];
+      if (d < best[n * 2]) { for (let k = 0; k < 4; k++) b[n * 4 + k] = a[n * 4 + k]; best[n * 2 + 1] = best[n * 2]; a.set(rec, n * 4); best[n * 2] = d; }
+      else if (d < best[n * 2 + 1]) { b.set(rec, n * 4); best[n * 2 + 1] = d; }
+    }
+  }
+  for (const [u, data] of [[near1, a], [near2, b]]) {
+    u.value = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat, THREE.FloatType);
+    u.value.needsUpdate = true;
+  }
+  gridAt.value.set(x0, z0, nx * CELL, nz * CELL);
+}
+const LAMP_HEAD = /* glsl */`
+  uniform sampler2D uNear1, uNear2;
+  uniform vec4 uGrid;
+  uniform float uLift;
+  vec3 lampOn(vec4 l, vec3 p, vec3 n, float leaf) {
+    if (l.y <= 0.0) return vec3(0.0);
+    float cool = step(50.0, l.y);
+    l.y -= 100.0 * cool;
+    vec3 d = vec3(l.x, l.w * uLift + l.y, l.z) - p;
+    float r = length(d);
+    // as bright at its foot under a low lamp as under a high one, which reaches further
+    float edge = clamp(1.0 - pow(length(d.xz) / ${REACH.toFixed(1)}, 2.0), 0.0, 1.0), fall = pow((l.y * l.y + 5.0) / (r * r + 5.0), 0.85);
+    return mix(vec3(1.0, 0.72, 0.42), vec3(0.8, 0.9, 1.0) * 0.85, cool) * 1.25 * min(fall, 1.6) * edge * edge * mix(max(dot(n, d / r), 0.0), 0.6, leaf) * smoothstep(-1.5, 0.5, d.y);
+  }
+`;
+const LAMP_LIGHT = (leaf) => /* glsl */`
+  if (uNight > 0.0) {
+    vec3 lpAt = cameraPosition - vec3(dot(vViewPosition, viewMatrix[0].xyz), dot(vViewPosition, viewMatrix[1].xyz), dot(vViewPosition, viewMatrix[2].xyz));
+    vec3 lpN = normalize(vec3(dot(normal, viewMatrix[0].xyz), dot(normal, viewMatrix[1].xyz), dot(normal, viewMatrix[2].xyz)));
+    vec2 lpUv = (lpAt.xz - uGrid.xy) / uGrid.zw;
+    if (all(greaterThan(lpUv, vec2(0.0))) && all(lessThan(lpUv, vec2(1.0)))) {
+      vec4 l1 = texture2D(uNear1, lpUv);
+      if (l1.y > 0.0) totalEmissiveRadiance += uNight * diffuseColor.rgb * (lampOn(l1, lpAt, lpN, ${leaf}) + lampOn(texture2D(uNear2, lpUv), lpAt, lpN, ${leaf}));
+    }
+  }
+`;
+
 const done = new WeakSet();
 // Call once everything is built. Sprites, lines and unlit things are left alone.
 export function winterise(root) {
@@ -93,10 +143,10 @@ export function winterise(root) {
       m.onBeforeCompile = (s, r) => {
         own.call(m, s, r);
         s.uniforms.uSnow = WINTER.cover;
-        s.uniforms.uNight = WINTER.night;
+        Object.assign(s.uniforms, { uNight: WINTER.night, uNear1: near1, uNear2: near2, uGrid: gridAt, uLift: WINTER.lift });
         s.fragmentShader = s.fragmentShader
-          .replace('#include <common>', `#include <common>\n${HEAD}${glow ? 'varying float vLit;' : ''}`)
-          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${dry ? '' : settle(snow, leaf, ice)}\n${glow ? WINDOWS : ''}`);
+          .replace('#include <common>', `#include <common>\n${HEAD}${LAMP_HEAD}${glow ? 'varying float vLit;' : ''}`)
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${dry ? '' : settle(snow, leaf, ice)}\n${glow ? WINDOWS : ''}\n${LAMP_LIGHT(leaf ? '1.0' : '0.0')}`);
         if (glow) {
           s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLit;\nvarying float vLit;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLit = aLit;');

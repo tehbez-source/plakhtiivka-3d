@@ -1,4 +1,5 @@
 // Modular Bessarabian architectural components for village houses, sheds, farms, and public buildings.
+import { CHIMNEYS } from './smoke.js';
 import { GLASS_UV } from './house-textures.js';
 
 export const UV_SCALE = {
@@ -295,8 +296,9 @@ export function addRoof(roofM, trimM, f, l, w, e, roof, rise, shedRise, o, og, r
 }
 
 // Masonry chimney with stepped corbelled crown + pitched sheet-metal cap, OR smooth round stove flue pipe.
-export function addChimney(masonryM, trimM, f, ang, uPos, vPos, yBase, yTop, isPipe, brickCol, capCol) {
+export function addChimney(masonryM, trimM, f, ang, uPos, vPos, yBase, yTop, isPipe, brickCol, capCol, smoke = 1) {
   const p = f(uPos, vPos, 0);
+  if (smoke) CHIMNEYS.push([p[0], yTop + (isPipe ? 0.3 : 0.25), p[2], masonryM.gy, smoke]);
   if (isPipe) {
     // Slender round asbestos-cement / galvanized flue pipe with conical rain cap (8 sides -> smooth shaded!)
     trimM.prism(p[0], p[2], 0.12, 0.11, yBase, yTop + 0.15, 8, '#a8adaa', ang, false);

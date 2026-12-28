@@ -789,7 +789,7 @@ function buildPart(m, part, elev) {
   if (Array.isArray(part.chimneys) && roof !== 'flat') {
     for (const [uf, vf, isPipe] of part.chimneys) {
       const chU = uf * L, chV = vf * W;
-      addChimney(m.masonry, m.trim, f, ang, chU, chV, e + rise * 0.35, e + rise + 0.85, !!isPipe, '#a8654e', '#585e62');
+      addChimney(m.masonry, m.trim, f, ang, chU, chV, e + rise * 0.35, e + rise + 0.85, !!isPipe, '#a8654e', '#585e62', isPipe ? 1.7 : 1.2);
     }
   }
 }

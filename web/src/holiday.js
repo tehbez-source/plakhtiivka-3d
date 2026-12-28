@@ -137,10 +137,9 @@ export function createHoliday(data, height) {
   posts.forEach((p, i) => hang(p, posts[(i + 1) % 8], 0.75, 0.55, WARM, 0.85));
   // the lamps of the park alley and of the memorial, one string from lamp to lamp
   for (const [a, b, n] of data.centre.lamps) {
-    const at = (i) => { const t = i / (n - 1), px = a[0] + (b[0] - a[0]) * t, pz = a[1] + (b[1] - a[1]) * t; return [px, height(px, pz) + 3.45, pz]; };
+    const at = (i) => { const t = i / Math.max(n - 1, 1), px = a[0] + (b[0] - a[0]) * t, pz = a[1] + (b[1] - a[1]) * t; return [px, height(px, pz) + 3.45, pz]; };
     for (let i = 0; i < n; i++) {
       const p = at(i);
-      bulb([p[0], p[1] + 0.27, p[2]], p[1] - 3.45, '#fff0cf', 6, -1); // the lamp itself
       if (i < n - 1 && b[0] - a[0] > 20) hang(p, at(i + 1), 0.7, 0.8, WARM, 0.8);
     }
   }

@@ -456,7 +456,7 @@ function buildHouse(m, data, layout, b, idx) {
     addChimney(m.masonry, m.trim, f, ang, chU, chV, e + rise * 0.35, e + rise + 0.68, isPipe, brickCh, capCol);
     if (L >= 18) {
       const chU2 = -chU * 0.75;
-      addChimney(m.masonry, m.trim, f, ang, chU2, -chV, e + rise * 0.35, e + rise + 0.58, true, brickCh, '#7e8488');
+      addChimney(m.masonry, m.trim, f, ang, chU2, -chV, e + rise * 0.35, e + rise + 0.58, true, brickCh, '#7e8488', 0.7);
     }
   }
 }

@@ -28,6 +28,7 @@ export function bulbPoints(bulbs) {
       varying float vCore;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        if (aB.y < -1.5) mv.xyz -= normalize(mv.xyz) * 0.35; // in front of the glass it shines through
         gl_Position = projectionMatrix * mv;
         gl_Position.z -= 0.0004 * gl_Position.w;
         float blink = aB.y < 0.0 ? 1.0 : 0.35 + 0.65 * smoothstep(-0.2, 0.5, sin(uTime * 2.4 + aB.y * 6.2832));
@@ -51,6 +52,7 @@ export function bulbPoints(bulbs) {
   }));
   lights.renderOrder = 4;
   lights.frustumCulled = false;
+  lights.userData.places = bulbs.map(([x, y, z, ground, colour]) => [x, y, z, ground, c.set(colour).b > c.r]);
   lights.userData.update = (dt, pixels, fov) => {
     uniforms.uTime.value += dt;
     uniforms.uSize.value = pixels / Math.tan(THREE.MathUtils.degToRad(fov / 2)) / 2;

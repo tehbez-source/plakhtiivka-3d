@@ -20,6 +20,19 @@ KG = (46.0960, 29.7117)       # between the lyceum and kindergarten No. 2
 CHURCH = (46.09512, 29.71442)
 SIGN = (46.07885, 29.70308)   # south-western entrance to the village
 
+# The street from the church to the council crosses the river on a causeway. Along both sides run a tiled pavement and a
+# railing of black cast panels, on the southern side stand white globe lamps about 30 m apart (photo of May 2024;
+# the edges are those of the pictures of 2018 and 2024). Local metres.
+CAUSEWAY_N = [[-505, 525.8], [-485, 531.4], [-465, 539.2], [-455, 544], [-435, 549.2], [-425, 551.4], [-405, 560], [-385, 566.4], [-365, 572.7], [-345, 581.3], [-329, 587.2]]
+CAUSEWAY_S = [[-525, 533.4], [-505, 538], [-485, 546], [-465, 552.4], [-445, 558], [-425, 564], [-405, 573], [-385, 581.4], [-365, 588.8], [-345, 594.8], [-325, 601.4]]
+
+
+def beside(line, d):
+    """The line moved sideways by d metres, to its right (south for a line that goes east)."""
+    from shapely.geometry import LineString
+    return [[round(x, 2), round(z, 2)] for x, z in LineString(line).offset_curve(d).coords]
+
+
 # ---------------------------------------------------------------- asphalt squares
 PLAZAS = [
     # the asphalt reaches from the fence of the lyceum to the kerb below the church wall (photo of 2008), and runs on
@@ -50,6 +63,7 @@ WALKS = [
     (at(*SQ2, (-35, 20), (-46, 48)), 2.0, 0),
     (at(*CHURCH, (-25, 0), (-27, 17)), 1.2, 0), (at(*CHURCH, (-19, 2), (-22, 21)), 1.2, 0),
     (at(*CHURCH, (-17, -16), (-10, -13), (2, -15), (12, -12)), 3.0, 0),
+    (beside(CAUSEWAY_N, 1.25), 1.9, 2), (beside(CAUSEWAY_S, -1.25), 1.9, 2),
     (at(*CHURCH, (-21, -41.3), (0.6, -33.4), (18.6, -27.4), (24, -25)), 1.7, 2),       # tiled pavement north of the church wall
 ]
 # ---------------------------------------------------------------- paved areas: (ring, kind)
@@ -89,6 +103,7 @@ FENCES = [
     (at(*PARK, (-53.3, -0.5), (-60.8, 18), (-58.8, 23.6)), 9, 0),                           # low whitewashed wall of the park
     (at(*PARK, (-51.5, -10.5), (-7, 1.5)), 10, 0),
 ]
+FENCES += [(CAUSEWAY_N, 12, 0), (CAUSEWAY_S, 12, 0)]
 CHURCH_GATE = at(*CHURCH, (-32, -14.5), (-34.3, -5.5))
 
 # no automatic fences, gardens or yard props here
@@ -140,6 +155,17 @@ VINE_WALK = at(*CHURCH, (-31.6, -9.6), (-19.6, -5.8))
 STANDS = [(*at(*PARK, (-41, -8.3), (-10, 0.4)), 11), (*at(*PARK, (-42, 2.4), (-14, 10.4)), 10)]
 LAMPS = [(*at(*PARK, (-50, -11), (-9, 1)), 4), (*at(*PARK, (-52, 0.5), (-13, 12)), 4), (*at(*PARK, (10, 6.2), (103, 38)), 7),
          (*at(*SQ2, (-14, -14), (-19.5, 3)), 2)]
+
+
+def along(line, step):
+    """Points on a line, about step metres apart."""
+    from shapely.geometry import LineString
+    g = LineString(line)
+    n = round(g.length / step)
+    return [[round(q.x, 2), round(q.y, 2)] for q in (g.interpolate((k + 0.5) / n, normalized=True) for k in range(n))]
+
+
+LAMPS += [(q, q, 1) for q in along(beside(CAUSEWAY_S, -0.5), 30)]
 BENCHES = at(*PARK, (-8.8, 6), (-1, 1.4), (4.4, 13), (-4.5, 18.2))
 
 # clipped hedges along the walk to the lyceum (photo in data/photos/edu): (points, width, height)

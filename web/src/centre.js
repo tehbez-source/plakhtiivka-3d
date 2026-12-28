@@ -10,6 +10,11 @@ function lamp(m, x, z, y) {
   m.prism(x, z, 0.1, 0.055, y - 0.3, y + 3.5, 10, '#e8e8e4');
   m.lathe(x, z, y, [[0.16, 0], [0.13, 0.35], [0.08, 0.5]], 12, '#e8e8e4');
   m.ball(x, y + 3.72, z, 0.23, 0.23, '#fbfaf2');
+  m.lathe(x, z, y + 3.42, [[0.06, 0], [0.13, 0.05], [0.09, 0.12]], 12, '#e8e8e4');
+  for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { // scrolls round the top of the post
+    const at = (t) => { const a = -1.2 + t * 4.2, r = 0.1 - t * 0.045, d = 0.13 + Math.cos(a) * r; return [x + Math.cos(k * 1.571) * d, y + 3.2 + Math.sin(a) * r, z + Math.sin(k * 1.571) * d]; };
+    m.limb(at(i / 6), at((i + 1) / 6), 0.011, 0.011, '#e8e8e4', 4);
+  }
 }
 
 // Frame of the Alley of Glory; the portraits themselves are deliberately not shown.
