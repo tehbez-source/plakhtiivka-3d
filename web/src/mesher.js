@@ -52,7 +52,7 @@ export class Mesher {
 
   reserve(n) {
     if (n <= this.room) return;
-    this.room = this.room ? Math.max(n, this.room * (LITE ? 1.5 : 2), 96) : n;
+    this.room = this.room ? Math.max(n, Math.ceil(this.room * (LITE ? 1.5 : 2)), 96) : n;
     this.P = grown(this.P, this.room * 3); this.G = grown(this.G, this.room); this.C = grown(this.C, this.room * 4); this.N = grown(this.N, this.room * 4);
     if (this.U) this.U = grown(this.U, this.room * 2);
   }
