@@ -163,12 +163,16 @@ function roadMaterial() {
 export function startRoads(data) {
   const step = LITE ? 1.8 : 1.2, need = forRoads(data), here = () => roadField(need, step);
   return new Promise((done) => {
+    let open = true, late = 0;
+    const end = (value) => { if (!open) return; open = false; clearTimeout(late); done(value()); };
     try {
       const url = URL.createObjectURL(new Blob([document.getElementById('worker').textContent], { type: 'text/javascript' })), w = new Worker(url);
-      w.onmessage = (e) => { w.terminate(); URL.revokeObjectURL(url); done(e.data); };
-      w.onerror = () => done(here());
+      const stop = () => { w.terminate(); URL.revokeObjectURL(url); };
+      w.onmessage = (e) => { stop(); end(() => e.data); };
+      w.onerror = w.onmessageerror = () => { stop(); end(here); };
+      late = setTimeout(() => { stop(); end(here); }, 25000); // it never answered
       w.postMessage([need, step]);
-    } catch { done(here()); }
+    } catch { end(here); }
   });
 }
 

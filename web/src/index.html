@@ -176,7 +176,7 @@
 <div id="rest" class="card" hidden><span data-t="rest"></span> <b id="share"></b></div>
 <script type="text/plain" id="worker">/*WORKER*/</script>
 <script type="application/json" id="scene">/*SCENE*/</script>
-<script type="module">await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))); // the first picture comes before the work
+<script type="module">await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 600); }); // the first picture comes before the work; a tab in the background gets none
 /*APP*/</script>
 </body>
 </html>
