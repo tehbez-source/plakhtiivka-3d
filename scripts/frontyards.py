@@ -1,6 +1,6 @@
-"""Last touches to the yards, made on the finished scene: open street fronts get their fence, houses that stand alone a
-fence around them, houses on the line of the street a front garden (палісадник), and the ground of the yards the
-concrete and bare earth that the picture of 2018 shows.
+"""Last touches to the yards, made on the finished scene. Fences stay only where the picture of 2018 shows them; an open
+street front gets one only if a line is seen there. Flower beds in front of the houses (палісадник) and the hard ground
+of the yards, concrete and bare earth, follow the picture too.
 
 build.py calls finish(); on its own it reworks a scene:  python -I -X utf8 scripts/frontyards.py scene.json [out.json]"""
 import json, math, sys
@@ -16,6 +16,8 @@ from shapely.strtree import STRtree
 from common import *
 from contour import outline
 from measure_fences import gaps, rect
+import centre
+import fence_evidence as EV
 
 R1, R2, RA = lambda v: round(float(v), 1), lambda v: round(float(v), 2), lambda v: round(float(v), 3)
 PUBLIC = ('church', 'dk', 'lyceum', 'school1', 'school2', 'kg1', 'kg2', 'kg3', 'clinic', 'ww2', 'ww1', 'council', 'grave', 'playground', 'field')
@@ -73,7 +75,52 @@ class Place:
         return n
 
 
-def close_fronts(pl, rng):
+def only_seen(pl, im):
+    """Fences that the picture does not show are taken out: between the yards all that do not stand out, along the streets
+    those where the ground lies open and no line runs. Hand-traced ones, gates and the walls of the cemetery stay."""
+    F = pl.d['fences']
+    traced = unary_union([LineString(q).buffer(0.6) for q, _, _ in centre.FENCES])
+    runs, cur = [], None
+    for i, f in enumerate(F):
+        t = math.atan2(f[3] - f[1], f[2] - f[0])
+        if cur and cur['kind'] == (f[5] == 14) and f[5] != 2 and cur['on'] and math.dist(cur['b'], f[:2]) < 0.06 and abs(math.sin(t - cur['t'])) < 0.12:
+            cur['b'] = f[2:4]
+            cur['i'].append(i)
+            continue
+        on = f[5] in (0, 1, 3, 4, 5, 14) and not traced.contains(Point((f[0] + f[2]) / 2, (f[1] + f[3]) / 2))
+        cur = dict(a=f[:2], b=f[2:4], t=t, i=[i], kind=f[5] == 14, on=on)
+        runs.append(cur)
+    out, short, metres = set(), [], [0.0, 0.0]
+    for q in runs:
+        n = math.dist(q['a'], q['b'])
+        px, py = im.px(np.array([q['a'][0]]), np.array([q['a'][1]]))
+        if not q['on'] or not (0 < px[0] < im.M.shape[1] and 0 < py[0] < im.M.shape[0]) or im.M[int(py[0]), int(px[0])].max() == 0:
+            continue
+        if n < 5:
+            short.append(q)
+            continue
+        ratio, own = EV.stands_out(im, q['a'], q['b'])
+        if q['kind']:
+            bad = ratio < EV.THRESHOLD[0] or own < EV.THRESHOLD[1]
+        else:
+            t = np.linspace(0, 1, 12)
+            c = im.sample(q['a'][0] + (q['b'][0] - q['a'][0]) * t, q['a'][1] + (q['b'][1] - q['a'][1]) * t)
+            leaves = float(((c[:, 1] - np.maximum(c[:, 0], c[:, 2]) > 12) & (c.mean(-1) < 70)).mean())
+            bad = (ratio < 1.25 or own < 6) and leaves < 0.4            # under trees nothing can be said: the line stays
+        if bad:
+            out.update(q['i'])
+            metres[0 if q['kind'] else 1] += n
+    # short ends go with what they are joined to
+    for q in short:
+        near = [int(k) for k in pl.ftree.query(LineString([q['a'], q['b']]).buffer(0.15), predicate='intersects') if int(k) not in q['i']]
+        if near and all(k in out for k in near) or not near and q['kind']:
+            out.update(q['i'])
+    pl.d['fences'] = [f for i, f in enumerate(F) if i not in out]
+    pl.fences()
+    print(f'fences the picture does not show taken out: between yards {metres[0] / 1000:.1f} km, along streets {metres[1] / 1000:.1f} km')
+
+
+def close_fronts(pl, rng, im):
     """Fences for the open stretches found by measure_fences.gaps()."""
     n = length = 0
     dwell = [g for g, b in zip(pl.house, pl.d['buildings']) if 38 < b[2] * b[3] < 420]
@@ -119,6 +166,12 @@ def close_fronts(pl, rng):
                         lo = min(lo, t) if lo == 8.0 else max(lo, t)
                     elif t > line.length - 9.5:
                         hi = max(hi, t) if hi == line.length - 8.0 else min(hi, t)
+        # only where the picture shows a line there
+        best = max((EV.stands_out(im, base[0] + nrm * e, base[1] + nrm * e) + (e,) for e in np.arange(-2.5, 2.6, 0.5)), key=lambda q: q[0])
+        if np.hypot(*(base[1] - base[0])) < 4 or best[0] < 2.1 or best[1] < 10:   # the best of eleven must show more clearly than one line
+            continue
+        base = [q + nrm * best[2] for q in base]
+        line = LineString([base[0] - v * 9, *base, base[1] + v * 9])
         # not where a fence stands already, a little nearer to the house or to the street
         free, t = [], lo
         while t < hi:
@@ -141,44 +194,6 @@ def close_fronts(pl, rng):
             i = j + 1
     pl.fences()
     print(f'open street fronts closed: {n}, {length:.0f} m')
-
-
-def lone_yards(pl, rng):
-    """A fence round the houses that have none near: along the walls of the house, some metres away."""
-    n = 0
-    for g, b in zip(pl.house, pl.d['buildings']):
-        if b[9] not in (1, 2) or not 42 < b[2] * b[3] < 300 or pl.closed.intersects(g):
-            continue
-        if len(pl.ftree.query(g.buffer(9), predicate='intersects')):
-            continue
-        near = [g] + [pl.house[k] for k in pl.walls.query(g.buffer(11), predicate='intersects') if k < len(pl.house) and pl.house[k].area < 300]
-        c, s = math.cos(b[4]), math.sin(b[4])
-        p = np.concatenate([shapely.get_coordinates(q) for q in near]) - [b[0], b[1]]
-        u, v = p @ [c, s], p @ [-s, c]
-        u0, u1, v0, v1 = u.min() - rng.uniform(4, 7), u.max() + rng.uniform(4, 7), v.min() - rng.uniform(3, 5), v.max() + rng.uniform(4, 7)
-        ring = [np.array([b[0] + x * c - y * s, b[1] + x * s + y * c]) for x, y in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
-        road = pl.roads[pl.rtree.nearest(Point(b[0], b[1]))]
-        sides = [LineString([ring[i], ring[(i + 1) % 4]]) for i in range(4)]
-        front = min(range(4), key=lambda i: sides[i].distance(road))
-        colour, style = int(rng.integers(0, 6)), int(rng.choice([1, 4, 5]))
-        for i, e in enumerate(sides):
-            near_line = unary_union([pl.line[k] for k in pl.ftree.query(e.buffer(2))] or [Point(1e6, 0)]).buffer(1.6)
-            e = e.difference(near_line)
-            for part in pieces(e):
-                if i == front and part.length > 9:
-                    t = part.length * float(rng.uniform(0.3, 0.7))
-                    pl.put(shapely.ops.substring(part, 0, t - 1.6), colour, style)
-                    pl.put(shapely.ops.substring(part, t - 1.6, t + 1.6), colour, 2)
-                    pl.put(shapely.ops.substring(part, t + 1.6, part.length), colour, style)
-                else:
-                    m = max(1, round(part.length / 5))
-                    for k in range(m):
-                        pl.put(shapely.ops.substring(part, k / m, (k + 1) / m, normalized=True), colour, style if i == front else 14)
-        n += 1
-        if n % 10 == 0:
-            pl.fences()
-    pl.fences()
-    print('houses standing open fenced round:', n)
 
 
 def front_gardens(pl, rng):
@@ -218,8 +233,6 @@ def front_gardens(pl, rng):
         seed = int(rng.integers(0, 1000))
         if fence and min(fence) > 1.5:
             deep, own = min(min(fence) - 0.45, 3.6), False
-        elif room > 3.2 and rng.random() < 0.85:
-            deep, own = float(min(room - 1.4, rng.uniform(1.8, 2.7))), True
         else:
             continue
         a, e = -wide / 2 + (0.1 if own else 0.3), wide / 2 - (0.1 if own else 0.3)
@@ -255,7 +268,7 @@ def front_gardens(pl, rng):
 
 
 def drop_scraps(pl):
-    """Short pieces of the fences between yards that join neither a fence nor a wall."""
+    """Short pieces that join neither a fence nor a wall, and gates left without a fence."""
     F, tied = pl.d['fences'], list(range(len(pl.line)))
 
     def root(i):
@@ -271,7 +284,8 @@ def drop_scraps(pl):
         chains.setdefault(root(i), []).append(i)
     out = set()
     for c in chains.values():
-        if all(F[i][5] == 14 for i in c) and sum(pl.line[i].length for i in c) < 14 and min(pl.all[pl.walls.nearest(pl.line[i])].distance(pl.line[i]) for i in c) > 1.0:
+        size = sum(pl.line[i].length for i in c)
+        if (all(F[i][5] == 14 for i in c) and size < 14 or all(F[i][5] in (0, 1, 2, 3, 4, 5) for i in c) and size < 6.5) and min(pl.all[pl.walls.nearest(pl.line[i])].distance(pl.line[i]) for i in c) > 1.0:
             out.update(c)
     pl.d['fences'] = [f for i, f in enumerate(F) if i not in out]
     pl.fences()
@@ -349,8 +363,8 @@ def courts(pl, im):
 def finish(d, im):
     rng = np.random.default_rng(29)
     pl = Place(d)
-    close_fronts(pl, rng)
-    lone_yards(pl, rng)
+    only_seen(pl, im)
+    close_fronts(pl, rng, im)
     front_gardens(pl, rng)
     drop_scraps(pl)
     courts(pl, im)

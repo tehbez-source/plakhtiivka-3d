@@ -54,7 +54,7 @@ def from_ring(ring, kind, **more):
     return dict(x=float(m[0]), z=float(m[1]), L=float(np.hypot(*u)), W=float(np.hypot(*v)), ang=math.atan2(u[1], u[0]), roof=KINDS[kind], now=0, **more)
 
 
-def load_parts():
+def load_parts(refined=True, checked=True):
     """Roofs of fit_buildings.py with the hand corrections of data/buildings_manual.json on top:
       {"remove": [{"at": [x, z], "why": ".."}],                     the outline that covers the point (half a metre of tolerance)
        "add": [{"ring": [[x, z] * 4], "roof": "gable|hip|mono|ruin", "now": 0|1, "why": ".."}],   first edge along the ridge;
@@ -82,6 +82,14 @@ def load_parts():
             parts[k]['now'] = 1
             if len(q) > 2:
                 parts[k]['paint'] = q[2]
+    # what the check by squares confirmed (check_roofs.py): parts next to the automatic ones, they replace nothing
+    path = ROOT / 'data/buildings_seen.json'
+    seen = json.loads(path.read_text(encoding='utf-8')) if path.exists() and checked else {}
+    for r in seen.get('remove', []):
+        k = at(Point(r))
+        if k is not None and not parts[k].get('now'):
+            gone.add(k)
+    extra = [dict(x=q['x'], z=q['z'], L=q['L'], W=q['W'], ang=q['ang'], roof=KINDS[q['roof']], now=0, seen=1) for q in seen.get('add', [])]
     added = []
     for a in man.get('add', []):
         p = from_ring(a['ring'], a.get('roof', 'gable'), hand=1)
@@ -90,7 +98,13 @@ def load_parts():
         gone |= {int(k) for k in tree.query(g) if polys[k].intersection(g).area > 0.4 * min(polys[k].area, g.area)}
         added.append(p)
     print('building parts: automatic', len(parts), 'taken out or replaced by hand', len(gone), 'put in by hand', len(added), 'corrections without a target', len(lost))
-    return [p for k, p in enumerate(parts) if k not in gone] + added
+    hand = [poly(p) for p in added]
+    parts = [p for k, p in enumerate(parts) if k not in gone] + [p for p in extra if not any(g.intersection(poly(p)).area > 0.3 * p['L'] * p['W'] for g in hand)]
+    if refined:
+        import refine_roofs
+        from z18 import Imagery
+        parts = refine_roofs.refine(parts, Imagery('data/imagery/wayback2023'))
+    return parts + added
 
 
 def tidy(parts):

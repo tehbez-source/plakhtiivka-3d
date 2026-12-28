@@ -223,6 +223,14 @@ export class Mesher {
   }
 }
 
+// One normal for all corners that meet in a point: a round thing without facets.
+export function softened(geo) {
+  const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map(), key = (i) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+  for (let i = 0; i < p.count; i++) { const k = key(i), s = sum.get(k) || [0, 0, 0]; s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); sum.set(k, s); }
+  for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)), l = Math.hypot(...s) || 1; n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); }
+  return geo;
+}
+
 export function frame(x, z, ang) {
   const c = Math.cos(ang), s = Math.sin(ang);
   return (u, v, y) => [x + u * c - v * s, y, z + u * s + v * c];

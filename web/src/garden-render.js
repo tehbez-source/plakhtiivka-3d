@@ -1,6 +1,7 @@
 // Vegetable gardens: draped procedural crop-bed surfaces + spatial-LOD 3D instanced crops & boundaries.
 import * as THREE from 'three';
-import { Floats, relief } from './mesher.js';
+import { Floats, relief, softened } from './mesher.js';
+import { vineMaterial, vineShade, vineRow } from './vine.js';
 import { LITE, LEVEL } from './device.js';
 
 const CROP_CELL = LITE ? 220 : 260;
@@ -142,6 +143,8 @@ const PLOT_SHADER_PAINT = /* glsl */`
       c = mix(vec3(0.32, 0.35, 0.18), apron, smoothstep(0.08, 0.45, edge));
     }
 
+    // close up the plants stand on it themselves: only soil with a few weeds between the rows
+    if (kind == 1 || (kind > 2 && kind < 7)) c = mix(c, mix(soilMed, vec3(0.17, 0.2, 0.08), 0.35 * smoothstep(0.55, 0.8, gNoise(vec2(u, v) * 1.6 + sd * 9.0))) * (1.0 + 0.5 * clod), 0.82 * mid * ${LITE ? '0.0' : '1.0'});
     // Soft natural per-plot color variation so neighbouring beds feel organic and distinct
     if (kind <= 7) {
       float tintVar = 0.90 + 0.20 * sd;
@@ -368,26 +371,20 @@ class MiniBuilder {
 // 0: Vineyard trellis segment (4.0m long along X)
 function buildVineyardSeg() {
   const b = new MiniBuilder();
-  // End concrete/wood trellis posts + horizontal wire rails
-  b.box(-1.95, 0.85, 0, 0.10, 1.80, 0.10, '#a9a59b');
-  b.box(1.95, 0.85, 0, 0.10, 1.80, 0.10, '#a9a59b');
-  b.box(0, 1.52, 0, 3.9, 0.035, 0.035, '#6e6a62');
-  b.box(0, 0.92, 0, 3.9, 0.035, 0.035, '#6e6a62');
-  // Woody grapevine stems
-  for (const x of [-1.25, 0.0, 1.25]) b.box(x, 0.34, 0, 0.08, 0.72, 0.08, '#5e4736');
-  // Organic scalloped leafy grapevine canopy mounds along trellis
-  const sideCols = ['#456e2e', '#527c35', '#3f672a', '#59843a', '#4b7432'];
-  const topCols = ['#628f3d', '#6e9a45', '#5a8739', '#74a04a', '#669240'];
-  for (let i = 0; i < 5; i++) {
-    const x = -1.52 + i * 0.76;
-    const h = 0.88 + (i % 3) * 0.14;
-    const w = 0.29 + ((i + 1) % 2) * 0.07;
-    b.mound(x, 0.48, (i % 2 ? 0.03 : -0.03), 0.52, h, w, sideCols[i], topCols[i]);
-    b.mound(x + 0.12, 0.82, (i % 2 ? -0.04 : 0.04), 0.44, h * 0.65, w * 0.88, sideCols[(i + 2) % 5], topCols[(i + 1) % 5]);
-  }
-  // Subtle dark purple grape clusters hanging beneath leaves
-  for (const [gx, gz] of [[-1.1, 0.22], [0.2, -0.22], [1.3, 0.22]]) {
-    b.box(gx, 0.68, gz, 0.11, 0.16, 0.09, '#3e274a');
+  // posts and three wires; the leaves are cards (vine.js)
+  b.box(-1.95, 0.85, 0, 0.09, 1.8, 0.09, '#a9a59b');
+  for (const y of [0.72, 1.18, 1.62]) b.box(0, y, 0, 3.9, 0.014, 0.014, '#77736a');
+  // each vine: a twisted stem and two arms along the lowest wire, canes tied upwards
+  const wood = new THREE.Color('#5e4736'), limb = (p, q, r0, r1) => {
+    for (const [ux, uz] of [[1, 0], [-0.5, 0.87], [-0.5, -0.87]]) {
+      const vx = -0.5 * ux - 0.87 * uz, vz = 0.87 * ux - 0.5 * uz, flat = Math.abs(q[1] - p[1]) < Math.abs(q[0] - p[0]);
+      const at = (e, r, a, c) => (flat ? [e[0], e[1] + a * r, e[2] + c * r] : [e[0] + a * r, e[1], e[2] + c * r]);
+      b.tri(at(p, r0, ux, uz), at(q, r1, ux, uz), at(q, r1, vx, vz), wood); b.tri(at(p, r0, ux, uz), at(q, r1, vx, vz), at(p, r0, vx, vz), wood);
+    }
+  };
+  for (const x of [-1.3, 0, 1.3]) {
+    limb([x, -0.05, 0.02], [x + 0.05, 0.36, -0.03], 0.045, 0.036); limb([x + 0.05, 0.36, -0.03], [x, 0.7, 0], 0.036, 0.03);
+    for (const s of [-1, 1]) { limb([x, 0.7, 0], [x + s * 0.6, 0.75, 0.01], 0.024, 0.014); limb([x + s * 0.3, 0.73, 0], [x + s * 0.36, 1.58, 0.03], 0.012, 0.007); limb([x + s * 0.56, 0.75, 0], [x + s * 0.5, 1.5, -0.03], 0.012, 0.007); }
   }
   return b.toGeometry();
 }
@@ -453,7 +450,7 @@ function buildTomatoSeg() {
     b.box(x + 0.14, 0.48 + (i % 2) * 0.12, z + 0.16, 0.09, 0.09, 0.09, '#cf3226');
     b.box(x - 0.12, 0.34, z - 0.15, 0.08, 0.08, 0.08, '#d9442b');
   }
-  return b.toGeometry();
+  return softened(b.toGeometry());
 }
 
 // 4: Potato leafy mound ridge (3.4m long along X)
@@ -465,19 +462,33 @@ function buildPotatoSeg() {
     const x = -1.32 + i * 0.66;
     b.mound(x, 0.15, (i % 2 ? 0.04 : -0.04), 0.36, 0.32 + (i % 2) * 0.08, 0.32, '#45712b', '#62903c');
   }
-  return b.toGeometry();
+  return softened(b.toGeometry());
 }
 
 // 5: Cabbage rosette row (3.2m long along X)
 function buildCabbageSeg() {
-  const b = new MiniBuilder();
+  const b = new MiniBuilder(), C = (h) => new THREE.Color(h);
+  // four corners with their own colours: light ribs, blue-green rims
+  const sheet = (p, q, r, s, cp, cq, cr, cs) => { b.p.push(...p, ...q, ...r, ...p, ...r, ...s); for (const c of [cp, cq, cr, cp, cr, cs]) b.c.push(c.r, c.g, c.b); };
   for (let i = 0; i < 5; i++) {
-    const x = -1.28 + i * 0.64;
-    // Outer spread leaves + plump blue-green cabbage head
-    b.mound(x, 0.02, 0, 0.29, 0.14, 0.29, '#48764a', '#5b8b5b');
-    b.mound(x, 0.08, 0, 0.17, 0.22, 0.17, '#6ea26c', '#8dc084');
+    const x = -1.28 + i * 0.64, z = 0.05 * Math.sin(i * 2.7), size = 0.92 + 0.14 * Math.sin(i * 4.1), P = (a, r, y) => [x + Math.cos(a) * r * size, y * size, z + Math.sin(a) * r * size];
+    const rib = C('#93b089'), blade = C(i % 2 ? '#6a9a83' : '#5f9078'), rim = C('#4d7c6c'), heart = C('#7fa97c'), pale = C('#9dbf8c');
+    for (let k = 0; k < 7; k++) { // loose outer leaves, bent down at the rim
+      const a = k * 0.8976 + i * 0.7, w = 0.46, lift = 0.05 * (k % 2);
+      sheet(P(a - 0.25, 0.05, 0.03), P(a + 0.25, 0.05, 0.03), P(a + w, 0.23, 0.13 + lift), P(a - w, 0.23, 0.13 + lift), rib, rib, blade, blade);
+      sheet(P(a - w, 0.23, 0.13 + lift), P(a + w, 0.23, 0.13 + lift), P(a + w * 0.62, 0.39, 0.1 + lift), P(a - w * 0.62, 0.39, 0.1 + lift), blade, blade, rim, rim);
+    }
+    for (let k = 0; k < 5; k++) { // leaves that wrap the head
+      const a = k * 1.2566 + i, w = 0.62;
+      sheet(P(a - w, 0.13, 0.05), P(a + w, 0.13, 0.05), P(a + w * 0.8, 0.175, 0.21), P(a - w * 0.8, 0.175, 0.21), heart, heart, blade, blade);
+    }
+    const rings = [[0.12, 0.06], [0.155, 0.15], [0.115, 0.245], [0, 0.285]];
+    for (let q = 0; q < 3; q++) for (let k = 0; k < 7; k++) {
+      const a = k * 0.8976, e = a + 0.8976, [r0, y0] = rings[q], [r1, y1] = rings[q + 1], lo = q ? pale : heart, hi = q === 2 ? C('#b0cc98') : pale;
+      if (r1) sheet(P(a, r0, y0), P(e, r0, y0), P(e, r1, y1), P(a, r1, y1), lo, lo, hi, hi); else { b.p.push(...P(a, r0, y0), ...P(e, r0, y0), ...P(a, 0, y1)); for (const c of [lo, lo, hi]) b.c.push(c.r, c.g, c.b); }
+    }
   }
-  return b.toGeometry();
+  return softened(b.toGeometry());
 }
 
 // 6: Garden neighbour boundary divider (4.0m wooden/concrete posts + rail)
@@ -505,7 +516,7 @@ function buildFarSegs() {
 }
 
 function buildCropInstances(data, height) {
-  const geos = LITE ? buildFarSegs() : [ // the simple rows do for a phone
+  const geos = LITE ? [buildVineyardSeg(), ...buildFarSegs().slice(1)] : [ // the simple rows do for a phone
    
     buildVineyardSeg(),  // 0
     buildMaizeSeg(),     // 1
@@ -605,6 +616,10 @@ function buildCropInstances(data, height) {
   const group = new THREE.Group(), farGeos = LITE ? null : buildFarSegs();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   mat.userData.leaf = true;
+  // rows of vines far away; in winter a brown haze of canes
+  const farVine = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), rowGeo = vineRow();
+  farVine.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (uSnow > 0.3) { if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) < 0.68) discard; diffuseColor.rgb = vec3(0.13, 0.1, 0.08); }'); };
+  farVine.userData.leaf = true;
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const emptyObj = new THREE.Object3D(); // LOD1 empty placeholder hides distant tiny crops cleanly!
@@ -638,16 +653,24 @@ function buildCropInstances(data, height) {
     mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
     // Skip shadow casting on small crops so 4096px shadow map stays blazing fast
-    mesh.castShadow = (type === 0); // only vineyard trellis casts crisp soft shadows
+    mesh.castShadow = false;
     mesh.receiveShadow = true;
 
     relief.push({ mesh, base, ground });
 
     const lod = new THREE.LOD();
     lod.position.set(cellX, 0, cellZ);
-    lod.addLevel(mesh, 0);
+    if (type === 0) {
+      const leaves = new THREE.InstancedMesh(rowGeo, vineMaterial(), n), row = new THREE.Group();
+      leaves.instanceMatrix = mesh.instanceMatrix; leaves.instanceColor = mesh.instanceColor; leaves.boundingSphere = mesh.boundingSphere;
+      leaves.receiveShadow = true;
+      leaves.castShadow = !LITE;
+      leaves.customDepthMaterial = vineShade();
+      row.add(mesh, leaves);
+      lod.addLevel(row, 0);
+    } else lod.addLevel(mesh, 0);
     if (farGeos) {
-      const far = new THREE.InstancedMesh(farGeos[type], mat, n);
+      const far = new THREE.InstancedMesh(farGeos[type], type ? mat : farVine, n);
       far.instanceMatrix = mesh.instanceMatrix; far.instanceColor = mesh.instanceColor; far.boundingSphere = mesh.boundingSphere;
       far.receiveShadow = true;
       lod.addLevel(far, CROP_NEAR);

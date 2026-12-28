@@ -2,8 +2,9 @@
 // arched vine pergolas, roofed wells, benches, woodpiles, haystacks,
 // chicken runs, elevated water tanks/showers, laundry lines, and flower beds.
 import * as THREE from 'three';
-import { Mesher, frame, lambert, relief } from './mesher.js';
+import { Mesher, frame, lambert, relief, softened } from './mesher.js';
 import { LITE } from './device.js';
+import { vineMaterial, vineShade, vineRoof, vineFringe } from './vine.js';
 
 const PROP_CELL = LITE ? 300 : 650;
 const PROP_HIDE_SMALL = LITE ? 280 : 570;
@@ -12,7 +13,7 @@ const PROP_HIDE_TALL = LITE ? 420 : 720;
 // ------------------------------------------------------------------ Arched Bessarabian vine pergola
 // Modelled from Plakhtiivka yard photos (oDhPJFhKa9Q_hq2/3.jpg): white/green steel pipe arches,
 // climbing woody vine trunks, lush multi-layered hanging vine canopy with dark grape clusters.
-function addVinePergola(x, z, L, W, ang, variant, height, m, seed) {
+function addVinePergola(x, z, L, W, ang, variant, height, m, seed, vines) {
   const y = height(x, z);
   const f = frame(x, z, ang);
   m.gy = y;
@@ -50,20 +51,43 @@ function addVinePergola(x, z, L, W, ang, variant, height, m, seed) {
     m.limb(f(u + 0.07, side + sIn, y - 0.1), f(u - 0.04, side + sIn * 0.4, y + postH + 0.05), 0.052, 0.032, '#5c4635', 4);
   }
 
-  // The vine: big lobed leaves in several layers over the arch, light coming through, shoots hanging at the edges.
-  const leaves = ['#4c7631', '#5a8438', '#426b2c', '#6b9544', '#537d35'], chance = (k) => { const v = Math.sin(k * 91.7 + seed * 13.1) * 43758.5453; return v - Math.floor(v); };
-  const count = Math.round(L * W * (LITE ? 3.2 : 9));
-  for (let i = 0; i < count; i++) {
-    const u = -l - 0.15 + (L + 0.3) * chance(i), v = (W + 0.44) * (chance(i + 0.31) - 0.5), t = 1 - Math.min(1, Math.abs(v) / (w + 0.16)), edge = t < 0.08;
-    const h = y + postH + archRise * t + 0.02 + 0.16 * chance(i + 0.53) - (edge ? 0.55 * chance(i + 0.71) : 0), r = (LITE ? 0.3 : 0.2) + 0.09 * chance(i + 0.17), a = 6.283 * chance(i + 0.87);
-    const tu = 0.7 * (chance(i + 0.41) - 0.5), tv = 0.7 * (chance(i + 0.63) - 0.5) + (v > 0 ? -1 : 1) * (edge ? 1.4 : archRise / w), P = (d, q) => { const p = r * q * Math.cos(a + d), z_ = r * q * Math.sin(a + d); return f(u + p, v + z_, h + p * tu + z_ * tv); };
-    const col = leaves[Math.floor(chance(i + 0.23) * leaves.length)];
-    m.quad(P(0, 1), P(1.25, 0.86), P(3.1416, 0.7), P(-1.25, 0.86), col); // a leaf: tip, two lobes, stalk
+  // Canes run over the arch from the two trunks; the leaves lie on them in tiles of 1.2 m, shoots hang at the edges.
+  const cane = '#5c4635', wave = (k) => 0.16 * Math.sin(k * 2.3 + seed);
+  for (const v of [-0.62, -0.2, 0.24, 0.66]) {
+    const at = (u) => f(u, v * w + wave(u + v * 5), y + postH + archRise * (1 - Math.abs(v)) + 0.05);
+    for (let i = 0; i < nBays; i++) m.limb(at(-l + L * i / nBays), at(-l + L * (i + 1) / nBays), 0.022, 0.018, cane, 3);
   }
-  for (let i = 0; i < Math.round(L * 1.6); i++) { // bunches under the roof
-    const u = -l + L * chance(i + 7.1), v = W * 0.8 * (chance(i + 7.7) - 0.5), top = y + postH + archRise * (1 - Math.abs(v) / w) - 0.02, p = f(u, v, 0);
-    m.prism(p[0], p[2], 0.02, 0.075, top - 0.26, top - 0.08, 5, i % 3 ? '#3f284c' : '#8a9a4a', 0, true);
+  const slope = Math.hypot(w, archRise), nu = Math.max(2, Math.round(L / 1.1)), nv = Math.max(1, Math.round(slope / 1.1)), pick = (k) => { const e = Math.sin(k * 91.7 + seed * 13.1) * 43758.5453; return e - Math.floor(e); };
+  for (const side of [-1, 1]) for (let i = 0; i < nu; i++) {
+    const u = -l + L * (i + 0.5) / nu;
+    for (let j = 0; j < nv; j++) {
+      const t = (j + 0.5) / nv, p = f(u, side * w * t, y + postH + archRise * (1 - t) + 0.05);
+      vines.roof.push([...p, y, ang, side * Math.atan2(archRise, w), pick(i * 7 + j + side * 31) < 0.5 ? 1 : -1, L / nu / 1.1, slope / nv / 1.1, 0.84 + 0.3 * pick(i * 3 + j * 11 + side)]);
+    }
+    if (pick(i * 17 + side * 5) < 0.8) vines.fringe.push([...f(u, side * (w + 0.06), y + postH + 0.04), y, side > 0 ? ang : ang + Math.PI, 0, 1, L / nu / 1.1, 0.75 + 0.5 * pick(i + side * 9), 0.84 + 0.3 * pick(i * 5 + side)]);
   }
+}
+
+// Leaves of all roofs of one square of the map.
+function vineMeshes(list, geo, cx, cz, group) {
+  if (!list.length) return;
+  const mesh = new THREE.InstancedMesh(geo, vineMaterial(), list.length), ground = new Float32Array(list.length), o = new THREE.Object3D(), tone = new THREE.Color();
+  o.rotation.order = 'YXZ';
+  list.forEach(([x, h, z, g, ang, tilt, flip, sx, sz, light], i) => {
+    o.position.set(x - cx, h, z - cz);
+    o.rotation.set(tilt, -ang, 0);
+    o.scale.set(sx * flip, 1, sz * flip);
+    o.updateMatrix();
+    mesh.setMatrixAt(i, o.matrix);
+    mesh.setColorAt(i, tone.setRGB(light, light, light * 0.95));
+    ground[i] = g;
+  });
+  mesh.computeBoundingSphere();
+  mesh.castShadow = !LITE;
+  mesh.receiveShadow = true;
+  mesh.customDepthMaterial = vineShade();
+  relief.push({ mesh, ground });
+  group.add(mesh);
 }
 
 // ------------------------------------------------------------------ Flower beds with curbs & blossoms
@@ -241,13 +265,6 @@ function buildWoodpileGeo() {
 }
 
 // Kind 3: Rounded Bessarabian haystack (стіг сіна)
-// One normal for all corners that meet in a point: a round thing without facets.
-function softened(geo) {
-  const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map(), key = (i) => `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
-  for (let i = 0; i < p.count; i++) { const k = key(i), s = sum.get(k) || [0, 0, 0]; s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); sum.set(k, s); }
-  for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)), l = Math.hypot(...s) || 1; n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); }
-  return geo;
-}
 function buildHaystackGeo() {
   const b = new PropBuilder(), n = 16, rows = [[1.45, -0.1], [1.62, 0.5], [1.66, 1.05], [1.5, 1.65], [1.18, 2.2], [0.72, 2.65], [0.14, 2.98]];
   const at = (k, i) => { const a = (i % n) / n * 6.2832 + k * 0.13, [r, y] = rows[k], w = r * (1 + 0.05 * Math.sin(i * 2.9 + k * 1.7) + 0.03 * Math.sin(i * 5.3 - k)); return [Math.cos(a) * w, y - (k > 1 ? 0.05 * Math.sin(i * 3.7 + k) : 0), Math.sin(a) * w]; };
@@ -426,16 +443,16 @@ export function createYardProps(data, height) {
     const key = `${cx}|${cz}`;
     let m = map.get(key);
     if (!m) {
-      m = { cx: (cx + 0.5) * PROP_CELL, cz: (cz + 0.5) * PROP_CELL, mesher: new Mesher() };
+      m = { cx: (cx + 0.5) * PROP_CELL, cz: (cz + 0.5) * PROP_CELL, mesher: new Mesher(), vines: { roof: [], fringe: [] } };
       map.set(key, m);
     }
-    return m.mesher;
+    return m;
   };
 
   const existingPergolas = data.pergolas || [];
   for (let i = 0; i < existingPergolas.length; i++) {
     const [x, z, L, W, ang] = existingPergolas[i];
-    addVinePergola(x, z, L, W, ang, i % 3, height, getCell(pergCells, x, z), i);
+    addVinePergola(x, z, L, W, ang, i % 3, height, getCell(pergCells, x, z).mesher, i, getCell(pergCells, x, z).vines);
   }
 
   const extraPergolas = data.ypergolas || [];
@@ -446,16 +463,17 @@ export function createYardProps(data, height) {
       const dx = x - existingPergolas[j][0], dz = z - existingPergolas[j][1];
       if (dx * dx + dz * dz < 30.25) { clash = true; break; }
     }
-    if (!clash) addVinePergola(x, z, L, W, ang, variant, height, getCell(pergCells, x, z), i + 500);
+    if (!clash) addVinePergola(x, z, L, W, ang, variant, height, getCell(pergCells, x, z).mesher, i + 500, getCell(pergCells, x, z).vines);
   }
 
   const ybeds = data.ybeds || [];
   for (let i = 0; i < ybeds.length; i++) {
     const b = ybeds[i];
-    addFlowerBed(b, height, getCell(bedCells, b[0], b[1]));
+    addFlowerBed(b, height, getCell(bedCells, b[0], b[1]).mesher);
   }
 
-  for (const { cx, cz, mesher } of pergCells.values()) {
+  const roofGeo = vineRoof(), fringeGeo = vineFringe();
+  for (const { cx, cz, mesher, vines } of pergCells.values()) {
     if (!mesher.p.length) continue;
     const mesh = mesher.build(sharedMat);
     mesh.castShadow = true;
@@ -464,7 +482,11 @@ export function createYardProps(data, height) {
     mesh.position.set(-cx, 0, -cz);
     const lod = new THREE.LOD();
     lod.position.set(cx, 0, cz);
-    lod.addLevel(mesh, 0);
+    const whole = new THREE.Group();
+    whole.add(mesh);
+    vineMeshes(vines.roof, roofGeo, cx, cz, whole);
+    vineMeshes(vines.fringe, fringeGeo, cx, cz, whole);
+    lod.addLevel(whole, 0);
     lod.addLevel(emptyObj.clone(), LITE ? 480 : 920);
     group.add(lod);
   }

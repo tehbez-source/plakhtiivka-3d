@@ -87,23 +87,25 @@ BUILDINGS = [
     ]),
 
     # ------------------------------------------------------------------ Lyceum No. 2
-    # Photo: d44be7e2cfef283ef9c8c89145521228.jpg — 2-storey pale yellow silicate brick, brown brick plinth,
-    # light blue tile frieze under eaves, pale grey-tan slate hipped roof, flat white entrance porch.
+    # Photo: found_buildings/lyceum2_soborna57_full_lshape.jpg — 2 storeys, grey pebble dash with flat pilasters between
+    # the windows, white frames, white canopy on posts. (The yellow brick shown here before came from a photo that turned
+    # out to be the school of Yaroslavka.) Roof by the tender UA-2025-03-05-014524-a, completed in 2025: dark wine-red
+    # sheet RAL 3005, 2185.6 m2 (these four parts give 2190 m2 on the slope), 192 m of downpipes in 24 runs.
     dict(id='school2', lat=46.086450, lon=29.717050, parts=[
-        dict(x=-26.1, z=13.3, L=60.7, W=14.7, ang=14.5, eave=7.0, roof='hip', rise=2.45,
-             roofc='#a4a092', wallc='#d5c7af', rmat='slate', mat='masonry', plinthc='#683c34', plinthh=0.85,
-             frieze='#7c9fb6', win='public', floors=2, downpipes=True, hip_ends=['u-'], join_u1=6.2, no_win=['u+'],
+        dict(x=-26.1, z=13.3, L=60.7, W=14.7, ang=14.5, eave=7.6, roof='hip', rise=2.45,
+             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             win='public', floors=2, downpipes=True, hip_ends=['u-'], join_u1=6.2, no_win=['u+'],
              porch=dict(face='v+', t=12.0, w=8.2, d=2.4, style='canopy'),
              chimneys=[[-0.20, -0.15, False], [0.18, -0.18, False]]),
-        dict(x=7.8, z=26.7, L=43.9, W=12.1, ang=104.5, eave=7.0, roof='hip', rise=2.45,
-             roofc='#a4a092', wallc='#d5c7af', rmat='slate', mat='masonry', plinthc='#683c34', plinthh=0.85,
-             frieze='#7c9fb6', win='public', floors=2, downpipes=True, hip_ends=[], join_u0=5.2, join_u1=5.2, no_win=['u-', 'u+']),
-        dict(x=19.8, z=1.1, L=31.7, W=11.0, ang=14.5, eave=7.0, roof='hip', rise=2.45,
-             roofc='#a4a092', wallc='#d5c7af', rmat='slate', mat='masonry', plinthc='#683c34', plinthh=0.85,
-             frieze='#7c9fb6', win='public', floors=2, downpipes=True, hip_ends='both'),
-        dict(x=5.8, z=53.9, L=27.4, W=10.1, ang=14.5, eave=7.0, roof='hip', rise=2.45,
-             roofc='#a4a092', wallc='#d5c7af', rmat='slate', mat='masonry', plinthc='#683c34', plinthh=0.85,
-             frieze='#7c9fb6', win='public', floors=2, downpipes=True, hip_ends='both', no_win=['u+']),
+        dict(x=7.8, z=26.7, L=43.9, W=12.1, ang=104.5, eave=7.6, roof='hip', rise=2.45,
+             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             win='public', floors=2, downpipes=True, hip_ends=[], join_u0=5.2, join_u1=5.2, no_win=['u-', 'u+']),
+        dict(x=19.8, z=1.1, L=31.7, W=11.0, ang=14.5, eave=7.6, roof='hip', rise=2.45,
+             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             win='public', floors=2, downpipes=True, hip_ends='both'),
+        dict(x=5.8, z=53.9, L=27.4, W=10.1, ang=14.5, eave=7.6, roof='hip', rise=2.45,
+             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             win='public', floors=2, downpipes=True, hip_ends='both', no_win=['u+']),
         # NE 1-storey school workshop/boiler building
         dict(x=35.2, z=-57.3, L=27.3, W=7.2, ang=11.1, eave=3.4, roof='gable', rise=1.6,
              roofc='#8a8e86', wallc='#d5cec0', rmat='slate', mat='masonry',
@@ -111,9 +113,11 @@ BUILDINGS = [
     ]),
 
     # ------------------------------------------------------------------ Former School No. 1 (NVK)
+    # Photo: found_buildings/school1_north_front_winter.jpg — one storey, grey plaster, white windows, a small gable of
+    # turquoise boards over the middle entrance
     dict(id='school1', lat=46.108070, lon=29.719400, parts=[
-        dict(x=-22.7, z=-10.0, L=38.9, W=11.0, ang=104.4, eave=4.1, roof='hip', rise=2.4,
-             roofc='#8e928a', wallc='#e5e0d4', rmat='slate', mat='plaster', plinthc='#6c6860',
+        dict(x=-22.7, z=-10.0, L=38.9, W=11.0, ang=104.4, eave=3.7, roof='hip', rise=2.4,
+             roofc='#8e928a', wallc='#aaa293', rmat='slate', mat='plaster', plinthc='#7f7a70',
              win='public', floors=1, hip_ends='both',
              porch=dict(face='v-', t=0.0, w=4.6, d=1.8, style='gabled'),
              chimneys=[[0.25, 0.15, False], [-0.25, 0.15, False]]),
@@ -188,16 +192,17 @@ BUILDINGS = [
     # Photos: found_neon/clinic_renovated_2025.jpg (May 2025 renovated facade!) & clinic_2021_peach_facade.jpg
     # U-shaped 2-storey newly insulated light-grey/off-white plaster, light grey plinth, red metal hipped roof,
     # white downpipes. Entrance porch with red metal canopy is added by build.py/objects.js.
+    # eaves at 7.3 m: tender UA-2024-10-10-011070-a, front of 56 m with 407 m2 of scaffolding
     dict(id='clinic', lat=46.092930, lon=29.724600, parts=[
-        dict(x=-1.5, z=3.2, L=58.2, W=13.0, ang=21.0, eave=6.9, roof='hip', rise=2.65,
+        dict(x=-1.5, z=3.2, L=58.2, W=13.0, ang=21.0, eave=7.3, roof='hip', rise=2.65,
              roofc='#b2383e', wallc='#dfe2e4', trimc='#f4f5f5', rmat='metal', mat='plaster',
              plinthc='#b0b5b9', plinthh=0.82, win='public', floors=2, downpipes=True, hip_ends='both',
              chimneys=[[-0.25, -0.18, False], [0.25, -0.18, False]]),
-        dict(x=-18.5, z=-16.8, L=12.0, W=12.2, ang=111.0, eave=6.9, roof='hip', rise=2.65,
+        dict(x=-18.5, z=-16.8, L=12.0, W=12.2, ang=111.0, eave=7.3, roof='hip', rise=2.65,
              roofc='#b2383e', wallc='#dfe2e4', trimc='#f4f5f5', rmat='metal', mat='plaster',
              plinthc='#b0b5b9', plinthh=0.82, win='public', floors=2, downpipes=True,
              hip_ends=['u-'], join_u1=5.6, no_win=['u+']),
-        dict(x=23.9, z=-0.6, L=12.1, W=13.5, ang=111.0, eave=6.9, roof='hip', rise=2.65,
+        dict(x=23.9, z=-0.6, L=12.1, W=13.5, ang=111.0, eave=7.3, roof='hip', rise=2.65,
              roofc='#b2383e', wallc='#dfe2e4', trimc='#f4f5f5', rmat='metal', mat='plaster',
              plinthc='#b0b5b9', plinthh=0.82, win='public', floors=2, downpipes=True,
              hip_ends=['u-'], join_u1=5.6, no_win=['u+']),
