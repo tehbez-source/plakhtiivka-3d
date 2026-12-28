@@ -8,7 +8,8 @@ export const NEAR = { cam: { value: new THREE.Vector3(1e6, 0, 0) }, radius: { va
 const MAX = LITE ? 160 : 650; // of one species
 
 // Four pictures: two clusters of broad leaves, two of needles. Only lightness matters, the tree brings the colour.
-function leafTexture() {
+// bare: the same picture for winter, twigs in place of the leaves; the needles stay.
+function leafTexture(bare) {
   const S = 256, c = document.createElement('canvas');
   c.width = c.height = S * 2;
   const g = c.getContext('2d');
@@ -17,7 +18,15 @@ function leafTexture() {
   for (let k = 0; k < 2; k++) {
     g.save();
     g.translate(S / 2 + k * S, S / 2);
-    for (let i = 0; i < 120; i++) {
+    if (bare) {
+      const twig = (x, y, a, l, w) => {
+        const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l, g0 = 82 + rnd() * 50;
+        g.strokeStyle = `rgb(${g0 * 1.06},${g0 * 0.95},${g0 * 0.84})`; g.lineWidth = w; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + x1) / 2 + (rnd() - 0.5) * l * 0.3, (y + y1) / 2 + (rnd() - 0.5) * l * 0.3, x1, y1); g.stroke();
+        if (l > 22) for (let j = 0; j < 3; j++) { const f = 0.35 + 0.3 * j; twig(x + (x1 - x) * f, y + (y1 - y) * f, a + (j % 2 ? 1 : -1) * (0.4 + rnd() * 0.5), l * (0.62 - 0.1 * j), w * 0.68); }
+      };
+      for (let i = 0; i < 3; i++) twig((rnd() - 0.5) * 30, S * 0.42, -Math.PI / 2 + (i - 1) * 0.6 + (rnd() - 0.5) * 0.3, S * 0.52, 6);
+    } else for (let i = 0; i < 120; i++) {
       const r = Math.sqrt(rnd()) * S * 0.4, a = rnd() * 6.283, l = 150 + rnd() * 95, w = 5 + rnd() * 5;
       g.save();
       g.translate(Math.cos(a) * r, Math.sin(a) * r);
@@ -62,16 +71,21 @@ function leafTexture() {
 export function createNearTrees(records, nKinds) {
   const { body, cards } = buildNearGeometries();
   const leaf = new THREE.MeshLambertMaterial({
-    map: leafTexture(), vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending,
+    map: leafTexture(false), vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
+  const bare = { value: leafTexture(true) };
   leaf.onBeforeCompile = (s) => {
+    s.uniforms.uBare = bare;
     s.fragmentShader = s.fragmentShader
-      .replace('#include <map_fragment>', `vec4 lf = texture2D(map, vMapUv);
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uBare;')
+      .replace('#include <map_fragment>', `bool gone = uSnow > 0.3 && vMapUv.y > 0.5;
+        vec4 lf = mix(texture2D(map, vMapUv), texture2D(uBare, vMapUv), gone ? 1.0 : 0.0);
         float la = clamp((lf.a - 0.3) / max(fwidth(lf.a), 0.12) + 0.5, 0.0, 1.0);
-        if (la < 0.05) discard;
+        if (la < 0.05 || (gone && vMapUv.x < 0.5)) discard;
         diffuseColor.rgb *= lf.rgb / max(lf.a, 0.05);
         diffuseColor.a = la;`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (gone) diffuseColor.rgb = lf.rgb / max(lf.a, 0.05) * 0.62;')
       // light falls on the crown as a whole, not on the single card
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
   };

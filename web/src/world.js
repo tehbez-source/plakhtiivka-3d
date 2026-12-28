@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Mesher, frame, lambert, relief } from './mesher.js';
 import { LITE, stage } from './device.js';
-import { squares } from './lite.js';
+import { squares, breath } from './lite.js';
 import { church, cultureHouse } from './landmarks.js';
 import { addBuildings } from './houses.js';
 import { bigBuildings } from './big-buildings.js';
@@ -37,11 +37,31 @@ function ribbon(m, pts, width, lift, col, height) {
   }
 }
 
-export function createWorld(data, terrain) {
+// The scene in squares: only the lists named by `keys` are divided. Fences that share their ends stay together.
+function* inSquares(data, size, keys) {
+  const cells = new Map(), at = (x, z) => {
+    const k = Math.floor(x / size) * 4096 + Math.floor(z / size);
+    if (!cells.has(k)) cells.set(k, Object.fromEntries(keys.map((e) => [e, []])));
+    return cells.get(k);
+  };
+  for (const e of keys) {
+    let cell = null, last = null;
+    for (const q of data[e] || []) {
+      const [x, z] = e === 'courts' ? [q[2], q[3]] : q;
+      if (e !== 'fences' || !last || Math.abs(last[2] - x) > 0.06 || Math.abs(last[3] - z) > 0.06) cell = at(x, z);
+      cell[e].push(q);
+      last = q;
+    }
+  }
+  for (const c of cells.values()) yield { ...data, ...c };
+}
+
+// `part(object)` is called with every finished part; on a phone it goes to the graphics card then (lite.js).
+export async function createWorld(data, terrain, part) {
   const height = terrain.height;
   const world = new THREE.Group();
   const add = (mesher, material, cast = true, receive = true) => {
-    if (LITE && mesher.n > 24000) { const cut = squares(mesher, material, { cast, receive, far: mesher.far }); world.add(cut); return cut; }
+    if (LITE && (mesher.n > 24000 || mesher.far)) { const cut = squares(mesher, material, { cast, receive, far: mesher.far }); world.add(cut); return cut; }
     const mesh = mesher.build(material);
     mesh.castShadow = cast;
     mesh.receiveShadow = receive;
@@ -49,15 +69,20 @@ export function createWorld(data, terrain) {
     return mesh;
   };
 
-  addBuildings(data, add, height);
+  let from = 0;
+  const send = async (keep) => { const fresh = world.children.slice(from); from = world.children.length; for (const o of fresh) part(o, keep); await breath(LITE ? 40 : 0); };
+  await addBuildings(data, add, height, send);
   bigBuildings(data, add);
+  await send();
   stage('buildings');
 
   const roads = createRoads(data, height);
   world.add(roads);
+  await send();
   stage('roads');
 
   world.add(createRiver(data, terrain));
+  await send();
   stage('river');
 
   // sports pitches
@@ -91,10 +116,14 @@ export function createWorld(data, terrain) {
   }
 
   // fences, the centre, graves
-  world.add(createFences(data, height));
+  for (const some of LITE ? inSquares(data, 700, ['fences']) : [data]) {
+    world.add(createFences(some, height));
+    await send();
+  }
   stage('fences');
   world.add(createCentre(data, height));
   world.add(createCemetery(data, height));
+  await send();
   stage('centre, cemetery');
 
   const big = new Mesher(), gold = new Mesher();
@@ -174,14 +203,22 @@ export function createWorld(data, terrain) {
   world.add(new THREE.LineSegments(wireGeo, new THREE.LineBasicMaterial({ color: '#4d5153' })));
 
   const trees = createTrees(data, height);
+  await send();
   world.add(trees);
-  world.add(createYards(data, height));
+  await send(true);
+  stage('trees');
+  for (const some of LITE ? inSquares(data, 900, ['gbeds', 'gborders', 'ypaths', 'courts', 'pergolas', 'ypergolas', 'ybeds', 'yprops']) : [data]) {
+    world.add(createYards(some, height));
+    await send();
+  }
+  stage('yards');
 
   // red outline of the requested area
   const red = new Mesher();
   ribbon(red, data.boundary, 7, 1.2, '#e8261c', height);
   const outline = red.build(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   world.add(outline);
+  await send();
 
   return { world, outline, trees, lamps: roads.userData.lamps };
 }

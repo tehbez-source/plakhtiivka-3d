@@ -1,5 +1,6 @@
 // Ordinary village buildings, outbuildings, farms, and public buildings of Plakhtiivka.
 import { Mesher, frame } from './mesher.js';
+import { LITE } from './device.js';
 import { getHouseMaterials } from './house-textures.js';
 import { buildLayoutIndex } from './house-layout.js';
 import {
@@ -459,20 +460,71 @@ function buildHouse(m, data, layout, b, idx) {
       addChimney(m.masonry, m.trim, f, ang, chU2, -chV, e + rise * 0.35, e + rise + 0.58, true, brickCh, '#7e8488', 0.7);
     }
   }
+  if (kind === 1 || kind === 3) fittings(m, f, h, { l, w, e, rise, roof, o, tie, isMetal, south: Math.cos(ang) >= 0 ? 1 : -1 });
+}
+
+// What a house wears besides walls and roof: a concrete strip round its foot against the rain, gutters with downpipes, a
+// satellite dish or an old aerial. Which house has what is chance.
+function fittings(m, f, h, { l, w, e, rise, roof, o, tie, isMetal, south }) {
+  // the strip, in pieces that follow the ground
+  const strip = '#a7a194', B = 0.72, y = (p) => groundAt(p[0], p[2]) + 0.13;
+  const lay = (u0, v0, u1, v1, u2, v2, u3, v3) => {
+    const c = [[u0, v0], [u1, v1], [u2, v2], [u3, v3]].map(([u, v]) => { const p = f(u, v, 0); return [p[0], y(p), p[2]]; });
+    m.trim.quad(...c, strip);
+  };
+  const a0 = tie & 1 ? -l : -l - B, a1 = tie & 2 ? l : l + B, n = Math.max(1, Math.round((a1 - a0) / 4.5)), k = Math.max(1, Math.round(2 * w / 4.5));
+  for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+    const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n;
+    lay(p, s * w, q, s * w, q, s * (w + B), p, s * (w + B));
+  }
+  for (const s of [-1, 1]) if (!(tie & (s > 0 ? 2 : 1))) for (let i = 0; i < k; i++) {
+    const p = -w + 2 * w * i / k, q = -w + 2 * w * (i + 1) / k;
+    lay(s * l, p, s * l, q, s * (l + B), q, s * (l + B), p);
+  }
+  if (LITE) return;
+  // gutters hang under both eaves of a gabled roof
+  if (roof === 0 && (h >>> 21) % 10 < 6) {
+    const col = isMetal ? '#dcdfe0' : ['#b9bdbe', '#8f9698', '#e6e6e2'][(h >>> 23) % 3], drop = o * rise / w, y1 = e - drop - 0.03, v1 = w + o + 0.05;
+    for (const s of [-1, 1]) {
+      m.detail.limb(f(-l - 0.15, s * v1, y1), f(l + 0.15, s * v1, y1 - 0.05), 0.06, 0.06, col, 5);
+      const u = (tie & 2 ? -1 : 1) * (l - 0.12), foot = groundAt(f(u, s * w, 0)[0], f(u, s * w, 0)[2]);
+      m.detail.limb(f(u, s * v1, y1 - 0.05), f(u, s * (w + 0.09), y1 - 0.42), 0.04, 0.04, col, 5);
+      m.detail.limb(f(u, s * (w + 0.09), y1 - 0.42), f(u, s * (w + 0.09), foot + 0.28), 0.04, 0.04, col, 5);
+    }
+  }
+  const pick = (h >>> 12) % 10;
+  if (pick < 3) { // a dish on the wall that sees the southern sky
+    const u = (h & 8 ? 1 : -1) * (l - 0.7), v = south * (w + 0.42), c = f(u, v, e - 0.55), d = [0.22, 0.5, 0.84], a = [0.967, 0, -0.253], b = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
+    const rim = (i) => { const t = i * Math.PI / 5; return [0, 1, 2].map((q) => c[q] + 0.4 * (Math.cos(t) * a[q] + Math.sin(t) * b[q]) + 0.07 * d[q]); };
+    for (let i = 0; i < 10; i++) m.detail.tri(rim(i), rim(i + 1), c, i % 2 ? '#d9dbd9' : '#cfd2d0');
+    m.detail.limb(f(u, south * w, e - 0.7), c, 0.025, 0.025, '#80868a', 4);
+    m.detail.limb([0, 1, 2].map((q) => c[q] - 0.3 * b[q]), [0, 1, 2].map((q) => c[q] + 0.42 * d[q]), 0.013, 0.013, '#80868a', 3);
+  } else if (pick < 5 && roof < 2) { // an aerial of the old kind above the ridge
+    const u = (h & 16 ? 1 : -1) * l * 0.45, top = e + rise + 2.3;
+    m.detail.limb(f(u, 0.12, e + rise - 0.2), f(u, 0.12, top), 0.025, 0.02, '#7d8286', 4);
+    m.detail.limb(f(u - 0.6, 0.12, top - 0.15), f(u + 0.6, 0.12, top - 0.15), 0.013, 0.013, '#90969a', 3);
+    for (let i = 0; i < 5; i++) { const q = u - 0.55 + i * 0.27, r = 0.42 - i * 0.05; m.detail.limb(f(q, 0.12 - r, top - 0.15), f(q, 0.12 + r, top - 0.15), 0.01, 0.01, '#90969a', 3); }
+  }
 }
 
 // `add(mesher, material, castShadow, receiveShadow)` puts a finished mesh into the world.
-export function addBuildings(data, add, height) {
+export async function addBuildings(data, add, height, send) {
   groundAt = height;
   const mats = getHouseMaterials();
   const layout = buildLayoutIndex(data);
 
   // Split village into 4 spatial quadrants around centre (-200, 400) for tight frustum culling.
   const cx = -200, cz = 400;
-  const quads = [[], [], [], []];
+  // On a phone squares of 450 m, one after the other (see lite.js).
+  const quads = LITE ? [] : [[], [], [], []], cell = new Map();
   for (let i = 0; i < data.buildings.length; i++) {
     const b = data.buildings[i];
-    const q = (b[0] >= cx ? 1 : 0) + (b[1] >= cz ? 2 : 0);
+    let q = (b[0] >= cx ? 1 : 0) + (b[1] >= cz ? 2 : 0);
+    if (LITE) {
+      const k = Math.floor(b[0] / 450) * 4096 + Math.floor(b[1] / 450);
+      if (!cell.has(k)) { cell.set(k, quads.length); quads.push([]); }
+      q = cell.get(k);
+    }
     quads[q].push([b, i]);
   }
 
@@ -503,5 +555,6 @@ export function addBuildings(data, add, height) {
     bucket.detail.far = 420; // in the light mode
     if (bucket.detail.p.length) add(bucket.detail, mats.trim, false, true);
     if (bucket.glass.p.length) add(bucket.glass, mats.glass, false, true);
+    await send();
   }
 }

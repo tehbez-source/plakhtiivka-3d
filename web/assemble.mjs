@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const out = await build({ entryPoints: [here('src/main.js')], bundle: true, minify: true, format: 'iife', write: false });
+const out = await build({ entryPoints: [here('src/main.js')], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false });
 const app = out.outputFiles[0].text.replaceAll('</script', '<\\/script');
 const scene = readFileSync(process.argv[3] || here('scene.json'), 'utf8').replaceAll('<', '\\u003c');
 const html = readFileSync(here('src/index.html'), 'utf8').replace('/*SCENE*/', () => scene).replace('/*APP*/', () => app);

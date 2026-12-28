@@ -4,7 +4,8 @@
 // Styles (scripts/fences.py, scripts/centre.py): 0 concrete panels, 1 metal pickets, 2 gate, 3 openwork concrete,
 // 4 mesh panels between concrete posts, 5 profiled sheet, 7 plastered wall, 8 church wall, 9 low whitewashed wall,
 // 10 low ornamental fence, 11 high concrete panels (cemetery), 12 low wall with cast ornament,
-// 13 white wall with oval openings (cemetery, towards the village), 14 between neighbouring yards. Looks follow photos of the village (data/photos/olx, data/photos/found_neon).
+// 13 white wall with oval openings (cemetery, towards the village), 14 between neighbouring yards, 16 and 17 low
+// pickets and low mesh round a front garden. Looks follow photos of the village (data/photos/olx, data/photos/found_neon).
 import * as THREE from 'three';
 import { Floats, Mesher, lambert, relief } from './mesher.js';
 import { LITE } from './device.js';
@@ -13,7 +14,7 @@ import { squares } from './lite.js';
 const PAINT = ['#4a5357', '#2f6b47', '#3f8f86', '#2f62a0', '#6e4236', '#c9ced0'];
 const WALL = ['#cdc8bb', '#a9adab', '#c2ab98', '#c3cabf', '#e4dfd2', '#b3bfca'];
 const POST = '#b7b0a2', PLINTH = '#a39c8e';
-const HEIGHT = { 0: 1.5, 1: 1.35, 2: 1.75, 3: 1.05, 4: 1.15, 5: 1.7, 7: 1.7, 8: 1.35, 9: 0.55, 10: 0.45, 11: 2.0, 12: 1.3, 13: 1.36, 14: 1.25 };
+const HEIGHT = { 0: 1.5, 1: 1.35, 2: 1.75, 3: 1.05, 4: 1.15, 5: 1.7, 7: 1.7, 8: 1.35, 9: 0.55, 10: 0.45, 11: 2.0, 12: 1.3, 13: 1.36, 14: 1.25, 16: 0.78, 17: 0.85 };
 const CELL = 500;
 const YARD = ['#8d9294', '#8d9294', '#7d8a86', '#8a7c69', '#7a6f61', '#5f7d70']; // three of mesh, three of boards
 
@@ -214,9 +215,9 @@ export function createFences(data, height) {
         if (wicket) post(mid[0], ang, 0.12, -0.4, h + 0.02, PAINT[c]);
         continue;
       } else {
-        const base = style === 10 ? 0.02 : style === 5 ? 0.12 : style === 3 ? 0.28 : 0.3;
-        if (style !== 10) wall(p, q, -0.6, base, 0.11, 0.1, style === 3 ? WALL[c] : PLINTH);
-        panel(p, q, u0, u1, base, h - base, style, style === 3 ? '#e6e3da' : PAINT[c]);
+        const base = style === 10 || style === 16 ? 0.05 : style === 17 ? 0.2 : style === 5 ? 0.12 : style === 3 ? 0.28 : 0.3;
+        if (style !== 10 && style !== 16) wall(p, q, -0.6, base, 0.11, 0.1, style === 3 ? WALL[c] : PLINTH);
+        panel(p, q, u0, u1, base, h - base, style === 16 ? 1 : style === 17 ? 4 : style, style === 3 ? '#e6e3da' : PAINT[c]);
         if (style === 3) wall(p, q, h, h + 0.08, 0.09, 0.09, '#eeebe2');
         if (style === 5) wall(p, q, h, h + 0.04, 0.03, 0.03, PAINT[c]);
       }
@@ -228,7 +229,9 @@ export function createFences(data, height) {
       if (i === n && joined) continue;
       if (i === 0 && before && before[5] === 2 && near([before[2], before[3]], [ax, az])) continue;
       if (i === n && after && after[5] === 2 && joined) continue;
-      if (style === 12) post(nodes[i], ang, 0.24, -0.6, h + 0.1, '#b9b5a8', '#cfcbbf');
+      if (style === 16) post(nodes[i], ang, 0.06, -0.4, h + 0.03, PAINT[c]);
+      else if (style === 17) post(nodes[i], ang, 0.13, -0.5, h + 0.06, POST, '#d8d3c6');
+      else if (style === 12) post(nodes[i], ang, 0.24, -0.6, h + 0.1, '#b9b5a8', '#cfcbbf');
       else if (style === 11) post(nodes[i], ang, 0.14, -0.6, h, '#94866d');
       else if (style === 0) post(nodes[i], ang, 0.2, -0.6, h + 0.06, '#d5cfc0');
       else if (style === 4) post(nodes[i], ang, 0.24, -0.6, h + 0.12, POST, '#cbc5b6');

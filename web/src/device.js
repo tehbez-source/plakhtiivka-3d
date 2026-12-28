@@ -19,6 +19,7 @@ addEventListener('pagehide', started); // leaving the page while it loads is no 
 // Memory after each part of the build, for memcheck.mjs: before and after the rubbish is cleared, MB.
 export const stages = [];
 export function stage(name) {
+  window.__stage?.(name);
   if (!window.gc || !performance.memory) return;
   const used = () => Math.round(performance.memory.usedJSHeapSize / 1e6), a = used();
   window.gc();

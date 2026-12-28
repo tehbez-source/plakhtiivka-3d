@@ -389,6 +389,51 @@ function buildLaundryGeo() {
   return b.toGeometry();
 }
 
+// Plants of the front gardens (scripts/frontyards.py). Blossoms are white and take the tint of the instance.
+function plant(b, stems) {
+  for (const [x, z, r, y0, y1, n, hex, top] of stems) {
+    const at = (t) => y0 + (y1 - y0) * t;
+    b.prism(x, z, r * 0.6, r, y0, at(0.42), n, hex, hex, false);
+    if (r > 0.3) { b.prism(x, z, r, r * 0.86, at(0.42), at(0.7), n, top || hex, hex, false); b.prism(x, z, r * 0.86, r * 0.42, at(0.7), y1, n, top || hex, top || hex); } // bushes are round
+    else b.prism(x, z, r, r * 0.55, at(0.42), y1, n, top || hex, top || hex);
+  }
+}
+// Kind 7: rose bush
+function buildRoseGeo() {
+  const b = new PropBuilder();
+  plant(b, [[0, 0, 0.27, 0.05, 0.62, 6, '#3f6630', '#4f7a39'], [0.2, 0.12, 0.17, 0.05, 0.45, 5, '#466e34', '#587f3e']]);
+  for (const [x, y, z, s] of [[0.05, 0.68, 0.02, 0.1], [-0.18, 0.55, 0.1, 0.085], [0.2, 0.52, 0.2, 0.085], [0.12, 0.6, -0.16, 0.08], [-0.1, 0.62, -0.14, 0.075], [-0.24, 0.42, -0.06, 0.07]]) b.box(x, y, z, s, s * 0.8, s, '#ffffff');
+  return b.toGeometry();
+}
+// Kind 8: mallows and other tall flowers by the wall
+function buildTallGeo() {
+  const b = new PropBuilder();
+  plant(b, [[0, 0, 0.24, 0.02, 0.34, 6, '#4a7336', '#5d8745']]);
+  for (const [x, z, h] of [[0.02, 0.03, 1.45], [0.16, -0.08, 1.2], [-0.15, 0.09, 1.05]]) {
+    b.box(x, h / 2, z, 0.025, h, 0.025, '#5e8045');
+    for (let k = 0; k < 5; k++) b.box(x + (k % 2 ? 0.045 : -0.045), h * (0.42 + 0.13 * k), z + (k % 3 - 1) * 0.04, 0.11 - k * 0.012, 0.08, 0.11 - k * 0.012, '#ffffff');
+  }
+  return b.toGeometry();
+}
+// Kind 9: a low row of marigolds or petunias
+function buildLowGeo() {
+  const b = new PropBuilder();
+  for (let k = 0; k < 4; k++) {
+    const x = -0.36 + k * 0.24, z = (k % 2 - 0.5) * 0.1;
+    plant(b, [[x, z, 0.13, 0.0, 0.2 + (k % 3) * 0.03, 5, '#426a2f', '#527c39']]);
+    b.box(x + 0.03, 0.25, z, 0.09, 0.05, 0.09, '#ffffff');
+    b.box(x - 0.06, 0.22, z + 0.06, 0.07, 0.05, 0.07, '#ffffff');
+  }
+  return b.toGeometry();
+}
+// Kind 10: lilac or snowball bush
+function buildBushGeo() {
+  const b = new PropBuilder();
+  plant(b, [[0, 0, 0.55, 0.1, 1.55, 7, '#48713a', '#5b8745'], [0.42, 0.2, 0.36, 0.1, 1.15, 6, '#416834', '#537d40'], [-0.34, 0.3, 0.34, 0.1, 1.25, 6, '#4c763c', '#5f8b49'], [0.05, -0.42, 0.33, 0.1, 1.05, 6, '#456d37', '#588344']]);
+  for (const [x, y, z] of [[0.3, 1.32, 0.1], [-0.3, 1.3, 0.2], [0.05, 1.62, 0.0], [0.48, 0.98, 0.42], [-0.15, 1.12, -0.5]]) b.prism(x, z, 0.07, 0.02, y - 0.1, y + 0.12, 5, '#ffffff', '#ffffff');
+  return b.toGeometry();
+}
+
 export function createYardProps(data, height) {
   const group = new THREE.Group();
   const sharedMat = lambert();
@@ -467,6 +512,10 @@ export function createYardProps(data, height) {
     buildChickenRunGeo(), // 4
     buildWaterTankGeo(),  // 5
     buildLaundryGeo(),    // 6
+    buildRoseGeo(),       // 7
+    buildTallGeo(),       // 8
+    buildLowGeo(),        // 9
+    buildBushGeo(),       // 10
   ];
 
   // Subtle variant tints per prop kind (benches painted blue/green/wood/terracotta; others gentle variation)
@@ -478,6 +527,10 @@ export function createYardProps(data, height) {
     ['#ffffff', '#f4efe6', '#ece8df', '#f7f1e6'], // 4 chicken run
     ['#ffffff', '#dde8f2', '#e4ece6', '#f0e6dc'], // 5 water tank / shower
     ['#ffffff', '#f6f6f2', '#eef2f6', '#faf4ee'], // 6 laundry line
+    ['#ff5a68', '#ffb3c0', '#fff6e6', '#ffd23c'], // 7 roses
+    ['#ff9ccb', '#e56ab0', '#ffffff', '#c78aff'], // 8 mallows
+    ['#ffa21f', '#ff7a1c', '#e85ab8', '#ffe14a'], // 9 marigolds, petunias
+    ['#d5b4ff', '#ffffff', '#e2c4ff', '#ffffff'], // 10 lilac, snowball
   ];
 
   const buckets = new Map();
@@ -506,6 +559,12 @@ export function createYardProps(data, height) {
   }
 
   const propMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  // only the blossoms take the colour of the plant, the leaves stay green
+  const plantMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  plantMat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <color_vertex>', 'vColor = color.rgb;\n#ifdef USE_INSTANCING_COLOR\nvColor *= min(color.r, min(color.g, color.b)) > 0.9 ? instanceColor.rgb : vec3(0.85 + 0.15 * instanceColor.g);\n#endif');
+  };
+  plantMat.userData.leaf = true;
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
@@ -516,7 +575,7 @@ export function createYardProps(data, height) {
     const cellZ = (+parts[2] + 0.5) * PROP_CELL;
     const n = list.length;
 
-    const mesh = new THREE.InstancedMesh(propGeos[kind], propMat, n);
+    const mesh = new THREE.InstancedMesh(propGeos[kind], kind > 6 ? plantMat : propMat, n);
     const ground = new Float32Array(n);
     const base = new Float32Array(n);
     const tints = propTints[kind];
@@ -550,6 +609,7 @@ export function createYardProps(data, height) {
     lod.addLevel(mesh, 0);
     const hideAt = (kind === 0 || kind === 3 || kind === 5) ? PROP_HIDE_TALL : PROP_HIDE_SMALL;
     lod.addLevel(emptyObj.clone(), hideAt);
+    lod.userData.summer = kind > 6; // under the snow there are no flowers (main.js)
     group.add(lod);
   }
 

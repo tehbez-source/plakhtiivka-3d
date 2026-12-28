@@ -187,17 +187,36 @@ export function getTreeMaterial(near = false) {
         '#include <color_vertex>',
         `vColor = color.rgb;
         #ifdef USE_INSTANCING_COLOR
-          vColor.rgb *= mix(mix(vec3(1.0), instanceColor.rgb, 0.14), instanceColor.rgb, aLeaf);
-        #endif`,
-      );
+          vColor.rgb *= mix(mix(vec3(1.0), instanceColor.rgb, 0.14), instanceColor.rgb, step(0.5, aLeaf));
+        #endif
+        vEver = aLeaf;
+        vCrown = position * 1.7;`,
+      )
+      .replace('#include <common>', '#include <common>\nvarying float vEver;\nvarying vec3 vCrown;');
+    // in winter the leaves are gone: what remains of a crown from afar is a grey haze of twigs
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vEver;\nvarying vec3 vCrown;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (vEver > 0.95 && uSnow > 0.3) {
+          #ifdef NEAR_TREES
+            discard; // the boughs stand open, cards of twigs are in tree-near.js
+          #endif
+          float twigs = 0.5 + 0.28 * sin(vMapUv.x * 61.0 + 5.0 * sin(vMapUv.y * 13.0)) + 0.28 * sin(vMapUv.x * 37.0 - vMapUv.y * 71.0 + 3.0 * sin(vMapUv.x * 9.0));
+          float blur = clamp((fwidth(vMapUv.x) + fwidth(vMapUv.y)) * 14.0, 0.0, 1.0);
+          float grain = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+          if (mix(twigs, grain, blur) < 0.5) discard;
+          diffuseColor.rgb = vec3(0.115, 0.098, 0.085) * (0.8 + 0.5 * twigs);
+        }`);
   };
   mat.userData.leaf = true;
+  mat.userData.snow = '(vEver > 0.5 && vEver < 0.95 ? 0.5 : 1.0)'; // needles let part of the snow fall
   cachedMat[near] = mat;
   return mat;
 }
 
 // ------------------------------------------------------------------ Geometry builder helpers
 // set while the detailed models are built: finer lobes, and a note of every lobe and tier for the leaves
+const EVER = 0.9; // aLeaf of what stays green in winter, 1 for leaves that fall, 0 for wood
 let detail = 1;
 let noted = null;
 
@@ -369,19 +388,19 @@ class TreeMeshBuilder {
     }
     for (let i = 0; i < segs; i++) {
       const p0 = bot[i], p1 = bot[i + 1], q1 = top[i + 1], q0 = top[i];
-      this.pushVert(...p0.p, ...p0.n, ...p0.c, ...p0.uv, 1);
-      this.pushVert(...q1.p, ...q1.n, ...q1.c, ...q1.uv, 1);
-      this.pushVert(...p1.p, ...p1.n, ...p1.c, ...p1.uv, 1);
+      this.pushVert(...p0.p, ...p0.n, ...p0.c, ...p0.uv, EVER);
+      this.pushVert(...q1.p, ...q1.n, ...q1.c, ...q1.uv, EVER);
+      this.pushVert(...p1.p, ...p1.n, ...p1.c, ...p1.uv, EVER);
       if (rTop > 0.04) {
-        this.pushVert(...p0.p, ...p0.n, ...p0.c, ...p0.uv, 1);
-        this.pushVert(...q0.p, ...q0.n, ...q0.c, ...q0.uv, 1);
-        this.pushVert(...q1.p, ...q1.n, ...q1.c, ...q1.uv, 1);
+        this.pushVert(...p0.p, ...p0.n, ...p0.c, ...p0.uv, EVER);
+        this.pushVert(...q0.p, ...q0.n, ...q0.c, ...q0.uv, EVER);
+        this.pushVert(...q1.p, ...q1.n, ...q1.c, ...q1.uv, EVER);
       }
       // Underside dark shadow cap so tier isn't hollow when walking underneath
       const cDark = [0.36, 0.42, 0.38];
-      this.pushVert(0, yBot + 0.15, 0, 0, -1, 0, ...cDark, 0.5, 0.5, 1);
-      this.pushVert(...p0.p, 0, -0.8, 0, ...cDark, ...p0.uv, 1);
-      this.pushVert(...p1.p, 0, -0.8, 0, ...cDark, ...p1.uv, 1);
+      this.pushVert(0, yBot + 0.15, 0, 0, -1, 0, ...cDark, 0.5, 0.5, EVER);
+      this.pushVert(...p0.p, 0, -0.8, 0, ...cDark, ...p0.uv, EVER);
+      this.pushVert(...p1.p, 0, -0.8, 0, ...cDark, ...p1.uv, EVER);
     }
   }
 
@@ -397,57 +416,96 @@ class TreeMeshBuilder {
   }
 }
 
-// ------------------------------------------------------------------ 7 Bessarabian species
-// All base trunk radii strictly < roads.js whitewash sleeve ([0.34, 0.29, 0.29, 0.22] ?? 0.25)
+// ------------------------------------------------------------------ species of the village
+// Shapes after photos of the village: walnuts and apricots fork low and carry round crowns from about two metres up,
+// with gaps where the sky shows between the boughs. Metres at scale 1; R must agree with CROWN in scripts/trees.py.
+//   H height, R crown radius, base bottom of the crown, fork where the trunk divides, r trunk radius (thinner than the
+//   whitewash of roads.js), prof radius of the crown from its bottom to its top, lump how uneven it is, core dark inside
+const SPEC = {
+  walnut: { H: 7.4, R: 3.1, base: 1.75, fork: 1.7, r: 0.25, limbs: 4, bark: '#8b857a', prof: [0.5, 0.86, 1, 0.98, 0.84, 0.55, 0.16], lump: 0.15, clumps: 27, core: 0.42 },
+  poplar: { H: 13.6, R: 1.35, base: 1.3, fork: 1.5, r: 0.23, limbs: 5, bark: '#7d776c', prof: [0.45, 0.8, 0.98, 1, 0.92, 0.72, 0.42, 0.08], lump: 0.13, clumps: 30, core: 0.68, upright: true },
+  fruit: { H: 4.3, R: 2.05, base: 1.05, fork: 0.85, r: 0.15, limbs: 4, bark: '#5d4b40', prof: [0.5, 0.88, 1, 0.94, 0.72, 0.4, 0.1], lump: 0.17, clumps: 19, core: 0.4 },
+  acacia: { H: 9.2, R: 2.9, base: 3.0, fork: 2.5, r: 0.2, limbs: 5, bark: '#574e46', prof: [0.32, 0.62, 0.86, 1, 0.96, 0.7, 0.24], lump: 0.24, clumps: 22, core: 0.24, lean: 0.25 },
+  willow: { H: 7.4, R: 3.1, base: 0.7, fork: 1.9, r: 0.22, limbs: 5, bark: '#6c6457', prof: [0.82, 0.95, 1, 0.98, 0.86, 0.6, 0.2], lump: 0.14, clumps: 28, core: 0.45, droop: 0.9 },
+  olive: { H: 5.2, R: 2.3, base: 1.1, fork: 1.0, r: 0.18, limbs: 4, bark: '#4d4139', prof: [0.48, 0.84, 1, 0.92, 0.72, 0.42, 0.12], lump: 0.22, clumps: 20, core: 0.36, lean: 0.35 },
+  shrub: { H: 2.5, R: 1.5, base: 0.1, fork: 0.05, r: 0.05, limbs: 6, bark: '#6a5a4a', prof: [0.7, 0.95, 1, 0.9, 0.68, 0.3], lump: 0.2, clumps: 14, core: 0.66 },
+};
 
-function buildWalnut(lod) {
-  const b = new TreeMeshBuilder();
-  const segs = lod === 0 ? 6 : 4;
-  b.limb([0, 0, 0], [0.08, 2.35, -0.05], 0.28, 0.21, segs, '#6d6258');
-  if (lod === 0) {
-    // Stout spreading boughs visible under the broad walnut dome
-    b.limb([0.06, 2.15, -0.04], [1.45, 4.1, 0.75], 0.14, 0.07, 4, '#665b50');
-    b.limb([0.06, 2.20, -0.04], [-1.5, 4.2, 0.55], 0.14, 0.07, 4, '#665b50');
-    b.limb([0.06, 2.10, -0.04], [0.15, 4.3, -1.45], 0.13, 0.07, 4, '#665b50');
-    b.limb([0.08, 2.30, -0.05], [-0.25, 4.9, 0.15], 0.14, 0.08, 4, '#665b50');
+// radius of the crown at t = 0 (bottom) .. 1 (top)
+const along = (prof, t) => { const q = Math.min(0.9999, Math.max(0, t)) * (prof.length - 1), i = Math.floor(q), f = q - i, w = f * f * (3 - 2 * f); return prof[i] * (1 - w) + prof[i + 1] * w; };
 
-    // Billowing multi-lobed broad walnut dome (~7.8m tall, ~6.8m wide)
-    b.lobe(0.0, 5.7, 0.0, 2.35, 1.95, 2.25, 7, 4, 1.1, 5.0, 4.6, { flatBot: 0.35, tintK: 1.06 });
-    b.lobe(1.75, 4.55, 0.95, 1.85, 1.48, 1.75, 6, 4, 2.4, 5.0, 4.6, { flatBot: 0.45, tintK: 1.0 });
-    b.lobe(-1.8, 4.65, 0.75, 1.9, 1.52, 1.7, 6, 4, 3.7, 5.0, 4.6, { flatBot: 0.45, tintK: 0.97 });
-    b.lobe(0.25, 4.75, -1.75, 1.85, 1.5, 1.75, 6, 4, 4.9, 5.0, 4.6, { flatBot: 0.45, tintK: 1.02 });
-    b.lobe(-1.15, 4.4, -1.35, 1.55, 1.3, 1.5, 5, 3, 6.2, 5.0, 4.6, { flatBot: 0.4, tintK: 0.93 });
-    b.lobe(1.35, 4.35, -1.15, 1.55, 1.32, 1.45, 5, 3, 7.5, 5.0, 4.6, { flatBot: 0.4, tintK: 0.96 });
-    b.lobe(-0.2, 4.2, 1.7, 1.65, 1.35, 1.55, 5, 3, 8.8, 5.0, 4.6, { flatBot: 0.5, tintK: 0.95 });
-  } else if (lod === 1) {
-    b.lobe(0, 5.4, 0, 2.65, 2.1, 2.55, 5, 3, 1.1, 5.0, 4.5, { flatBot: 0.4, tintK: 1.04 });
-    b.lobe(1.55, 4.45, 0.8, 1.8, 1.45, 1.7, 4, 3, 2.4, 5.0, 4.5, { flatBot: 0.4, tintK: 0.97 });
-    b.lobe(-1.5, 4.5, -0.7, 1.8, 1.45, 1.7, 4, 3, 3.7, 5.0, 4.5, { flatBot: 0.4, tintK: 0.95 });
-  } else {
-    b.lobe(0, 5.2, 0, 3.2, 2.35, 3.1, 4, 3, 1.1, 5.0, 4.5, { flatBot: 0.4 });
+function grow(name, lod) {
+  const o = SPEC[name], b = new TreeMeshBuilder(), deep = o.H - o.base, midY = o.base + deep * 0.5, near = !!noted;
+  let seed = 7 + name.length * 31 + o.clumps;
+  const rnd = mulberry32(seed), lean = o.lean || 0;
+  const axis = (y) => { const t = Math.max(0, (y - 1.3) / (o.H - 1.3)); return [lean * t * o.R * 0.5, lean * t * -o.R * 0.25]; };
+
+  // ---- wood: the trunk stands straight as far as the whitewash goes, then divides
+  const segs = near ? 7 : lod === 0 ? 5 : 3, crotch = [axis(o.fork)[0], o.fork, axis(o.fork)[1]], tips = [];
+  if (name !== 'shrub') b.limb([0, -0.1, 0], crotch, o.r, o.r * 0.78, segs, o.bark);
+  if (lod < 2) for (let i = 0; i < (lod ? 3 : o.limbs); i++) {
+    const w = i * 2.4 + rnd() * 0.7, top = o.upright ? 0.35 + 0.5 * i / o.limbs : 0.5 + 0.28 * rnd(), ty = o.base + deep * top;
+    const rad = o.R * along(o.prof, top) * (o.upright ? 0.45 : 0.62), end = [axis(ty)[0] + Math.cos(w) * rad, ty, axis(ty)[1] + Math.sin(w) * rad];
+    const bend = [crotch[0] + (end[0] - crotch[0]) * 0.55, crotch[1] + (end[1] - crotch[1]) * 0.42, crotch[2] + (end[2] - crotch[2]) * 0.55], r = o.r * (name === 'shrub' ? 0.8 : 0.56);
+    if (!near) { b.limb(crotch, end, r, r * 0.4, 3, o.bark); continue; }
+    b.limb([crotch[0], crotch[1] - o.r * 0.4, crotch[2]], bend, r, r * 0.72, 5, o.bark);
+    b.limb(bend, end, r * 0.72, r * 0.34, 4, o.bark);
+    // boughs and twigs off each limb
+    for (let k = 0; k < 4; k++) {
+      const f = 0.12 + k * 0.24, from = bend.map((v, n) => v + (end[n] - v) * f), a = w + (k % 2 ? 1 : -1) * (0.6 + rnd() * 0.7), h = Math.min(0.93, (from[1] - o.base) / deep + 0.1 + rnd() * 0.3), y = o.base + deep * h;
+      const R = o.R * along(o.prof, h) * 0.82, to = [axis(y)[0] + Math.cos(a) * R, y - (o.droop || 0) * 0.5, axis(y)[1] + Math.sin(a) * R];
+      b.limb(from, to, r * 0.36, r * 0.12, 3, o.bark);
+      tips.push(to);
+      for (let j = 0; j < 2; j++) {
+        const g = 0.45 + j * 0.3, p = from.map((v, n) => v + (to[n] - v) * g), l = o.R * 0.34;
+        b.limb(p, [p[0] + (rnd() - 0.5) * 2 * l, p[1] + (0.25 + rnd() * 0.6) * l * (o.droop ? -1 : 1), p[2] + (rnd() - 0.5) * 2 * l], r * 0.15, r * 0.05, 3, o.bark);
+      }
+    }
   }
+  // the leading shoot
+  if (lod === 0 && name !== 'shrub') b.limb(crotch, [axis(o.H * 0.86)[0], o.H * 0.86, axis(o.H * 0.86)[1]], o.r * 0.62, o.r * 0.12, near ? 5 : 3, o.bark);
+
+  // ---- foliage
+  if (near) {
+    // clumps of leaves over the crown; the gaps between them stay open
+    for (let i = 0; i < o.clumps; i++) {
+      const t = (i + 0.5) / o.clumps, h = 0.06 + 0.9 * (o.upright ? t : Math.pow(t, 0.85)), w = i * 2.39996, y = o.base + deep * h, q = along(o.prof, h), rc = o.R * (o.upright ? 0.42 : 0.3) * (0.74 + 0.46 * rnd());
+      const R = Math.max(0, o.R * q * (0.98 + o.lump * (rnd() - 0.5) * 2) - rc * 0.8), [ax, az] = axis(y);
+      noted.push({ cx: ax + Math.cos(w) * R, cy: Math.min(y, o.H - rc * 0.6), cz: az + Math.sin(w) * R, rx: rc, ry: rc * (o.droop ? 1.5 : o.upright ? 1.7 : 0.8), rz: rc, crownMidY: midY, crownH: deep, droop: (o.droop || 0) * 0.4, tintK: 1, open: name === 'acacia' ? 0.8 : 1 });
+    }
+    mass(b, o, axis, 8, 6, o.core, 0.62, 0.05);
+  } else if (lod === 0) mass(b, o, axis, 11, 8, 1, 1, o.lump);
+  else if (lod === 1) mass(b, o, axis, 7, 5, 1, 1, o.lump * 0.8);
+  else mass(b, o, axis, 5, 3, 1.04, 0.95, 0);
   return b.toGeometry();
 }
 
-function buildPoplar(lod) {
-  const b = new TreeMeshBuilder();
-  const segs = lod === 0 ? 5 : 4;
-  b.limb([0, 0, 0], [0, 4.8, 0], 0.23, 0.13, segs, '#766e64');
-  if (lod === 0) {
-    b.limb([0, 4.6, 0], [0, 9.2, 0], 0.13, 0.05, 4, '#766e64');
-    // Tall iconic Lombardy poplar flame/columnar silhouette (y=2.2..13.6)
-    b.lobe(0.0, 4.2, 0.0, 1.28, 2.15, 1.25, 6, 4, 1.5, 7.4, 10.5, { noiseAmp: 0.18, tintK: 0.90 });
-    b.lobe(0.18, 6.4, -0.14, 1.36, 2.35, 1.32, 6, 4, 2.8, 7.4, 10.5, { noiseAmp: 0.19, tintK: 0.98 });
-    b.lobe(-0.15, 8.6, 0.12, 1.22, 2.25, 1.18, 6, 4, 4.1, 7.4, 10.5, { noiseAmp: 0.17, pointTop: 0.25, tintK: 1.04 });
-    b.lobe(0.08, 10.7, -0.05, 0.95, 1.95, 0.92, 5, 3, 5.4, 7.4, 10.5, { noiseAmp: 0.15, pointTop: 0.45, tintK: 1.08 });
-    b.lobe(0.0, 12.3, 0.0, 0.56, 1.45, 0.55, 5, 3, 6.7, 7.4, 10.5, { noiseAmp: 0.12, pointTop: 0.72, tintK: 1.10 });
-  } else if (lod === 1) {
-    b.lobe(0, 5.6, 0, 1.38, 3.2, 1.34, 5, 3, 1.5, 7.5, 10.5, { tintK: 0.96 });
-    b.lobe(0, 10.1, 0, 1.08, 3.5, 1.05, 5, 3, 4.1, 7.5, 10.5, { pointTop: 0.65, tintK: 1.06 });
-  } else {
-    b.lobe(0, 7.8, 0, 1.38, 5.6, 1.35, 4, 3, 1.5, 7.5, 10.5, { pointTop: 0.55 });
+// The crown as one uneven body: hollows between the boughs are darker, the top is lighter.
+function mass(b, o, axis, nu, nv, size, light, lump) {
+  const deep = (o.H - o.base) * (size < 0.9 ? 0.8 : 1), y0 = o.base + (o.H - o.base - deep) * 0.55, ph = o.clumps;
+  const at = (iu, iv) => {
+    const t = 0.5 - 0.5 * Math.cos(iv / nv * Math.PI), a = (iu % nu) / nu * 2 * Math.PI + iv * 0.35, ends = iv === 0 || iv === nv;
+    const n = Math.sin(a * 3 + ph + t * 5) * 0.5 + Math.sin(a * 5 - ph * 1.7 + t * 9) * 0.35 + Math.sin(t * 13 + ph + a) * 0.35;
+    const R = ends ? 0 : o.R * size * along(o.prof, t) * (1 + lump * n), y = y0 + deep * (t + (ends ? 0 : lump * 0.16 * Math.sin(a * 4 + ph))) - (o.droop || 0) * 0.3 * (R / o.R) ** 2, [ax, az] = axis(y);
+    return { p: [ax + Math.cos(a) * R, y, az + Math.sin(a) * R], t, n: lump ? n : 0, u: iu / nu * 2.3 + ph * 0.17, v: 0.28 + iv / nv * 0.69 };
+  };
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], less = (p, q) => p.map((x, k) => x - q[k]);
+  const vert = (iu, iv) => {
+    const q = at(iu, iv), [ax, az] = axis(q.p[1]), out = [q.p[0] - ax, (q.t - 0.42) * o.R * 1.7, q.p[2] - az], l = Math.hypot(...out) || 1;
+    let n = out.map((x) => x / l);
+    if (iv > 0 && iv < nv) { // half the true surface, half a smooth ball: lumps catch the light softly
+      const f = cross(less(at(iu, iv + 1).p, at(iu, iv - 1).p), less(at(iu + 1, iv).p, at(iu + nu - 1, iv).p)), m = Math.hypot(...f) || 1;
+      n = n.map((x, k) => x * 0.5 + f[k] / m * 0.5);
+      const e = Math.hypot(...n) || 1; n = n.map((x) => x / e);
+    }
+    const c = (0.58 + 0.42 * q.t + 0.13 * q.n) * light;
+    return [...q.p, ...n, c * (0.97 + 0.05 * q.t), c * (0.99 + 0.03 * q.t), c * (1.01 - 0.06 * q.t), q.u, q.v, 1];
+  };
+  for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++) {
+    const p = vert(iu, iv), q = vert(iu + 1, iv), r = vert(iu + 1, iv + 1), s = vert(iu, iv + 1);
+    if (iv > 0) { b.pushVert(...p); b.pushVert(...r); b.pushVert(...q); }
+    if (iv < nv - 1) { b.pushVert(...p); b.pushVert(...s); b.pushVert(...r); }
   }
-  return b.toGeometry();
 }
 
 function buildConifer(lod) {
@@ -456,133 +514,34 @@ function buildConifer(lod) {
   b.limb([0, 0, 0], [0, 6.2, 0], 0.21, 0.05, segs, '#5a4334');
   if (lod === 0) {
     // 5 bushier, softer, overlapping spruce/thuja tiers (less sharp traffic-cone look)
-    b.coniferTier(1.35, 3.65, 2.35, 0.92, 7, 0.2, 8.2);
-    b.coniferTier(2.65, 4.95, 2.02, 0.78, 7, 0.75, 8.2);
-    b.coniferTier(3.95, 6.15, 1.65, 0.60, 6, 1.3, 8.2);
-    b.coniferTier(5.15, 7.25, 1.24, 0.40, 6, 1.85, 8.2);
-    b.coniferTier(6.25, 8.25, 0.80, 0.04, 5, 2.4, 8.2);
-    // Soft leafy spruce crown tip
-    b.lobe(0, 7.85, 0, 0.42, 0.75, 0.42, 5, 3, 2.9, 5.2, 6.5, { pointTop: 0.6, tintK: 1.04 });
+    b.coniferTier(0.55, 2.4, 1.72, 0.95, 7, 0.2, 8.2);
+    b.coniferTier(1.6, 3.6, 1.56, 0.80, 7, 0.75, 8.2);
+    b.coniferTier(2.75, 4.7, 1.34, 0.66, 7, 1.3, 8.2);
+    b.coniferTier(3.9, 5.8, 1.1, 0.5, 6, 1.85, 8.2);
+    b.coniferTier(5.0, 6.9, 0.84, 0.33, 6, 2.4, 8.2);
+    b.coniferTier(6.15, 8.25, 0.56, 0.04, 5, 2.9, 8.2);
   } else if (lod === 1) {
-    b.coniferTier(1.4, 4.2, 2.3, 0.75, 5, 0.2, 8.2);
-    b.coniferTier(3.3, 6.2, 1.75, 0.45, 5, 0.8, 8.2);
-    b.coniferTier(5.2, 8.2, 1.15, 0.03, 5, 1.4, 8.2);
+    b.coniferTier(0.6, 3.6, 1.7, 0.7, 5, 0.2, 8.2);
+    b.coniferTier(2.7, 5.9, 1.3, 0.4, 5, 0.8, 8.2);
+    b.coniferTier(4.9, 8.2, 0.85, 0.03, 5, 1.4, 8.2);
   } else {
-    b.coniferTier(1.4, 8.2, 2.25, 0.03, 4, 0.2, 8.2);
+    b.coniferTier(0.6, 8.2, 1.68, 0.03, 4, 0.2, 8.2);
   }
   return b.toGeometry();
 }
 
-function buildFruit(lod) {
-  const b = new TreeMeshBuilder();
-  const segs = lod === 0 ? 5 : 4;
-  // Low crooked orchard trunk splitting into 3 open limbs
-  b.limb([0, 0, 0], [0.12, 1.45, 0.05], 0.16, 0.12, segs, '#584438');
-  if (lod === 0) {
-    b.limb([0.11, 1.35, 0.04], [1.05, 2.65, 0.55], 0.08, 0.04, 4, '#564336');
-    b.limb([0.11, 1.38, 0.04], [-0.95, 2.75, 0.45], 0.08, 0.04, 4, '#564336');
-    b.limb([0.11, 1.32, 0.04], [-0.05, 2.7, -1.0], 0.08, 0.04, 4, '#564336');
-    // Airy rounded-umbrella orchard crown (apricot/cherry/plum/apple)
-    b.lobe(0.05, 3.65, 0.0, 1.45, 1.12, 1.4, 6, 4, 2.1, 3.2, 2.8, { flatBot: 0.3, tintK: 1.06 });
-    b.lobe(1.18, 3.05, 0.62, 1.18, 0.92, 1.12, 5, 3, 3.4, 3.2, 2.8, { flatBot: 0.35, tintK: 1.0 });
-    b.lobe(-1.12, 3.12, 0.55, 1.2, 0.95, 1.1, 5, 3, 4.7, 3.2, 2.8, { flatBot: 0.35, tintK: 0.96 });
-    b.lobe(-0.12, 3.1, -1.15, 1.18, 0.92, 1.15, 5, 3, 6.0, 3.2, 2.8, { flatBot: 0.35, tintK: 1.01 });
-    b.lobe(0.15, 2.85, 1.05, 0.98, 0.82, 0.95, 5, 3, 7.3, 3.2, 2.8, { flatBot: 0.4, tintK: 0.94 });
-  } else if (lod === 1) {
-    b.lobe(0.05, 3.35, 0, 1.85, 1.35, 1.8, 5, 3, 2.1, 3.2, 2.8, { flatBot: 0.35, tintK: 1.03 });
-    b.lobe(1.0, 2.95, 0.55, 1.15, 0.92, 1.1, 4, 3, 3.4, 3.2, 2.8, { flatBot: 0.35, tintK: 0.96 });
-  } else {
-    b.lobe(0.05, 3.2, 0, 2.05, 1.45, 2.0, 4, 3, 2.1, 3.2, 2.8, { flatBot: 0.35 });
+// Thuja of the cemetery and of the church: a dense flame that starts at the ground.
+function buildThuja(lod) {
+  const b = new TreeMeshBuilder(), o = { H: 5.0, R: 0.95, base: 0.12, clumps: 9, prof: [0.72, 0.98, 1, 0.9, 0.7, 0.42, 0.08] };
+  b.limb([0, 0, 0], [0, 0.8, 0], 0.1, 0.09, 4, '#5f5043');
+  const from = b.leaf.length;
+  if (noted) for (let i = 0; i < 26; i++) { // sprays that stand up along the body
+    const t = (i + 0.5) / 26, y = o.base + 0.25 + (o.H - 0.7) * t, w = i * 2.39996, R = o.R * along(o.prof, t) * 0.8;
+    noted.push({ cx: Math.cos(w) * R, cy: y, cz: Math.sin(w) * R, rx: 0.26, ry: 0.55, rz: 0.26, crownMidY: 2.5, crownH: 5, droop: 0, tintK: 1, spray: true });
   }
-  return b.toGeometry();
-}
-
-function buildAcacia(lod) {
-  const b = new TreeMeshBuilder();
-  const segs = lod === 0 ? 6 : 4;
-  // Tall gracefully curving dark fissured locust trunk + high open V-forked boughs
-  b.limb([0, 0, 0], [-0.15, 2.8, 0.12], 0.20, 0.14, segs, '#524941');
-  if (lod === 0) {
-    b.limb([-0.14, 2.65, 0.11], [1.45, 5.2, 0.65], 0.10, 0.05, 4, '#4e453d');
-    b.limb([-0.14, 2.70, 0.11], [-1.55, 5.5, -0.55], 0.10, 0.05, 4, '#4e453d');
-    b.limb([-0.14, 2.72, 0.11], [0.25, 5.8, -1.25], 0.09, 0.05, 4, '#4e453d');
-    b.limb([-0.14, 2.75, 0.11], [-0.45, 5.0, 1.35], 0.09, 0.05, 4, '#4e453d');
-
-    // Fuller, organically merged, airy spreading acacia umbrella canopy
-    b.lobe(0.1, 6.75, -0.15, 2.25, 1.38, 2.1, 6, 3, 0.7, 5.7, 4.0, { flatBot: 0.42, noiseAmp: 0.20, tintK: 1.08 });
-    b.lobe(1.75, 5.65, 0.80, 1.90, 1.22, 1.75, 6, 3, 2.0, 5.7, 4.0, { flatBot: 0.45, noiseAmp: 0.20, tintK: 1.02 });
-    b.lobe(-1.75, 5.90, -0.60, 1.98, 1.26, 1.80, 6, 3, 3.3, 5.7, 4.0, { flatBot: 0.45, noiseAmp: 0.20, tintK: 1.04 });
-    b.lobe(0.30, 6.10, -1.55, 1.80, 1.18, 1.65, 5, 3, 4.6, 5.7, 4.0, { flatBot: 0.45, noiseAmp: 0.18, tintK: 0.99 });
-    b.lobe(-0.50, 5.35, 1.55, 1.75, 1.15, 1.65, 5, 3, 5.9, 5.7, 4.0, { flatBot: 0.45, noiseAmp: 0.18, tintK: 0.94 });
-    b.lobe(1.10, 4.95, -0.95, 1.48, 1.05, 1.40, 5, 3, 7.2, 5.7, 4.0, { flatBot: 0.42, noiseAmp: 0.18, tintK: 0.91 });
-  } else if (lod === 1) {
-    b.lobe(0.1, 6.3, 0, 2.55, 1.5, 2.4, 5, 3, 0.7, 5.7, 4.0, { flatBot: 0.45, tintK: 1.04 });
-    b.lobe(-1.55, 5.6, 0.7, 1.75, 1.15, 1.65, 4, 3, 2.0, 5.7, 4.0, { flatBot: 0.45, tintK: 0.97 });
-    b.lobe(1.5, 5.45, -0.7, 1.7, 1.1, 1.6, 4, 3, 3.3, 5.7, 4.0, { flatBot: 0.45, tintK: 0.95 });
-  } else {
-    b.lobe(0, 6.0, 0, 3.05, 1.75, 2.9, 4, 3, 0.7, 5.7, 4.0, { flatBot: 0.45 });
-  }
-  return b.toGeometry();
-}
-
-function buildWillow(lod) {
-  const b = new TreeMeshBuilder();
-  const segs = lod === 0 ? 6 : 4;
-  // Slightly leaning thick willow trunk + overarching boughs
-  b.limb([0, 0, 0], [0.35, 2.45, 0.15], 0.21, 0.16, segs, '#6c6457');
-  if (lod === 0) {
-    b.limb([0.33, 2.35, 0.14], [1.85, 4.5, 0.8], 0.11, 0.06, 4, '#675f52');
-    b.limb([0.33, 2.35, 0.14], [-1.55, 4.6, 0.9], 0.11, 0.06, 4, '#675f52');
-    b.limb([0.33, 2.35, 0.14], [0.25, 4.8, -1.6], 0.11, 0.06, 4, '#675f52');
-
-    // Upper arched fountain dome
-    b.lobe(0.25, 5.85, 0.1, 2.6, 1.75, 2.55, 6, 4, 1.8, 4.2, 5.4, { droop: 0.45, tintK: 1.07 });
-    // 7 hanging weeping curtain-fronds cascading around the perimeter
-    const nCurtains = 7;
-    for (let i = 0; i < nCurtains; i++) {
-      const a = (i / nCurtains) * Math.PI * 2 + 0.3;
-      const rad = 2.15 + (i % 2) * 0.44;
-      const fx = 0.25 + Math.cos(a) * rad;
-      const fz = 0.1 + Math.sin(a) * rad;
-      const fh = 2.0 + (i % 3) * 0.28;
-      const fy = 3.50 - (i % 2) * 0.28;
-      b.lobe(fx, fy, fz, 1.02, fh, 0.98, 5, 4, 3.1 + i * 1.1, 4.2, 5.4, {
-        noiseAmp: 0.16,
-        droop: 0.62,
-        tintK: 0.94 + (i % 3) * 0.05,
-      });
-    }
-  } else if (lod === 1) {
-    b.lobe(0.2, 5.1, 0.1, 2.95, 2.25, 2.85, 5, 3, 1.8, 4.2, 5.4, { droop: 0.72, tintK: 1.04 });
-    b.lobe(0.2, 3.3, 0.1, 2.6, 1.75, 2.55, 5, 3, 3.2, 4.2, 5.4, { droop: 0.5, tintK: 0.94 });
-  } else {
-    b.lobe(0.2, 4.3, 0.1, 3.3, 2.85, 3.2, 4, 3, 1.8, 4.2, 5.4, { droop: 0.65 });
-  }
-  return b.toGeometry();
-}
-
-function buildRussianOlive(lod) {
-  const b = new TreeMeshBuilder();
-  const segs = lod === 0 ? 5 : 4;
-  // Gnarled leaning dark steppe trunk
-  b.limb([0, 0, 0], [-0.28, 1.75, 0.18], 0.19, 0.13, segs, '#4d4139');
-  if (lod === 0) {
-    b.limb([-0.26, 1.65, 0.17], [0.95, 3.15, 0.65], 0.09, 0.05, 4, '#4a3e36');
-    b.limb([-0.26, 1.68, 0.17], [-1.25, 3.35, -0.45], 0.09, 0.05, 4, '#4a3e36');
-    b.limb([-0.26, 1.62, 0.17], [0.15, 3.25, -1.05], 0.08, 0.04, 4, '#4a3e36');
-
-    // Windswept asymmetric silvery-sage crown
-    b.lobe(-0.15, 4.25, 0.05, 1.65, 1.25, 1.55, 6, 3, 2.7, 3.7, 3.2, { noiseAmp: 0.22, flatBot: 0.35, tintK: 1.05 });
-    b.lobe(1.25, 3.55, 0.72, 1.32, 1.02, 1.25, 5, 3, 4.0, 3.7, 3.2, { noiseAmp: 0.22, flatBot: 0.35, tintK: 0.98 });
-    b.lobe(-1.45, 3.75, -0.42, 1.4, 1.1, 1.3, 5, 3, 5.3, 3.7, 3.2, { noiseAmp: 0.22, flatBot: 0.35, tintK: 1.01 });
-    b.lobe(0.25, 3.5, -1.2, 1.28, 0.98, 1.2, 5, 3, 6.6, 3.7, 3.2, { noiseAmp: 0.20, flatBot: 0.4, tintK: 0.94 });
-    b.lobe(-0.5, 3.15, 1.15, 1.12, 0.88, 1.08, 5, 3, 7.9, 3.7, 3.2, { noiseAmp: 0.20, flatBot: 0.4, tintK: 0.92 });
-  } else if (lod === 1) {
-    b.lobe(-0.1, 3.85, 0.05, 2.05, 1.45, 1.95, 5, 3, 2.7, 3.7, 3.2, { flatBot: 0.35, tintK: 1.02 });
-    b.lobe(1.15, 3.4, 0.65, 1.25, 1.0, 1.2, 4, 3, 4.0, 3.7, 3.2, { flatBot: 0.35, tintK: 0.96 });
-  } else {
-    b.lobe(-0.1, 3.7, 0.05, 2.35, 1.65, 2.25, 4, 3, 2.7, 3.7, 3.2, { flatBot: 0.35 });
-  }
+  const [u, v] = [[10, 8], [7, 5], [5, 3]][lod];
+  mass(b, o, () => [0, 0], u, v, 0.96, 1, lod === 2 ? 0 : 0.07);
+  for (let i = from; i < b.leaf.length; i++) b.leaf[i] = EVER;
   return b.toGeometry();
 }
 
@@ -611,14 +570,16 @@ function buildBirch(lod) {
 }
 
 const BUILDERS = [
-    buildWalnut,       // 0: walnut / mature broadleaf
-    buildPoplar,       // 1: Lombardy poplar
-    buildConifer,      // 2: spruce / thuja conifer
-    buildFruit,        // 3: apricot / cherry / plum / apple orchard tree
-    buildAcacia,       // 4: black locust / white acacia
-    buildWillow,       // 5: weeping willow
-    buildRussianOlive, // 6: Russian olive / mulberry
-    buildBirch,        // 7: silver birch
+  (lod) => grow('walnut', lod),   // 0: walnut / mature broadleaf
+  (lod) => grow('poplar', lod),   // 1: Lombardy poplar
+  buildConifer,                   // 2: spruce
+  (lod) => grow('fruit', lod),    // 3: apricot / cherry / plum / apple
+  (lod) => grow('acacia', lod),   // 4: black locust
+  (lod) => grow('willow', lod),   // 5: weeping willow
+  (lod) => grow('olive', lod),    // 6: Russian olive / mulberry
+  buildBirch,                     // 7: silver birch
+  (lod) => grow('shrub', lod),    // 8: lilac, elder, young shoots
+  buildThuja,                     // 9: thuja
 ];
 
 // Clusters of leaves over the lobes, boughs of needles round the tiers of conifers.
@@ -640,15 +601,20 @@ function leafCards(notes) {
   const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
   const unit = (p) => { const l = Math.hypot(...p) || 1; return p.map((x) => x / l); };
   for (const o of lobes) {
-    if (o.rx < 0.5) continue;
-    const n = Math.round(9 + 7.5 * (o.rx * o.ry + o.ry * o.rz + o.rx * o.rz));
+    if (o.spray) {
+      const w = Math.atan2(o.cz, o.cx), len = o.ry;
+      for (let i = 0; i < 2; i++) { const a = w + 0.5 * Math.PI + (rnd() - 0.5) * 1.2; card([o.cx, o.cy + i * 0.16, o.cz], [Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4], [Math.cos(w) * 0.12, len, Math.sin(w) * 0.12], unit([Math.cos(w), 0.45, Math.sin(w)]), 0.66 + 0.3 * o.cy / 5 + 0.16 * rnd(), rnd() < 0.5 ? 0 : 0.5, 0); }
+      continue;
+    }
+    if (o.rx < 0.3) continue;
+    const n = Math.round((o.open || 1) * (8 + 9 * (o.rx * o.ry + o.ry * o.rz + o.rx * o.rz)));
     for (let i = 0; i < n; i++) {
       const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), w = i * 2.39996 + o.cx * 3;
       const d = [Math.cos(w) * r, y, Math.sin(w) * r];
       const p = [o.cx + d[0] * o.rx * 0.97, o.cy + d[1] * o.ry * 0.97 - o.droop * r * r * (0.6 + 0.4 * (1 - y)), o.cz + d[2] * o.rz * 0.97];
       // not in the inside of the crown
-      if (lobes.some((q) => q !== o && ((p[0] - q.cx) / q.rx) ** 2 + ((p[1] - q.cy) / q.ry) ** 2 + ((p[2] - q.cz) / q.rz) ** 2 < 0.62)) continue;
-      const size = 0.46 + 0.22 * rnd();
+      if (lobes.some((q) => q !== o && ((p[0] - q.cx) / q.rx) ** 2 + ((p[1] - q.cy) / q.ry) ** 2 + ((p[2] - q.cz) / q.rz) ** 2 < 0.45)) continue;
+      const size = Math.min(0.46, 0.3 + o.rx * 0.22) + 0.18 * rnd();
       const tilt = unit([d[0] + (rnd() - 0.5) * 1.1, d[1] + (rnd() - 0.5) * 1.1, d[2] + (rnd() - 0.5) * 1.1]);
       const a = unit(cross(tilt, [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5])), b = cross(tilt, a);
       const nn = unit([d[0] * 0.68 + p[0] * 0.18, d[1] * 0.72 + (p[1] - o.crownMidY) / Math.max(o.crownH, 1) * 0.55, d[2] * 0.68 + p[2] * 0.18]);
@@ -703,6 +669,8 @@ export const SPECIES_TINTS = [
   ['#6a9542', '#78a14a', '#5f893b', '#83a851', '#739845'],            // 3 fruit (bright warm orchard green)
   ['#6d9442', '#7ba04c', '#60883b', '#84a652', '#739846'],            // 4 acacia (lacy sunlit steppe yellow-green)
   ['#78994d', '#86a458', '#6d8f47', '#8ea860'],                       // 5 willow (silvery-chartreuse cascade)
-  ['#7b9575', '#87a181', '#708a6b', '#8ea486'],                       // 6 Russian olive (distinctive silvery sage!)
+  ['#5f8240', '#6b8d48', '#567a3b', '#64873f', '#7b9575'],          // 6 mulberry, now and then a silvery Russian olive
   ['#7d9c4a', '#8aa856', '#728f42', '#95b060'],                       // 7 birch (light, yellowish)
+  ['#5f8640', '#6d9348', '#55793a', '#7a9a55', '#64804a'],            // 8 shrubs
+  ['#3f6a3e', '#4a7746', '#375f3a', '#547f4a'],                       // 9 thuja
 ];

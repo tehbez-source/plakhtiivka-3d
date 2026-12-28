@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LITE, LEVEL, started, stage, stages } from './device.js';
-import { dropCopies } from './lite.js';
+import { sender } from './lite.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { relief } from './mesher.js';
 import { createWorld, setRelief } from './world.js';
@@ -50,7 +50,11 @@ scene.add(hemi, sun, sun.target);
 stage('scene');
 const terrain = createTerrain(data);
 stage('ground');
-const { world, outline, trees, lamps } = createWorld(data, terrain);
+const toCard = LITE ? sender(renderer) : null;
+const { world, outline, trees, lamps } = await createWorld(data, terrain, (part, keep) => {
+  lightWindows(part, data);
+  if (LITE) { toCard(part, keep); relief.length = 0; }
+});
 stage('gardens, trees');
 const holiday = createHoliday(data, terrain.height);
 world.add(holiday);
@@ -627,7 +631,6 @@ function placeSun() {
   sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 4000);
 }
 
-lightWindows(world, data);
 {
   const xs = data.boundary.map((p) => p[0]), zs = data.boundary.map((p) => p[1]);
   streetLight(lamps.userData.places, { x0: Math.min(...xs) - 60, z0: Math.min(...zs) - 60, x1: Math.max(...xs) + 60, z1: Math.max(...zs) + 60 });
@@ -637,7 +640,6 @@ let shadeAge = 0, shadeKey = '';
 if (LITE) { // heights ×2 and ×3 need a second copy of everything
   document.querySelector('[data-relief]').parentNode.style.display = 'none';
   relief.length = 0;
-  dropCopies(world, [trees]);
   stage('all');
   renderer.shadowMap.autoUpdate = false;
 }
@@ -716,7 +718,7 @@ if (hash === 'test') { // hooks for movecheck.mjs
 
 const clock = new THREE.Clock();
 let loaded = !LITE;
-terrain.ready.then(() => { loaded = true; for (const t of data.textures) t.data = ''; });
+terrain.ready().then(() => { loaded = true; for (const t of data.textures) t.data = ''; });
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (flight) {

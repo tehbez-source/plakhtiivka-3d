@@ -64,7 +64,7 @@ export function createTrees(data, height) {
       // Keep horizontal base scale compatible with roads.js whitewash (s * 0.85)
       const sx = s * (0.82 + rnd() * 0.07);
       // height from the canopy map, kept within shapes the model can take
-      const sy = THREE.MathUtils.clamp((h + 0.16) / tall[kind], s * 0.6, s * 1.75) * (0.95 + rnd() * 0.1);
+      const sy = THREE.MathUtils.clamp((h + 0.16) / tall[kind], s * 0.42, s * 2.2) * (0.96 + rnd() * 0.08);
       const sz = s * (0.82 + rnd() * 0.07);
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();

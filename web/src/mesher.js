@@ -39,14 +39,14 @@ export class Mesher {
 
   reserve(n) {
     if (n <= this.room) return;
-    this.room = Math.max(n, Math.ceil(this.room * 1.5), 96);
+    this.room = this.room ? Math.max(n, Math.ceil(this.room * 1.5), 96) : n;
     this.P = grown(this.P, this.room * 3); this.G = grown(this.G, this.room); this.C = grown(this.C, this.room * 4); this.N = grown(this.N, this.room * 4);
     if (this.U) this.U = grown(this.U, this.room * 2);
   }
 
   // One corner; the colour is in tmp, k makes it lighter or darker.
   put(v, k = 1, u = 0, w = 0) {
-    if (this.n >= this.room) this.reserve(this.n + 1);
+    if (this.n >= this.room) this.reserve(Math.max(this.n + 1, 96));
     const i = this.n++, c = this.C;
     this.P[i * 3] = v[0]; this.P[i * 3 + 1] = v[1]; this.P[i * 3 + 2] = v[2];
     c[i * 4] = Math.min(tmp.r * k, 1) * FULL + 0.5; c[i * 4 + 1] = Math.min(tmp.g * k, 1) * FULL + 0.5; c[i * 4 + 2] = Math.min(tmp.b * k, 1) * FULL + 0.5;
@@ -188,7 +188,7 @@ export class Mesher {
   }
 
   build(material) {
-    const n = this.n, geo = new THREE.BufferGeometry(), P = this.P.slice(0, n * 3), N = this.N.slice(0, n * 4);
+    const n = this.n, geo = new THREE.BufferGeometry(), cut = (a, m) => (a.length === m ? a : a.slice(0, m)), P = cut(this.P, n * 3), N = cut(this.N, n * 4);
     for (let t = 0; t < n; t += 3) {
       const o = t * 3, ax = P[o], ay = P[o + 1], az = P[o + 2], bx = P[o + 3] - ax, by = P[o + 4] - ay, bz = P[o + 5] - az, cx = P[o + 6] - ax, cy = P[o + 7] - ay, cz = P[o + 8] - az;
       let x = by * cz - bz * cy, y = bz * cx - bx * cz, z = bx * cy - by * cx;
@@ -201,10 +201,10 @@ export class Mesher {
     }
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(N, 4, true));
-    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(this.C.slice(0, n * 4), 4), 3, 0, true));
-    if (this.U) geo.setAttribute('uv', new THREE.BufferAttribute(this.U.slice(0, n * 2), 2));
+    geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(cut(this.C, n * 4), 4), 3, 0, true));
+    if (this.U) geo.setAttribute('uv', new THREE.BufferAttribute(cut(this.U, n * 2), 2));
     geo.computeBoundingSphere();
-    relief.push({ geo, ground: this.G.slice(0, n) });
+    relief.push({ geo, ground: cut(this.G, n) });
     this.P = this.C = this.N = this.G = this.U = null; // the arrays with their spare room are not needed any more
     return new THREE.Mesh(geo, material);
   }

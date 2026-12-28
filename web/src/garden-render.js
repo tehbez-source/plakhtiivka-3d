@@ -108,6 +108,29 @@ const PLOT_SHADER_PAINT = /* glsl */`
       vec3 earth = vec3(0.40, 0.33, 0.23) * (1.0 + clod * 0.25 + patchN * 0.20);
       vec3 grass = vec3(0.22, 0.32, 0.11);
       c = mix(grass, earth, smoothstep(0.05, 0.28, edge));
+    } else if (kind == 13) {
+      // front garden: dug black soil, raked
+      float hw = vPlot.w, edge = hw - abs(v), rag = gNoise(vec2(u * 1.7, v * 2.2)) * 0.16;
+      if (edge < rag) discard;
+      c = soilDark * (1.05 + 0.18 * sin(v * 21.0 + 2.0 * gNoise(vec2(u, v) * 2.0)) * fine + 0.5 * clod);
+    } else if (kind == 14 || kind == 16) {
+      if (kind == 16) { if (sd < 0.15 + 0.7 * gNoise(vec2(u, v) * 2.3)) discard; sd = 0.4; }
+      // concrete of a yard, poured in fields of about 3 by 2 metres; every field a little different, worn and cracked
+      vec2 field = floor(vec2(u / 3.0, v / 2.0)), f = fract(vec2(u / 3.0, v / 2.0));
+      float tone = gHash(field + sd * 91.0), gap = min(min(f.x, 1.0 - f.x) * 3.0, min(f.y, 1.0 - f.y) * 2.0);
+      float stain = gNoise(vec2(u, v) * 0.55 + sd * 40.0), speck = gNoise(vec2(u, v) * 19.0);
+      c = vec3(0.42, 0.403, 0.362) * (0.88 + 0.16 * tone + 0.24 * (stain - 0.5) + 0.14 * (speck - 0.5) * fine);
+      float crack = abs(gNoise(vec2(u, v) * 0.9 + sd * 7.0) - 0.5) + 0.02 * gNoise(vec2(u, v) * 9.0);
+      c *= 1.0 - 0.38 * (1.0 - smoothstep(0.004, 0.016, crack)) * fine * step(0.45, tone);
+      c = mix(c, vec3(0.2, 0.2, 0.13), (1.0 - smoothstep(0.012, 0.045, gap)) * 0.75 * mid);
+      c = mix(c, vec3(0.36, 0.31, 0.22), smoothstep(0.62, 0.85, gNoise(vec2(u, v) * 0.33 + sd * 23.0)) * 0.5);
+    } else if (kind == 15 || kind == 17) {
+      if (kind == 17) { if (sd < 0.1 + 0.85 * gNoise(vec2(u, v) * 1.9)) discard; sd = 0.4; }
+      // trodden earth with fine gravel and tufts of grass
+      float grit = gNoise(vec2(u, v) * 23.0), worn = gNoise(vec2(u, v) * 0.5 + sd * 31.0);
+      c = vec3(0.43, 0.365, 0.262) * (0.92 + 0.22 * (worn - 0.5) + 0.3 * (grit - 0.5) * fine);
+      float tuft = smoothstep(0.66, 0.8, gNoise(vec2(u, v) * 1.3 + sd * 11.0));
+      c = mix(c, vec3(0.2, 0.28, 0.1) * (0.8 + 0.5 * grit), tuft * 0.55);
     } else {
       // Compacted courtyard apron (kind == 12)
       float hw = vPlot.w;
@@ -214,9 +237,39 @@ function buildDrapedSurfaces(data, height) {
   const ypaths = data.ypaths || [];
   for (let i = 0; i < ypaths.length; i++) {
     const [cx, cz, L, W, ang, style] = ypaths[i];
-    const kind = style === 0 ? 10 : (style === 1 ? 11 : 12);
+    const kind = style === 0 ? 10 : (style === 1 ? 11 : style === 3 ? 13 : 12);
     const lift = style === 0 ? 0.19 : (style === 1 ? 0.16 : 0.15);
     addDrapedRect(cx, cz, L, W, ang, kind, 1, W * 0.5, lift + (i % 3) * 0.003);
+  }
+
+  // the hard ground of the yards, outlines from the picture (scripts/frontyards.py)
+  for (const [kind, ang, cx, cz, ...rings] of data.courts || []) {
+    const c = Math.cos(ang), s = Math.sin(ang), all = rings.map((r) => Array.from({ length: r.length / 2 }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])));
+    const seed = Math.abs(Math.sin(cx * 12.9 + cz * 78.2)), corner = (p) => {
+      const x = cx + p.x, z = cz + p.y, y = height(x, z);
+      pos.push(x, y + (kind ? 0.1 : 0.125), z);
+      ground.push(y);
+      plotAttr.push(p.x * c + p.y * s, -p.x * s + p.y * c, 14 + kind, seed);
+    };
+    const lay = (p, q, r, deep) => { // long triangles are halved, so that the sheet follows the ground
+      const a = p.distanceTo(q), b = q.distanceTo(r), d = r.distanceTo(p), m = Math.max(a, b, d);
+      if (m > 7 && deep < 6) {
+        const [k, l, o] = m === a ? [p, q, r] : m === b ? [q, r, p] : [r, p, q], h = k.clone().add(l).multiplyScalar(0.5);
+        lay(k, h, o, deep + 1); lay(h, l, o, deep + 1);
+      } else { corner(p); corner(r); corner(q); }
+    };
+    if (THREE.ShapeUtils.isClockWise(all[0])) all[0].reverse();
+    for (const h of all.slice(1)) if (!THREE.ShapeUtils.isClockWise(h)) h.reverse();
+    const pts = all.flat();
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(all[0], all.slice(1))) lay(pts[i], pts[j], pts[k], 0);
+    if (!LITE) for (const ring of all) { // a ragged rim: the ground does not end along a ruler
+      const m = ring.length, out = ring.map((p, i) => {
+        const a = ring[(i + m - 1) % m], b = ring[(i + 1) % m], n = new THREE.Vector2(p.y - a.y, a.x - p.x).normalize().add(new THREE.Vector2(b.y - p.y, p.x - b.x).normalize());
+        return n.setLength(0.55).add(p);
+      });
+      const at = (p, e) => { const x = cx + p.x, z = cz + p.y, y = height(x, z); pos.push(x, y + (kind ? 0.1 : 0.12), z); ground.push(y); plotAttr.push(p.x * c + p.y * s, -p.x * s + p.y * c, 16 + kind, e); };
+      for (let i = 0; i < m; i++) { const j = (i + 1) % m; at(ring[i], 1); at(out[j], 0); at(out[i], 0); at(ring[i], 1); at(ring[j], 1); at(out[j], 0); }
+    }
   }
 
   if (!pos.length) return null;

@@ -49,7 +49,8 @@ const WINDOWS = /* glsl */`
 
 // Which panes are lit in the evening: whole floors of a building, never a part of a window. Upper floors always, ground
 // floors and small houses in about two cases of three. aLit: 0 dark, else the warmth of the lamp.
-export function lightWindows(root, data) {
+let index = null; // the buildings in squares of 40 m
+function buildingIndex(data) {
   const homes = [...data.buildings.map(([x, z, L, W, a]) => [x, z, L, W, a]), ...data.big.flatMap((e) => e.parts.map((p) => [p.x, p.z, p.L, p.W, p.ang]))];
   const cells = new Map(), C = 40, key = (i, j) => i * 4096 + j;
   homes.forEach((h, n) => {
@@ -60,6 +61,10 @@ export function lightWindows(root, data) {
       cells.get(k).push(n);
     }
   });
+  return { homes, cells, C, key };
+}
+export function lightWindows(root, data) {
+  const { homes, cells, C, key } = index ||= buildingIndex(data);
   const home = (x, z) => { // the building whose wall the pane is in
     let best = -1, near = 2.5;
     for (const n of cells.get(key(Math.floor(x / C), Math.floor(z / C))) || []) {

@@ -35,15 +35,31 @@ export function squares(mesher, material, { cast = false, receive = true, size =
   return group;
 }
 
-// Once the graphics card has a buffer, the copy in the page is dropped. Not for what is read or changed later: the
-// ground, the trees.
-export function dropCopies(root, except) {
-  const drop = function () { this.array = null; };
-  root.traverse((o) => {
-    for (let q = o; q; q = q.parent) if (except.includes(q)) return;
-    if (!o.geometry) return;
-    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere();
-    for (const a of [...Object.values(o.geometry.attributes), o.geometry.index, o.instanceMatrix, o.instanceColor]) if (a) (a.data || a).onUpload(drop);
-  });
+const drop = function () { this.array = null; };
+const buffers = (o) => [...Object.values(o.geometry.attributes), o.geometry.index, o.instanceMatrix, o.instanceColor].filter(Boolean);
+
+// Hands a finished part of the village to the graphics card at once and drops the copy in the page, before the next part
+// is built: everything together takes more memory than a phone gives. `keep`: the copy is needed later (trees).
+export function sender(renderer) {
+  const target = new THREE.WebGLRenderTarget(1, 1), camera = new THREE.PerspectiveCamera(), plain = new THREE.MeshBasicMaterial();
+  return (root, keep = false) => {
+    const scene = new THREE.Scene(), was = renderer.getRenderTarget(), shadows = renderer.shadowMap.enabled;
+    root.traverse((o) => {
+      if (!o.geometry?.attributes.position) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere();
+      let p;
+      if (o.isInstancedMesh) { p = new THREE.InstancedMesh(o.geometry, plain, 0); p.instanceMatrix = o.instanceMatrix; p.instanceColor = o.instanceColor; p.boundingSphere = o.boundingSphere; p.count = 1; } else p = new THREE.Mesh(o.geometry, plain);
+      p.frustumCulled = false;
+      scene.add(p);
+      if (!keep) for (const a of buffers(o)) (a.data || a).onUpload(drop);
+    });
+    renderer.shadowMap.enabled = false;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(was);
+    renderer.shadowMap.enabled = shadows;
+  };
 }
+
+export const breath = (ms = 40) => new Promise((r) => setTimeout(r, ms));

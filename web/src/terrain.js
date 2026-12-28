@@ -207,7 +207,7 @@ export function createTerrain(data) {
     if (LITE) pictures.push([material, tex]);
   }
   // On a phone the pictures are unpacked one by one and made smaller: eight at once at full size take 160 MB.
-  const ready = (async () => {
+  const ready = async () => {
     for (const [material, tex] of pictures) try {
       const img = new Image();
       img.src = tex.data;
@@ -225,7 +225,7 @@ export function createTerrain(data) {
       material.map.dispose();
       material.map = map;
     } catch (e) { console.warn('ground picture', e); }
-  })();
+  };
 
   const setMode = (on, scale) => { uniforms.uRelief.value = on ? 1 : 0; uniforms.uScale.value = scale; };
   // colour ramp limits, heights in the local frame
