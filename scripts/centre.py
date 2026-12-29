@@ -47,7 +47,7 @@ PLAZAS = [
 ]
 
 # ---------------------------------------------------------------- paved walks: (points, width, kind)
-# kind: 0 concrete, 1 pale paving, 2 coloured paving, 3 trodden earth, 4 flower bed
+# kind: 0 concrete, 1 pale paving, 2 coloured paving, 3 trodden earth, 4 flower bed, 5 lawn
 WALKS = [
     (at(*YARD, (-22, 13), (31.8, 29.6)), 2.6, 1),                                     # square to the lyceum
     (at(*KG, (33, -26), (48, -6.5), (64, 13)), 1.1, 0),
@@ -80,6 +80,7 @@ AREAS = [
     (at(*PARK, (5, 8.5), (72, 31.5), (112, 45), (110, 52), (72, 39), (3, 15)), 4),
     (at(*SQ2, (-36, -4.5), (-17.5, 1), (-20, 8.5), (-38.5, 2.5)), 1),                 # forecourt of the memorial
     (at(*CHURCH, (-33, -12.6), (-19, -8.8), (-18, -15), (-8, -13), (-8.4, -8), (-17, -8), (-16.5, 1.5), (-31.4, -4.6)), 2),   # red and grey paving, gate to the church door
+    (at(*CHURCH, (-16.4, -7.8), (-8.4, -8), (-8, -13), (-5.6, -14.8), (2.5, -12.1), (-0.2, -3.9), (-7.6, -6.3), (-8, -5), (-13.1, -6.6)), 5),   # lawn between the paving and the church (film of 2025)
     # beds with poppies and irises between the kerb and the church wall
     (at(*CHURCH, (-24.1, -40.6), (-28.5, -27.3), (-32.9, -14.9), (-35.0, -15.4), (-30.9, -27.9), (-26.3, -41.4)), 4),
     (at(*CHURCH, (-35.3, -5.6), (-38.7, 4.1), (-29.1, 16.7), (-31.0, 18.0), (-40.8, 4.5), (-37.1, -6.1)), 4),
@@ -150,6 +151,7 @@ OBJECTS = dict(
 )
 OBJECTS['jugWell'] = dict(p=at(*CHURCH, (-10.2, 13.0))[0], ang=200)       # well shaped as a jug by the southern door (photo of 2010)
 OBJECTS['roofedWell'] = dict(p=at(*CHURCH, (-11.2, -20.2))[0], ang=17)    # by the parish house (photo of 2024)
+OBJECTS['kgYard'] = dict(p=at(46.0962, 29.7113, (0, 0))[0], ang=0)         # reference point of the kindergarten's yard (web/src/kindergarten.js)
 VINE_WALK = at(*CHURCH, (-31.6, -9.6), (-19.6, -5.8))
 # frames of the Alley of Glory along the outer sides of the walks, white globe lamps, benches: rows (from, to, count)
 STANDS = [(*at(*PARK, (-41, -8.3), (-10, 0.4)), 11), (*at(*PARK, (-42, 2.4), (-14, 10.4)), 10)]

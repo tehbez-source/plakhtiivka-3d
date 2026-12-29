@@ -727,6 +727,7 @@ if (hash === 'test') { // hooks for movecheck.mjs
     return { stages, out, tex, info: { ...renderer.info.memory, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }, size: [renderer.domElement.width, renderer.domElement.height], shadow: sun.shadow.mapSize.x };
   };
   window.__scene = scene;
+  window.__lens = (v) => { camera.fov = v; camera.updateProjectionMatrix(); };
   window.__walk = (at) => { nav.start('walk', at); };
   window.__winter = winter;
   window.__wall = () => {

@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { Mesher, frame, lambert } from './mesher.js';
 import { createPaving } from './paving.js';
-import { uprising, memorial, bust, fountain, churchFountain, jugWell, roofedWell, vineWalk, entranceSign } from './monuments.js';
+import { uprising, memorial, bust, fountain, churchFountain, jugWell, roofedWell, vineWalk } from './monuments.js';
+import { entranceSign } from './entrance-sign.js';
+import { kindergartenYard } from './kindergarten.js';
 
 function lamp(m, x, z, y) {
   m.gy = y;
@@ -129,6 +131,7 @@ export function createCentre(data, height) {
   }
   entranceSign(m, o.sign);
   kiosk(m, o.kiosk);
+  kindergartenYard(m, o.kgYard, height, data.big);
   for (const h of c.hedges) hedge(m, h, height);
 
   // flag of Ukraine on the tall pole of the park

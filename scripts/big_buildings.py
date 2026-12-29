@@ -15,7 +15,7 @@ One entry per building (or group of buildings around one point):
                      roofc='#2f8a76', wallc='#cfcdc4',
                      win='public',                # 'public' | 'house' | 'barn' | 'shop' | 'arched' | 'none'
                      floors=2)])
-canopy=True: only a flat roof on posts with fuel pumps under it. Other keys may be added; build.py passes every part through unchanged apart from the coordinates."""
+canopy=True: only a flat roof on posts with fuel pumps under it; leanto, visor, parapets: see big-buildings.js. Other keys may be added; build.py passes every part through unchanged apart from the coordinates."""
 import math
 from common import xz
 
@@ -150,26 +150,26 @@ BUILDINGS = [
 
     # ------------------------------------------------------------------ Kindergarten No. 2 (134b Myru St)
     # Photos: c8d0ee33e88df66c476a16bfb4ce3c9b.jpg & found_neon/kg2_behind_mini_football_pitch_2024.jpg
-    # E-shaped 1-storey, warm beige pebble-dash plaster, dark brown plinth, white diamond frieze,
-    # paired arched windows, emerald/teal metal hipped roof (harmonized rise=2.55 for clean valleys).
+    # E-shaped 1-storey, warm beige pebble-dash plaster, dark brown plinth; the street front with its arched porch, paired
+    # arched windows and white friezes is in web/src/kindergarten.js, the other walls have plain windows (film, 56:48), emerald/teal metal hipped roof (harmonized rise=2.55 for clean valleys).
     dict(id='kg2', lat=46.096200, lon=29.711300, parts=[
-        dict(x=-20.5, z=-2.9, L=30.8, W=12.4, ang=105.7, eave=4.1, roof='hip', rise=2.60,
+        dict(x=-20.5, z=-2.9, L=30.8, W=12.4, ang=105.7, eave=4.8, roof='hip', rise=2.60,
              roofc='#348c7a', wallc='#c8bca6', rmat='metal', mat='plaster', plinthc='#54483d', plinthh=0.75,
-             frieze='diamond', win='arched', floors=1, downpipes=True, hip_ends='both',
+             win='public', floors=1, downpipes=True, hip_ends='both', no_win=['v+'],
              chimneys=[[0.22, 0.12, False], [-0.22, 0.12, False]]),
-        dict(x=-27.2, z=-5.8, L=2.0, W=10.9, ang=15.7, eave=4.1, roof='hip', rise=2.55,
+        dict(x=-27.2, z=-5.8, L=2.0, W=10.9, ang=15.7, eave=4.8, roof='hip', rise=2.55,
              roofc='#348c7a', wallc='#c8bca6', rmat='metal', mat='plaster', plinthc='#54483d', plinthh=0.75,
-             frieze='diamond', win='arched', floors=1, hip_ends=['u-'], join_u1=6.0, no_win=['u+'],
-             porch=dict(face='u-', t=0.0, w=3.6, d=1.5, style='arched')),
-        dict(x=-5.7, z=-11.3, L=11.8, W=6.6, ang=15.7, eave=4.1, roof='hip', rise=2.50,
+             win='public', floors=1, hip_ends=['u-'], join_u1=6.0, no_win=['u+'],
+             by_hand=True),                                       # the porch with three arches: web/src/kindergarten.js
+        dict(x=-5.7, z=-11.3, L=11.8, W=6.6, ang=15.7, eave=4.8, roof='hip', rise=2.50,
              roofc='#348c7a', wallc='#c8bca6', rmat='metal', mat='plaster', plinthc='#54483d', plinthh=0.75,
-             frieze='diamond', win='arched', floors=1, hip_ends=['u+'], join_u0=6.0, no_win=['u-']),
-        dict(x=-11.1, z=-1.2, L=6.7, W=10.5, ang=15.7, eave=4.1, roof='hip', rise=2.55,
+             win='public', floors=1, hip_ends=['u+'], join_u0=6.0, no_win=['u-']),
+        dict(x=-11.1, z=-1.2, L=6.7, W=10.5, ang=15.7, eave=4.8, roof='hip', rise=2.55,
              roofc='#348c7a', wallc='#c8bca6', rmat='metal', mat='plaster', plinthc='#54483d', plinthh=0.75,
-             frieze='diamond', win='arched', floors=1, hip_ends=['u+'], join_u0=6.0, no_win=['u-']),
-        dict(x=-12.1, z=11.1, L=11.5, W=8.4, ang=15.7, eave=4.1, roof='hip', rise=2.55,
+             win='public', floors=1, hip_ends=['u+'], join_u0=6.0, no_win=['u-']),
+        dict(x=-12.1, z=11.1, L=11.5, W=8.4, ang=15.7, eave=4.8, roof='hip', rise=2.55,
              roofc='#348c7a', wallc='#c8bca6', rmat='metal', mat='plaster', plinthc='#54483d', plinthh=0.75,
-             frieze='diamond', win='arched', floors=1, hip_ends=['u+'], join_u0=6.0, no_win=['u-']),
+             win='public', floors=1, hip_ends=['u+'], join_u0=6.0, no_win=['u-']),
         # Long light-roofed east courtyard wing (missing in OSM/MS)
         dict(x=28.2, z=-2.7, L=51.5, W=7.6, ang=15.2, eave=3.5, roof='gable', rise=1.7,
              roofc='#b8beb9', wallc='#e5e2d8', rmat='slate', mat='plaster', plinthc='#6b675f',
@@ -273,7 +273,7 @@ BUILDINGS = [
         dict(x=-26.3, z=-40.5, L=24.4, W=12.8, ang=104.8, eave=6.4, roof='hip', rise=2.35,
              roofc='#8f9289', wallc='#f2f1ed', trimc='#f7f6f2', rmat='slate', mat='plaster',
              plinthc='#8c8f8d', plinthh=0.62, win='shop', floors=2, downpipes=True,
-             hip_ends=['u-'], join_u1=6.4, no_win=['u+'],
+             hip_ends=[], parapets=['u-'], join_u1=6.4, no_win=['u+'],       # the northern end rises above the roof (film of the 2000s, photo of 2025)
              canopy_strip=dict(face='v-', col='#2c6658')),
         dict(x=-41.0, z=-26.4, L=23.9, W=13.1, ang=14.8, eave=6.4, roof='hip', rise=2.35,
              roofc='#8f9289', wallc='#f2f1ed', trimc='#f7f6f2', rmat='slate', mat='plaster',
@@ -290,14 +290,16 @@ BUILDINGS = [
         dict(x=-0.5, z=-70.2, L=15.8, W=4.7, ang=21.2, eave=3.2, roof='shed', rise=0.8,
              roofc='#8a8f8c', wallc='#eae5da', rmat='metal', mat='plaster',
              win='shop', floors=1, porch=dict(face='v+', t=0.0, w=4.6, d=1.2, style='awning')),
-        # Middle gabled shop with dark maroon-brown triangular gable end & wide front canopy (ext_113.jpg left)
+        # Middle gabled shop with dark triangular gable end & wide front canopy (ext_113.jpg left); its roof is dark slate from above
         dict(x=17.5, z=-67.1, L=13.7, W=12.7, ang=111.7, eave=3.7, roof='gable', rise=2.3,
-             roofc='#633834', wallc='#ece8de', gable_col='#4d2926', rmat='metal', mat='plaster',
+             roofc='#5c5e58', wallc='#ece8de', gable_col='#4d2926', rmat='slate', mat='plaster',
              win='shop', floors=1, porch=dict(face='u+', t=0.0, w=8.2, d=1.8, style='awning')),
-        # East shop with crisp white walls and bold maroon-burgundy mansard roof fascia (ext_113.jpg right)
-        dict(x=39.8, z=-71.6, L=20.7, W=7.8, ang=19.6, eave=3.5, roof='gable', rise=1.5,
-             roofc='#7c2d35', wallc='#f3f1ec', mansard_col='#7c2d35', rmat='metal', mat='plaster',
-             win='shop', floors=1, porch=dict(face='v+', t=0.0, w=5.2, d=1.3, style='awning')),
+        # East shop: long and low under a flat roof, a maroon visor with a white edge along the front, a red foot of the wall
+        # (film "Моя Плахтіївка", 14:37, and ext_113.jpg right)
+        dict(x=39.8, z=-71.6, L=20.7, W=7.8, ang=19.6, eave=3.5, roof='flat', rise=0.5,
+             roofc='#8b8e89', wallc='#eedfd3', rmat='metal', mat='plaster', plinthc='#9c4450', plinthh=0.55,
+             visor=dict(face='v+', col='#7c2d35'),
+             win='shop', floors=1, porch=dict(face='v+', t=4.6, w=2.4, d=1.0, style='awning')),
         # East-side dark-roofed shop/kiosk on the square
         dict(x=50.9, z=5.4, L=18.1, W=5.4, ang=109.9, eave=3.2, roof='gable', rise=1.2,
              roofc='#4c585e', wallc='#e8e6df', rmat='metal', mat='plaster',
@@ -386,11 +388,18 @@ BUILDINGS = [
              roofc='#898e85', wallc='#c6c2b8', rmat='slate', mat='masonry', win='barn', floors=1, pilasters=True, vents=4),
         dict(x=-7.0, z=31.4, L=77.7, W=19.3, ang=4.1, eave=5.2, roof='gable', rise=3.1,
              roofc='#cfd5d9', wallc='#d4d7da', rmat='metal', mat='masonry', win='barn', floors=1, pilasters=True),
-        # T-shaped workshop at south edge
-        dict(x=-14.0, z=98.3, L=74.0, W=9.6, ang=3.0, eave=3.8, roof='gable', rise=1.8,
-             roofc='#8a8e88', wallc='#cbc7bd', rmat='slate', mat='masonry', win='barn', floors=1),
-        dict(x=-7.5, z=78.1, L=26.1, W=9.4, ang=93.5, eave=4.0, roof='gable', rise=1.9,
-             roofc='#8a8e88', wallc='#cbc7bd', rmat='slate', mat='masonry', win='barn', floors=1, join_u1=4.8, no_win=['u+']),
+        # Former factory by the southern fence: a tall middle block, two long wings with a row of small windows high up and a
+        # lean-to below them (photo in the film "Моя Плахтіївка", 16:32; the plan and the heights agree with both satellite pictures)
+        dict(x=-32.7, z=97.6, L=36.6, W=10.6, ang=3.0, eave=6.6, roof='gable', rise=1.6,
+             roofc='#8a8e88', wallc='#d6d2c6', rmat='slate', mat='masonry', win='barn', floors=1,
+             leanto=dict(face='v+', lo=3.1, hi=3.9, d=2.4), no_win=['u+']),
+        dict(x=7.8, z=99.4, L=25.4, W=10.6, ang=3.0, eave=6.6, roof='gable', rise=1.6,
+             roofc='#8a8e88', wallc='#d6d2c6', rmat='slate', mat='masonry', win='barn', floors=1,
+             leanto=dict(face='v+', lo=3.1, hi=3.9, d=2.4), no_win=['u-']),
+        dict(x=-9.6, z=97.0, L=15.6, W=9.6, ang=93.0, eave=11.2, roof='gable', rise=0.9,
+             roofc='#8a8e88', wallc='#d9d5c9', rmat='slate', mat='plaster', win='public', floors=2),
+        dict(x=-7.7, z=76.6, L=25.0, W=9.4, ang=93.5, eave=4.4, roof='gable', rise=1.9,
+             roofc='#8a8e88', wallc='#cbc7bd', rmat='slate', mat='masonry', win='barn', floors=1, join_u1=2.0, no_win=['u+']),
     ]),
 
     # ------------------------------------------------------------------ Filling station at the southern road

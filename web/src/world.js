@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Mesher, frame, lambert, relief } from './mesher.js';
 import { LITE, stage } from './device.js';
 import { squares, breath } from './lite.js';
-import { church, cultureHouse } from './landmarks.js';
+import { cultureHouse } from './landmarks.js';
+import { church } from './church.js';
 import { addBuildings } from './houses.js';
 import { bigBuildings } from './big-buildings.js';
 import { createRiver } from './river.js';

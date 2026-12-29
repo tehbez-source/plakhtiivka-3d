@@ -34,7 +34,7 @@ function rectsNear(a, b) {
   return true;
 }
 
-function connectedElevations(parts) {
+export function connectedElevations(parts) {
   const n = parts.length;
   const seen = new Uint8Array(n);
   const res = new Array(n);
@@ -460,6 +460,7 @@ function addCouncilMural(detail, f, face, baseCoord, u0, u1, y0, y1) {
 }
 
 function buildPart(m, part, elev) {
+  if (part.by_hand) return; // drawn elsewhere
   const { x, z, L, W, ang, eave, roof = 'gable', rise = 2.0, win = 'public', floors = 1 } = part;
   const f = frame(x, z, ang);
   const { floor, y0 } = elev;
@@ -567,6 +568,40 @@ function buildPart(m, part, elev) {
     const p3 = facePoint(f, cs.face, cBase, t0, 0, yHi);
     m.trim.quad(p0, p1, p2, p3, cs.col);
     m.trim.quad(facePoint(f, cs.face, cBase, t0, d, yLo - 0.24), facePoint(f, cs.face, cBase, t1, d, yLo - 0.24), p1, p0, tint(cs.col, 0.85));
+  }
+
+  // 7a. Lean-to along a face: a sloping roof on posts, dark bays under it (part.leanto = { face, lo, hi, d, col })
+  if (part.leanto) {
+    const q = part.leanto, along = q.face[0] === 'v', span = along ? l : w, base = (q.face[1] === '+' ? 1 : -1) * (along ? w : l), n = Math.round(2 * span / 4);
+    const P = (t, d, h) => facePoint(f, q.face, base, t, d, floor + h);
+    roofM.quadUV(P(-span, q.d + 0.25, q.lo - 0.08), P(span, q.d + 0.25, q.lo - 0.08), P(span, 0, q.hi), P(-span, 0, q.hi), q.col || roofCol, [0, 0], [2 * span * rsu, 0], [2 * span * rsu, q.d * rsv], [0, q.d * rsv]);
+    m.trim.quad(P(-span, q.d + 0.25, q.lo - 0.24), P(span, q.d + 0.25, q.lo - 0.24), P(span, q.d + 0.25, q.lo - 0.08), P(-span, q.d + 0.25, q.lo - 0.08), '#6d6a62');
+    for (let i = 0; i < n; i++) faceQuad(m.detail, f, q.face, base, -span + (i + 0.12) * 2 * span / n, -span + (i + 0.88) * 2 * span / n, floor + 0.1, floor + q.lo - 0.5, 0.05, '#2b2c2c');
+    for (let i = 0; i <= n; i++) { const c = P(-span + 0.1 + i * (2 * span - 0.2) / n, q.d, 0); m.trim.box(c[0], c[2], 0.2, 0.2, ang, y0, floor + q.lo, '#8a8578'); }
+  }
+
+  // 7b. Sloping visor above a shop front with a light edge on top (part.visor = { face, col })
+  if (part.visor) {
+    const q = part.visor, along = q.face[0] === 'v', span = (along ? l : w) + 0.12, base = (q.face[1] === '+' ? 1 : -1) * (along ? w : l);
+    const P = (t, d, h) => facePoint(f, q.face, base, t, d, e + h);
+    m.trim.quad(P(-span, 0.75, -0.62), P(span, 0.75, -0.62), P(span, 0.14, 0.4), P(-span, 0.14, 0.4), q.col);
+    m.trim.quad(P(-span, 0.75, -0.62), P(span, 0.75, -0.62), P(span, 0, -0.62), P(-span, 0, -0.62), '#d8d3c8');
+    for (const s of [-1, 1]) m.trim.tri(P(s * span, 0.75, -0.62), P(s * span, 0, -0.62), P(s * span, 0.1, 0.4), q.col);
+    m.trim.quad(P(-span, 0.16, 0.38), P(span, 0.16, 0.38), P(span, 0.16, 0.56), P(-span, 0.16, 0.56), '#f3f1ec');
+    m.trim.quad(P(-span, 0.16, 0.56), P(span, 0.16, 0.56), P(span, -0.2, 0.56), P(-span, -0.2, 0.56), '#f3f1ec');
+  }
+
+  // 7c. Gable walls that rise above the roof (part.parapets = ['u-', ...])
+  for (const face of part.parapets || []) {
+    const s = face === 'u+' ? 1 : -1, over = w + 0.3, k = 0.42;
+    for (const u of [s * (l + 0.5), s * (l + 0.18)]) {
+      wallM.quadUV(f(u, -over, e - 0.5), f(u, over, e - 0.5), f(u, over, e + k - 0.1), f(u, -over, e + k - 0.1), wallCol, [0, 0], [2 * over * wsu, 0], [2 * over * wsu, wsv], [0, wsv]);
+      wallM.triUV(f(u, -over, e + k - 0.1), f(u, over, e + k - 0.1), f(u, 0, e + rise + k), wallCol, [0, 0], [2 * over * wsu, 0], [over * wsu, rise * wsv]);
+    }
+    for (const q of [-1, 1]) {
+      m.trim.quad(f(s * (l + 0.58), q * over, e + k - 0.08), f(s * (l + 0.1), q * over, e + k - 0.08), f(s * (l + 0.1), 0, e + rise + k + 0.03), f(s * (l + 0.58), 0, e + rise + k + 0.03), '#8f9390');
+      wallM.quadUV(f(s * (l + 0.5), q * over, e - 0.5), f(s * (l + 0.18), q * over, e - 0.5), f(s * (l + 0.18), q * over, e + k - 0.1), f(s * (l + 0.5), q * over, e + k - 0.1), wallCol, [0, 0], [0.1, 0], [0.1, 0.4], [0, 0.4]);
+    }
   }
 
   // 8. Optional building sign board (TsNAP blue sign, "meGa" store sign)

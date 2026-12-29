@@ -390,23 +390,23 @@
   "date": "2022-01-30",
   "kind": "landmark",
   "shows": "School film about the entrance sign: painted figure, letters, relief, plaque, from close by.",
-  "used": "colours of the figure in web/src/monuments.js"
+  "used": "first colours of the figure; replaced by those of the photos in web/src/entrance-sign.js"
  },
  {
   "file": null,
   "url": "https://www.youtube.com/watch?v=Y3A3RC0q_q8",
   "date": "2021-10-31 (footage of about 2000 and later)",
   "kind": "village_film",
-  "shows": "67 min film \"Моя Плахтіївка\": streets, monuments, House of Culture, school No. 1, a kindergarten yard. Seen as thumbnails only.",
-  "used": "not used yet"
+  "shows": "67 min film \"Моя Плахтіївка\", footage of the 2000s: market square all round (30:10-31:55), shops (14:37), former factory with a tall middle block (16:32), mill with canopies (15:07), bakery (16:50), kindergarten No. 2 and its yard (56:26-57:28), old look of the House of Culture.",
+  "used": "sq_west and farm_stadium in scripts/big_buildings.py, web/src/kindergarten.js; the mill, the bakery and the white house with a hip roof (14:52) are not located"
  },
  {
   "file": null,
   "url": "https://www.youtube.com/watch?v=EAnwylCQBLc",
   "date": "2025-05-07",
   "kind": "landmark",
-  "shows": "Lyceum pupils in front of the church, the memorial and the Shevchenko bust: walls of the church from close by. Seen as thumbnails only.",
-  "used": "not used yet"
+  "shows": "Lyceum pupils in front of the church (2:51-4:15), the House of Culture (1:39-2:50, 4:51) and the Shevchenko bust (1:00-1:38).",
+  "used": "web/src/church.js, entrance in web/src/landmarks.js, steps in web/src/monuments.js"
  },
  {
   "file": null,

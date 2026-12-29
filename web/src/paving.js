@@ -7,7 +7,7 @@ const NOISE = /* glsl */`
   float cNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(cHash(i), cHash(i + vec2(1, 0)), f.x), mix(cHash(i + vec2(0, 1)), cHash(i + vec2(1, 1)), f.x), f.y); }
 `;
-// kinds: 0 concrete slabs, 1 pale paving, 2 coloured bricks, 3 trodden earth, 4 flower bed
+// kinds: 0 concrete slabs, 1 pale paving, 2 coloured bricks, 3 trodden earth, 4 flower bed, 5 lawn
 const BODY = /* glsl */`
   {
     vec2 p = mat2(0.956, -0.292, 0.292, 0.956) * vPave.xy;     // the whole centre is turned by 17 degrees
@@ -35,6 +35,8 @@ const BODY = /* glsl */`
       c *= (1.0 + 0.16 * grain * near + 0.12 * blotch) * (1.0 - 0.3 * step(0.45, max(f.x, f.y)) * near);
     } else if (kind == 3) {
       c = vec3(0.40, 0.31, 0.20) * (1.0 + 0.3 * grain * near + 0.35 * blotch);
+    } else if (kind == 5) {
+      c = mix(vec3(0.085, 0.17, 0.035), vec3(0.13, 0.22, 0.05), cNoise(p * 2.3)) * (1.0 + 0.7 * grain * near + 0.25 * blotch);
     } else {
       c = mix(vec3(0.075, 0.052, 0.034), vec3(0.06, 0.13, 0.035), smoothstep(0.35, 0.7, cNoise(p * 1.4))) * (1.0 + 0.5 * grain * near);
     }
@@ -81,7 +83,7 @@ export function createPaving(data, height) {
   }
   for (const [ring, kind] of data.centre.areas) {
     const v = ring.map(([x, z]) => new THREE.Vector2(x, z));
-    for (const f of THREE.ShapeUtils.triangulateShape(v, [])) tri(...f.map((i) => ring[i]), kind, kind === 4 ? 0.42 : 0.38);
+    for (const f of THREE.ShapeUtils.triangulateShape(v, [])) tri(...f.map((i) => ring[i]), kind, kind === 4 ? 0.42 : kind === 5 ? 0.34 : 0.38);
   }
   const geo = new THREE.BufferGeometry(), base = new Float32Array(pos);
   geo.setAttribute('position', new THREE.BufferAttribute(base.slice(), 3));
