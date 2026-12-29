@@ -375,5 +375,53 @@
   "location_based_on": "Direct API queries to ArcGIS World_Imagery Citations, OpenAerialMap API, Maxar Open Data STAC, and OSM Editor Layer Index on 2026-12-28.",
   "useful_for": "satellite_imagery_gap_status",
   "licence_or_terms": "Esri / Google / Bing / Airbus / Maxar proprietary terms (no tiles downloaded)."
+ },
+ {
+  "file": null,
+  "url": "https://www.youtube.com/watch?v=EXR0x61pJJY",
+  "date": "2013 (autumn)",
+  "kind": "street_drive",
+  "shows": "6:28 drive, 1280x720: from the filling station along Tsentralna street through West Square towards the north. Gone through frame by frame on 2026-12-29.",
+  "used": "data/street_2013.json"
+ },
+ {
+  "file": null,
+  "url": "https://www.youtube.com/watch?v=PnSJiOUliPk",
+  "date": "2022-01-30",
+  "kind": "landmark",
+  "shows": "School film about the entrance sign: painted figure, letters, relief, plaque, from close by.",
+  "used": "colours of the figure in web/src/monuments.js"
+ },
+ {
+  "file": null,
+  "url": "https://www.youtube.com/watch?v=Y3A3RC0q_q8",
+  "date": "2021-10-31 (footage of about 2000 and later)",
+  "kind": "village_film",
+  "shows": "67 min film \"Моя Плахтіївка\": streets, monuments, House of Culture, school No. 1, a kindergarten yard. Seen as thumbnails only.",
+  "used": "not used yet"
+ },
+ {
+  "file": null,
+  "url": "https://www.youtube.com/watch?v=EAnwylCQBLc",
+  "date": "2025-05-07",
+  "kind": "landmark",
+  "shows": "Lyceum pupils in front of the church, the memorial and the Shevchenko bust: walls of the church from close by. Seen as thumbnails only.",
+  "used": "not used yet"
+ },
+ {
+  "file": null,
+  "url": "https://www.youtube.com/watch?v=XRMt9q2WmuU",
+  "date": "2019-02-04",
+  "kind": "street",
+  "shows": "One unpaved street with a dozen houses and fences, winter; which street is not known. Seen as thumbnails only.",
+  "used": "not used"
+ },
+ {
+  "file": null,
+  "url": "https://www.youtube.com/watch?v=SKGWahE0PAU",
+  "date": "2021-06-29",
+  "kind": "reservoir",
+  "shows": "Fishing at the reservoir, banks and the far shore. Seen as thumbnails only.",
+  "used": "not used"
  }
 ]

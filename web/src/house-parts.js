@@ -297,6 +297,38 @@ export function addRoof(roofM, trimM, f, l, w, e, roof, rise, shedRise, o, og, r
   }
 }
 
+// Broken (mansard) roof: steep below, flat above, with its gable walls. One such house on Tsentralna street was seen well.
+export function addMansard(wallM, roofM, trimM, f, l, w, e, rise, o, og, gableCol, roofCol, su, sv, wsu, wsv, fasciaCol, ridgeCol, fasciaH) {
+  const La = -l - og[0], Lb = l + og[1], knee = w * 0.62, yk = e + rise * 0.68, yr = e + rise, ye = e - 0.16;
+  const line = [[w + o, ye], [knee + 0.12, yk], [0, yr]], len = (Lb - La) * su;
+  for (const s of [-1, 1]) {
+    let v0 = 0;
+    for (let i = 0; i < 2; i++) {
+      const [a, ya] = line[i], [b, yb] = line[i + 1], v1 = v0 + Math.hypot(a - b, yb - ya) * sv;
+      const u0 = s > 0 ? La : Lb, u1 = s > 0 ? Lb : La;
+      roofM.quadUV(f(u0, s * a, ya), f(u1, s * a, ya), f(u1, s * b, yb), f(u0, s * b, yb), roofCol, [0, v0], [len, v0], [len, v1], [0, v1], 0.94, 0.94, 1.02, 1.02);
+      v0 = v1;
+      // boards along the edges of the gables, seen from both sides
+      for (const u of [La, Lb]) {
+        const p = [f(u, s * a, ya - fasciaH), f(u, s * b, yb - fasciaH), f(u, s * b, yb), f(u, s * a, ya)];
+        trimM.quad(...p, fasciaCol);
+        trimM.quad(p[3], p[2], p[1], p[0], fasciaCol);
+      }
+    }
+    const p = [f(La, s * (w + o), ye - fasciaH), f(Lb, s * (w + o), ye - fasciaH), f(Lb, s * (w + o), ye), f(La, s * (w + o), ye)];
+    if (s > 0) trimM.quad(...p, fasciaCol); else trimM.quad(p[1], p[0], p[3], p[2], fasciaCol);
+    // the wall of the gable: a trapezium and a triangle on it, each half by itself
+    const g = [[0, e], [w, e], [knee, yk], [0, yr - 0.05]];
+    for (const [end, u] of [[-1, -l], [1, l]]) {
+      const q = g.map(([v, y]) => f(u, s * v, y)), t = g.map(([v, y]) => [v * wsu, (y - e) * wsv]), turn = end * s > 0;
+      const k = turn ? [1, 0, 3, 2] : [0, 1, 2, 3];
+      wallM.quadUV(...k.map((i) => q[i]), gableCol, ...k.map((i) => t[i]), 0.98, 0.98, 0.9, 0.9);
+    }
+  }
+  trimM.quad(f(La, 0.16, yr - 0.02), f(Lb, 0.16, yr - 0.02), f(Lb, 0, yr + 0.06), f(La, 0, yr + 0.06), ridgeCol);
+  trimM.quad(f(Lb, -0.16, yr - 0.02), f(La, -0.16, yr - 0.02), f(La, 0, yr + 0.06), f(Lb, 0, yr + 0.06), ridgeCol);
+}
+
 // Masonry chimney with stepped corbelled crown + pitched sheet-metal cap, OR smooth round stove flue pipe.
 export function addChimney(masonryM, trimM, f, ang, uPos, vPos, yBase, yTop, isPipe, brickCol, capCol, smoke = 1) {
   const p = f(uPos, vPos, 0);

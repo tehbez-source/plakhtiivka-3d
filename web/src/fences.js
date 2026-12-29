@@ -11,8 +11,9 @@ import { Floats, Mesher, lambert, relief } from './mesher.js';
 import { LITE } from './device.js';
 import { squares } from './lite.js';
 
-const PAINT = ['#4a5357', '#2f6b47', '#3f8f86', '#2f62a0', '#6e4236', '#c9ced0'];
-const WALL = ['#cdc8bb', '#a9adab', '#c2ab98', '#c3cabf', '#e4dfd2', '#b3bfca'];
+// from the seventh on: colours seen on Tsentralna street (data/street_2013.json)
+const PAINT = ['#4a5357', '#2f6b47', '#3f8f86', '#2f62a0', '#6e4236', '#c9ced0', '#9cc4dc', '#e8e9e4', '#2f9c8c', '#8fbf86', '#7c3a30'];
+const WALL = ['#cdc8bb', '#a9adab', '#c2ab98', '#c3cabf', '#e4dfd2', '#b3bfca', '#c3d6e6', '#f0efe9', '#7d9fd6'];
 const POST = '#b7b0a2', PLINTH = '#a39c8e';
 const HEIGHT = { 0: 1.5, 1: 1.35, 2: 1.75, 3: 1.05, 4: 1.15, 5: 1.7, 7: 1.7, 8: 1.35, 9: 0.55, 10: 0.45, 11: 2.0, 12: 1.3, 13: 1.36, 14: 1.25, 16: 0.78, 17: 0.85 };
 const CELL = 500;
@@ -185,8 +186,9 @@ export function createFences(data, height) {
         panel(p, q, u0, u1, h - 0.38, 0.38, 3, WALL[c]);
         wall(p, q, 0.32, 0.4, 0.085, 0.085, '#e2ddd0');
       } else if (style === 7 || style === 9) {
-        wall(p, q, -0.7, h, 0.13, 0.12, style === 9 ? '#eceae2' : '#e6e2d6');
-        wall(p, q, h, h + 0.07, 0.18, 0.18, '#d8d3c6', '#dedacd');
+        const own = style === 7 && c ? WALL[c] : null;
+        wall(p, q, -0.7, h, 0.13, 0.12, own || (style === 9 ? '#eceae2' : '#e6e2d6'));
+        wall(p, q, h, h + 0.07, 0.18, 0.18, own ? '#cfcabd' : '#d8d3c6', '#dedacd');
       } else if (style === 8) {
         wall(p, q, -0.7, h, 0.1, 0.1, '#a9a48f');
         wall(p, q, -0.7, 0.24, 0.15, 0.14, '#8e8977');
@@ -194,8 +196,9 @@ export function createFences(data, height) {
         const s = 0.112 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), nx = -(q[1] - p[1]) * s, nz = (q[0] - p[0]) * s;
         for (const k of [-1, 1]) panel([p[0] + nx * k, p[1] + nz * k, p[2]], [q[0] + nx * k, q[1] + nz * k, q[2]], 3 * i, 3 * (i + 1), 0.24, h - 0.24, 8, '#b0ab97');
       } else if (style === 12) {
-        wall(p, q, -0.7, 0.42, 0.13, 0.12, '#b4afa0');
-        wall(p, q, 0.42, 0.5, 0.17, 0.17, '#cac6b9');
+        const low = c > 5 ? WALL[c] : '#b4afa0';
+        wall(p, q, -0.7, 0.42, 0.13, 0.12, low);
+        wall(p, q, 0.42, 0.5, 0.17, 0.17, c > 5 ? low : '#cac6b9');
         panel(p, q, 0.5 * Math.round(u0 / 0.5), 0.5 * Math.round(u1 / 0.5), 0.5, h - 0.56, 12, '#17181a');
         wall(p, q, h - 0.06, h, 0.03, 0.03, '#17181a');
       } else if (style === 2) {
@@ -231,7 +234,7 @@ export function createFences(data, height) {
       if (i === n && after && after[5] === 2 && joined) continue;
       if (style === 16) post(nodes[i], ang, 0.06, -0.4, h + 0.03, PAINT[c]);
       else if (style === 17) post(nodes[i], ang, 0.13, -0.5, h + 0.06, POST, '#d8d3c6');
-      else if (style === 12) post(nodes[i], ang, 0.24, -0.6, h + 0.1, '#b9b5a8', '#cfcbbf');
+      else if (style === 12) post(nodes[i], ang, 0.24, -0.6, h + 0.1, c > 5 ? WALL[c] : '#b9b5a8', '#cfcbbf');
       else if (style === 11) post(nodes[i], ang, 0.14, -0.6, h, '#94866d');
       else if (style === 0) post(nodes[i], ang, 0.2, -0.6, h + 0.06, '#d5cfc0');
       else if (style === 4) post(nodes[i], ang, 0.24, -0.6, h + 0.12, POST, '#cbc5b6');

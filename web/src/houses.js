@@ -5,7 +5,7 @@ import { getHouseMaterials } from './house-textures.js';
 import { buildLayoutIndex } from './house-layout.js';
 import {
   UV_SCALE, tint, hash2, facePoint, faceQuad, faceLedge,
-  addWindow, addDoor, addMainWalls, addRoof, addChimney, addVeranda, addPorch,
+  addWindow, addDoor, addMainWalls, addRoof, addMansard, addChimney, addVeranda, addPorch,
   floorLevel,
 } from './house-parts.js';
 
@@ -66,10 +66,12 @@ function buildHouse(m, data, layout, b, idx) {
   const steps = (face, base, t, hw) => doorSteps(m, f, ang, face, base, t, hw, floor);
 
   const h = hash2(x, z);
+  // the look of a house that was seen from the street (scripts/seen_from_street.py); of the others only the type is known
+  const look = kind === 1 && data.looks?.[idx] || null;
   const varK = 0.955 + ((h & 31) / 31) * 0.09; // subtle +/-4.5% per-building brightness variation
   // Authentic Plakhtiivka village plaster: ~38% classic grey/warm-grey pebble-dash ("шуба") as in olx/11unjB & YlLw0
-  const greyShuba = kind === 1 && ((h >>> 6) % 10 < 4);
-  const wallCol = greyShuba
+  const greyShuba = kind === 1 && !look && ((h >>> 6) % 10 < 4);
+  const wallCol = look?.wall ? look.wall : greyShuba
     ? tint(['#b5afa2', '#aba69a', '#bfb9ac', '#a6a399'][(h >>> 2) & 3], varK)
     : tint(data.walls[wc] || '#ebe6da', varK);
   const roofCol = tint(data.roofs[rc] || '#8f938f', 0.96 + (((h >>> 5) & 31) / 31) * 0.08);
@@ -80,7 +82,8 @@ function buildHouse(m, data, layout, b, idx) {
 
   // Choose wall material: plaster ("шуба") vs brick/stone masonry
   let useMasonry = false;
-  if (kind === 2) useMasonry = true;
+  if (look) useMasonry = !!(look.stone || look.brick);
+  else if (kind === 2) useMasonry = true;
   else if (kind === 3) useMasonry = wh > 4.5 || (h % 3 === 0);
   else if (kind === 0) useMasonry = (h % 9) < 5;
   else useMasonry = !greyShuba && ((h % 9) < 2);
@@ -96,14 +99,14 @@ function buildHouse(m, data, layout, b, idx) {
   const ogFree = inside ? (kind === 1 ? 0.36 : (kind === 3 ? 0.40 : 0.20)) : 0.14;
   const og = [tie & 1 ? 0 : ogFree, tie & 2 ? 0 : ogFree];
   const freeEnd = (s) => !(tie & (s > 0 ? 2 : 1));
-  const rise = Math.min(Math.max(span * (kind === 2 ? 0.22 : 0.32), 0.7), 3.3);
+  const rise = look?.mansard ? Math.min(W * 0.36, 4) : Math.min(Math.max(span * (kind === 2 ? 0.22 : 0.32), 0.7), 3.3);
   const shedRise = Math.min(Math.max(W * 0.16, 0.45), 1.35);
 
-  const frameCol = kind === 1 ? FRAME_COLS[(h >>> 10) % FRAME_COLS.length] : '#f4f3ee';
+  const frameCol = look?.frame ? look.frame : kind === 1 ? FRAME_COLS[(h >>> 10) % FRAME_COLS.length] : '#f4f3ee';
   const trimLight = greyShuba ? tint(wallCol, 1.12) : '#f1efe8';
   // Blue-painted eave boards & bargeboards on ~48% of traditional slate/tile village houses (cf. olx photos & gr_135.jpg)
-  const blueEave = inside && kind === 1 && !isMetal && ((h >>> 22) % 10 < 5);
-  const fasciaCol = isMetal
+  const blueEave = !look?.trim && inside && kind === 1 && !isMetal && ((h >>> 22) % 10 < 5);
+  const fasciaCol = look?.trim ? look.trim : isMetal
     ? (kind === 1 && (h & 64) ? tint(roofCol, 0.85) : '#f1efe8')
     : (kind === 1 ? (blueEave ? BLUE_FASCIA[(h >>> 24) & 3] : ((h & 128) ? '#f1efe8' : '#7a6858')) : (kind === 3 ? '#f1efe8' : '#6c6258'));
   const soffitCol = tint(fasciaCol, 0.78);
@@ -111,14 +114,15 @@ function buildHouse(m, data, layout, b, idx) {
   const fasciaH = kind === 1 ? 0.17 : (kind === 3 ? 0.20 : 0.11);
 
   // Contrasting wood-board gable pediment on ~25% of traditional slate gable houses (cf. gr_135.jpg)
-  const boardGable = inside && kind === 1 && roof === 0 && !isMetal && ((h >>> 13) % 4 === 0);
-  const gableCol = boardGable ? GABLE_WOOD[(h >>> 16) % GABLE_WOOD.length] : wallCol;
+  const boardGable = !look && inside && kind === 1 && roof === 0 && !isMetal && ((h >>> 13) % 4 === 0);
+  const gableCol = look?.gable ? look.gable : boardGable ? GABLE_WOOD[(h >>> 16) % GABLE_WOOD.length] : wallCol;
 
   // 1. Main walls + gable/shed wall infill
-  addMainWalls(wallM, f, l, w, y0, e, roof, rise, shedRise, wallCol, wsu, wsv, wallM, gableCol);
+  addMainWalls(wallM, f, l, w, y0, e, look?.mansard ? 9 : roof, rise, shedRise, wallCol, wsu, wsv, wallM, gableCol);
 
   // 2. 3D Roof with fascia, soffits, bargeboards, and ridge/hip caps
-  addRoof(roofM, m.trim, f, l, w, e, roof, rise, shedRise, o, og, roofCol, rsu, rsv, fasciaCol, soffitCol, ridgeCol, fasciaH,
+  if (look?.mansard) addMansard(wallM, roofM, m.trim, f, l, w, e, rise, o, og, gableCol, roofCol, rsu, rsv, wsu, wsv, fasciaCol, ridgeCol, fasciaH);
+  else addRoof(roofM, m.trim, f, l, w, e, roof, rise, shedRise, o, og, roofCol, rsu, rsv, fasciaCol, soffitCol, ridgeCol, fasciaH,
     split === null ? null : metalRoof(rc2)
       ? { u: split, mesh: m.metal, col: tint(data.roofs[rc2], 1), su: UV_SCALE.metalU, sv: UV_SCALE.metalV }
       : { u: split, mesh: m.slate, col: tint(data.roofs[rc2], 1), su: UV_SCALE.slateU, sv: UV_SCALE.slateV });
@@ -315,7 +319,7 @@ function buildHouse(m, data, layout, b, idx) {
         addWindow(m.detail, m.glass, f, face, base, 0, e + 0.18, e + 0.18 + attH, attW, 'attic', {
           frameCol: blueEave ? fasciaCol : frameCol, sillCol, shutterCol: null, lintel: isStreet, pediment: false,
         });
-        if (isStreet && rise > 1.55) {
+        if (isStreet && rise > 1.55 && !look?.mansard) {
           const yApex = e + rise - 0.24;
           const yBaseG = e + 0.04;
           if ((h >>> 14) % 2 === 0) {

@@ -13,6 +13,7 @@ from common import *
 from ground import Sampler, chunk_texture
 import buildings as B
 import frontyards
+import seen_from_street
 import trees as T
 import roadfit
 import fences as FN
@@ -647,6 +648,7 @@ for cx, cz, L, W, ang, style in scene['ypaths']:
         walks.append([R(mid.x), R(mid.y), R(part.length), W, ang, style])
 scene['ypaths'] = walks
 frontyards.finish(scene, imagery[0])                    # open fronts, front gardens, the ground of the yards
+seen_from_street.apply(scene)                           # looks of houses and fences, poles: a drive of 2013
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'web/scene.json'
 out.write_text(json.dumps(scene, separators=(',', ':'), ensure_ascii=False), encoding='utf-8')
 print('buildings', len(out_b), 'footprints', len(kept), 'trees', len(trees), 'fences', len(scene['fences']), 'roads', len(roads),
