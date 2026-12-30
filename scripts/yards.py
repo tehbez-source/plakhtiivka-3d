@@ -375,7 +375,7 @@ def build(old, new, bound, footprints, buildings, roads, water, trees, height, c
 
     plots = gardens.beds(old, new, blocked, away, bound.bounds)
     for cx, cz, L, W, ga in plots:
-        if not inner.contains(Point(cx, cz)):
+        if not inner.contains(Point(cx, cz)) or etree is not None and any(excl_all[k].contains(Point(cx, cz)) for k in etree.query(Point(cx, cz))):
             continue
         rgb = sample_plot_sat(old, cx, cz, L, W, ga)
         near = float(np.hypot(houses_xy[:, 0] - cx, houses_xy[:, 1] - cz).min()) - L / 2 < 16

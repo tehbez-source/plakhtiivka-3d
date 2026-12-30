@@ -80,7 +80,7 @@ const PAINT = /* glsl */`
     float paved = clamp(pe / soft + 0.5, 0.0, 1.0);
     if (paved > 0.0) {
       float worn = smoothstep(0.25, 0.75, oldness + (rNoise(p * 0.35) - 0.5) * 0.6);
-      vec3 a = mix(${vec('#737376')}, ${vec('#8d8982')}, worn);
+      vec3 a = mix(${vec('#827f7a')}, ${vec('#9a958b')}, worn);
       a *= 1.0 + grain * 0.32 * fine + blotch * 0.22;
       // darker repair patches
       vec2 broken = p + 0.35 * vec2(rNoise(p * 3.1), rNoise(p * 3.1 + 40.0)); // irregular outlines
@@ -103,7 +103,7 @@ const PAINT = /* glsl */`
       a = mix(a, soil, carried * 0.75);
       if (square > -16.0) {
         // the squares: worn grey asphalt laid in lanes, with seams, patches and sealed cracks (photos of 2008 and 2025)
-        vec3 dusty = mix(${vec('#6d6d6f')}, ${vec('#807f7d')}, smoothstep(0.3, 0.75, rNoise(p * 0.07)));
+        vec3 dusty = mix(${vec('#7f7c77')}, ${vec('#928e87')}, smoothstep(0.3, 0.75, rNoise(p * 0.07)));
         dusty *= 1.0 + 0.12 * (rNoise(p * 0.31 + 3.0) - 0.5);
         vec2 lane = vec2(p.x * 0.956 + p.y * 0.292, -p.x * 0.292 + p.y * 0.956);
         float seam = abs(fract(lane.x / 4.2 + 0.03 * rNoise(p * 0.5)) - 0.5);

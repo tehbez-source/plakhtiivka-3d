@@ -50,7 +50,7 @@ def build(houses, roads, water, keep_clear):
         cell = (int(x // 12), int(z // 12))
         near = [t for i in (-1, 0, 1) for j in (-1, 0, 1) for t in taken.get((cell[0] + i, cell[1] + j), ())]
         # small spots touching a bigger crown are its own ragged edge
-        gap = 1.0 if rad > 2.3 else 1.3
+        gap = 1.0 if rad > 2.3 else 1.15 if rad > 1.4 else 1.3             # crowns of a row and of a belt touch
         if any((x - a) ** 2 + (z - b) ** 2 < (gap * (rad * 0.8 + q * 0.8)) ** 2 for a, b, q in near):
             continue
         pt = Point(x, z)

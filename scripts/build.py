@@ -74,6 +74,8 @@ for wid, t, pts in ways:
         continue
     drives += measured[wid]['drives']
     samples = np.array(measured[wid]['p'])
+    inside_ = np.array([cemetery.AREA.contains(Point(q)) for q in samples[:, :2]])
+    samples[inside_, 2] = np.minimum(samples[inside_, 2], 3.2)                   # lanes among the graves: two ruts, one lane asphalted 2.5 m wide in 2023
     cls = 0 if 'Центральна' in t.get('name', '') else CLASS[hw]
     line = LineString(samples[:, :2]).intersection(box(X0, Z0, X1, Z1))
     if hw in ('track', 'path', 'service', 'unclassified') and not t.get('name'):
