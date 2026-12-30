@@ -16,6 +16,7 @@ import { churchPlot, memorials, extras } from './objects.js';
 import { createFences } from './fences.js';
 import { createCentre } from './centre.js';
 import { createCemetery } from './cemetery.js';
+import { layFlat, RISE } from './lay.js';
 
 // Flat ribbon following the ground.
 function ribbon(m, pts, width, lift, col, height) {
@@ -106,10 +107,12 @@ export async function createWorld(data, terrain, sheet, part, show) {
       const p = f(a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8, 0);
       return [p[0], p[2]];
     }), w, lift, col, height);
-    line([-L / 2, 0], [L / 2, 0], W, 0.3, L * W < 3000 ? '#3c7c41' : '#5c9a48');
-    for (const [a, b] of [[[-L / 2, -W / 2], [L / 2, -W / 2]], [[-L / 2, W / 2], [L / 2, W / 2]], [[-L / 2, -W / 2], [-L / 2, W / 2]], [[L / 2, -W / 2], [L / 2, W / 2]], [[0, -W / 2], [0, W / 2]]]) line(a, b, 0.3, 0.4, '#f4f4ee');
+    line([-L / 2, 0], [L / 2, 0], W, RISE, L * W < 3000 ? '#3c7c41' : '#5c9a48');
+    for (const [a, b] of [[[-L / 2, -W / 2], [L / 2, -W / 2]], [[-L / 2, W / 2], [L / 2, W / 2]], [[-L / 2, -W / 2], [-L / 2, W / 2]], [[L / 2, -W / 2], [L / 2, W / 2]], [[0, -W / 2], [0, W / 2]]]) line(a, b, 0.3, RISE + 0.03, '#f4f4ee');
   }
-  add(flat, lambert({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
+  const grass = lambert({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  grass.onBeforeCompile = (s) => layFlat(s);
+  add(flat, grass, false);
 
   // reservoir
   const waterMat = new THREE.MeshPhongMaterial({ color: '#4a7f9f', shininess: 90, specular: '#9fc3d8', transparent: true, opacity: 0.93, side: THREE.DoubleSide });
@@ -198,7 +201,7 @@ export async function createWorld(data, terrain, sheet, part, show) {
     for (const u of [-4, 4]) { const p = f(u, 0, 0); big.box(p[0], p[2], 0.35, 0.35, 1.2, y - 0.3, y + 4.2, '#d8d8d4'); big.box(p[0], p[2], 0.9, 0.5, 1.2, y, y + 1.5, '#d23a2e'); }
   }
   church(data.church, big, gold);
-  churchPlot(data, big, gold);
+  churchPlot(data, big, gold, height);
   cultureHouse(data.dk, big);
   memorials(data, big);
   extras(data, height, big);

@@ -164,8 +164,8 @@ export function createCentre(data, height) {
       if (!inside(ring, x, z)) continue;
       const y = height(x, z);
       m.gy = y;
-      m.prism(x, z, 0.2 * s, 0.05, y + 0.36, y + 0.36 + 0.42 * s, 5, ['#4f7a35', '#5f8a3f', '#466b30'][i % 3]);
-      if (rnd() < 0.55) m.ball(x, y + 0.36 + 0.45 * s, z, 0.09 * s, 0.08 * s, ['#d8443a', '#f0c93c', '#f1eee6', '#b0579c', '#e88a3a'][i % 5], 6);
+      m.prism(x, z, 0.2 * s, 0.05, y + 0.08, y + 0.08 + 0.42 * s, 5, ['#4f7a35', '#5f8a3f', '#466b30'][i % 3]);
+      if (rnd() < 0.55) m.ball(x, y + 0.08 + 0.45 * s, z, 0.09 * s, 0.08 * s, ['#d8443a', '#f0c93c', '#f1eee6', '#b0579c', '#e88a3a'][i % 5], 6);
     }
   }
   // round bed in front of the council

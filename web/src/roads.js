@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Mesher, lambert, relief } from './mesher.js';
 import { roadSheet } from './road-surface.js';
 import { bulbPoints } from './lights.js';
+import { layFlat } from './lay.js';
 
 // Pavements: brickwork along the line. Road surfaces themselves are in road-surface.js.
 function pavements(data, height) {
@@ -18,7 +19,7 @@ function pavements(data, height) {
         const at = (s, side) => [ax + tx * len * s / n - tz * (side * 0.44 - 1.1), az + tz * len * s / n + tx * (side * 0.44 - 1.1)];
         for (const [x, z] of [at(k, j), at(k, j + 0.94), at(k + 0.94, j + 0.94), at(k, j), at(k + 0.94, j + 0.94), at(k + 0.94, j)]) {
           const y = height(x, z);
-          pos.push(x, y + 0.36, z);
+          pos.push(x, y + 0.32, z);
           ground.push(y);
           col.push(tone.r, tone.g, tone.b);
         }
@@ -34,7 +35,9 @@ function pavements(data, height) {
   geo.setAttribute('normal', new THREE.BufferAttribute(up, 3));
   geo.computeBoundingSphere();
   relief.push({ geo, base, ground: new Float32Array(ground) });
-  const mesh = new THREE.Mesh(geo, lambert());
+  const material = lambert();
+  material.onBeforeCompile = (s) => layFlat(s, '0.32');
+  const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   return mesh;
 }

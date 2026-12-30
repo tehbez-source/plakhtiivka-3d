@@ -1,6 +1,7 @@
 // Where the roads are: the fine grid of road-surface.js worked out as plain arrays. No three.js here, it runs in a worker
 // (road-worker.js) while the page builds the houses.
 import { groundHeights } from './ground.js';
+import { RISE } from './lay.js';
 
 // surface codes (scripts/streets.py): 0 good asphalt, 4 old patched asphalt, 1 crushed stone,
 // 5 graded earth street, 2 field track
@@ -8,7 +9,6 @@ const PAVED = new Set([0, 4]);
 let STEP = 1.2;         // grid spacing, metres
 const MARGIN = 2.5;    // how far outside a road its vertices are still computed
 const FILLET = 3.2;    // radius-like size of the rounding where two roads meet at an angle
-export const LIFT = 0.3;
 const NONE = -3;
 export const TILE = 320;      // metres
 
@@ -168,7 +168,7 @@ export function roadField(data, step) {
   const a = new Int16Array(n * 4), b = new Uint8Array(n * 4), sq = new Int16Array(n * 2), near = (v) => Math.round(Math.max(-120, Math.min(120, v)) * 256);
   for (let v = 0; v < n; v++) {
     const x = vi[v] * STEP, z = vj[v] * STEP, y = height(x, z);
-    pos[v * 3] = x; pos[v * 3 + 1] = y + LIFT; pos[v * 3 + 2] = z;
+    pos[v * 3] = x; pos[v * 3 + 1] = y + RISE; pos[v * 3 + 2] = z;
     up[v * 4 + 1] = 127;
     ground[v] = y;
     a[v * 4] = near(F.P[v]); a[v * 4 + 1] = near(F.E[v]); a[v * 4 + 2] = near(F.dp[v]); a[v * 4 + 3] = near(F.de[v]);

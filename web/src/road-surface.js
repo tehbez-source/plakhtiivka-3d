@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { relief } from './mesher.js';
 import { LITE } from './device.js';
+import { layFlat } from './lay.js';
 import { TILE, forRoads, roadField } from './road-field.js';
 
 const FAR = 650;       // beyond this distance the coarse grid is used
@@ -147,6 +148,7 @@ function roadMaterial() {
   // wheels keep two tracks half clear
   material.userData.snow = '1.0 - 0.62 * (rBand(min(vA.z, vA.w), 0.95, 0.42) * (1.0 - vB.w)) * smoothstep(0.2, 0.7, rNoise(vWorld * 0.23) + 0.35)';
   material.onBeforeCompile = (shader) => {
+    layFlat(shader);
     const varyings = 'varying vec4 vA;\nvarying vec4 vB;\nvarying float vSquare;\nvarying vec2 vWorld;';
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 aA;\nattribute vec4 aB;\nattribute float aSquare;\n${varyings}`)

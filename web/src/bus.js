@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createBusModel, AXLES, SEAT_EYE } from './bus-model.js';
 import { createNetwork, createTrack } from './bus-route.js';
 
-const ROAD = 0.3; // the road sheet lies this high above the ground (road-surface.js)
+const ROAD = 0.02; // the wheels stand on the road, which lies on the ground
 const DWELL = 4;  // seconds at a stop
 const clamp = THREE.MathUtils.clamp;
 
@@ -33,7 +33,7 @@ export function createBus({ scene, camera, ground, data }) {
       for (let i = 0; i <= n; i++) {
         const a = track.at(i * 3 - 0.7), b = track.at(i * 3 + 0.7), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / l * W, nz = (b[0] - a[0]) / l * W;
-        const e = [[x - nx, z - nz], [x + nx, z + nz]].map(([p, q]) => [p, ground(p, q) + ROAD + 0.35, q]);
+        const e = [[x - nx, z - nz], [x + nx, z + nz]].map(([p, q]) => [p, ground(p, q) + 0.65, q]);
         if (last) pos.push(...last[0], ...last[1], ...e[1], ...last[0], ...e[1], ...e[0]);
         last = e;
       }

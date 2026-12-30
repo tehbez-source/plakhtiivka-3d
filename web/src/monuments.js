@@ -245,7 +245,6 @@ export function fountain(m, o, water) {
 export function churchFountain(m, o, water) {
   const W = '#f0efea', S = '#e0ded6', ROCK = ['#6f7276', '#5d6064', '#82858a'];
   m.gy = water.gy = o.y;
-  m.lathe(o.x, o.z, o.y - 0.1, [[2.6, 0], [2.6, 0.14], [1.9, 0.15]], 36, '#c9b5ab');
   m.lathe(o.x, o.z, o.y - 0.3, [[1.95, 0], [1.98, 0.36], [1.88, 0.42], [1.86, 0.62], [1.98, 0.68], [1.98, 0.76], [1.66, 0.76], [1.64, 0.45]], 36, W);
   for (let q = 0; q < 4; q++) for (let i = 0; i < 9; i++) {
     const a = o.ang + q * Math.PI / 2 + (i % 3 - 1) * 0.13, d = 1.86 + (i % 2) * 0.12, h = 0.12 + Math.floor(i / 3) * 0.17;
@@ -273,24 +272,34 @@ export function churchFountain(m, o, water) {
   water.lathe(o.x, o.z, o.y + 0.3, [[0.01, 0], [1.66, 0]], 28, '#5f8f92');
 }
 
-// Well in the shape of a fluted jug on a tiled octagonal step, with a wheel and a pail.
+// Well in the shape of a fluted jug on two tiled steps, the lower one square, with a wheel and a pail.
 export function jugWell(m, o) {
   const G = '#a7a398', W = '#efeee8', T = '#8d6f66';
   m.gy = o.y;
-  m.prism(o.x, o.z, 1.75, 1.75, o.y - 0.4, o.y + 0.17, 8, T); m.prism(o.x, o.z, 1.2, 1.2, o.y + 0.17, o.y + 0.36, 8, '#9a7c72');
-  const prof = [[0.44, 0], [0.46, 0.07], [0.63, 0.35], [0.64, 0.6], [0.5, 0.95], [0.42, 1.25], [0.52, 1.6]], y = o.y + 0.36;
+  m.box(o.x, o.z, 3.4, 3.4, 0.32, o.y - 0.4, o.y + 0.2, T, '#a78d80'); m.prism(o.x, o.z, 1.25, 1.25, o.y + 0.2, o.y + 0.38, 8, T, 0.32 + Math.PI / 8); m.prism(o.x, o.z, 1.24, 1.24, o.y + 0.375, o.y + 0.385, 8, '#a78d80', 0.32 + Math.PI / 8);
+  const prof = [[0.43, 0], [0.45, 0.05], [0.6, 0.2], [0.68, 0.48], [0.66, 0.66], [0.55, 0.92], [0.45, 1.18], [0.42, 1.34], [0.47, 1.55]], y = o.y + 0.38;
+  const radius = (h) => { let k = 1; while (k < prof.length - 1 && prof[k][1] < h) k++; const [a, p] = prof[k - 1], [b, q] = prof[k]; return a + (b - a) * (h - p) / (q - p); };
+  const at = (a, h, d = 0) => { const r = radius(h) + d; return [o.x + Math.cos(o.ang + a) * r, y + h, o.z + Math.sin(o.ang + a) * r]; };
   m.lathe(o.x, o.z, y, prof, 24, G);
-  for (let i = 0; i < 12; i++) {
-    const c = Math.cos(i * 0.5236), s = Math.sin(i * 0.5236);
-    for (let k = 0; k < 6; k++) m.limb([o.x + c * (prof[k][0] + 0.005), y + prof[k][1], o.z + s * (prof[k][0] + 0.005)], [o.x + c * (prof[k + 1][0] + 0.005), y + prof[k + 1][1], o.z + s * (prof[k + 1][0] + 0.005)], 0.02, 0.02, W, 4);
-    m.ball(o.x + Math.cos(i * 0.5236 + 0.26) * 0.5, y + 1.6, o.z + Math.sin(i * 0.5236 + 0.26) * 0.5, 0.12, 0.13, i % 2 ? W : G, 8);
+  for (let i = 0; i < 12; i++) { // white ribs and a crown of twelve petals
+    const a = i * Math.PI / 6 + 0.26;
+    if (i !== 0 && i !== 11) for (let k = 0; k < 8; k++) m.limb(at(a, prof[k][1], 0.004), at(a, prof[k + 1][1], 0.004), 0.018, 0.018, W, 4);
+    const rim = Array.from({ length: 7 }, (_, j) => { const t = j / 6, b = a + t * Math.PI / 6, h = Math.sin(t * Math.PI); return [o.x + Math.cos(o.ang + b) * (0.47 + 0.09 * h), y + 1.55 + 0.22 * h, o.z + Math.sin(o.ang + b) * (0.47 + 0.09 * h)]; });
+    for (let j = 0; j < 6; j++) { m.tri(rim[j], rim[j + 1], at(a + Math.PI / 12, 1.55), G); m.limb(rim[j], rim[j + 1], 0.022, 0.022, W, 4); }
   }
-  m.lathe(o.x, o.z, y + 1.55, [[0.5, 0], [0.34, 0.12], [0.02, 0.17]], 20, G); m.ball(o.x, y + 1.82, o.z, 0.1, 0.1, W, 10);
-  const f = frame(o.x, o.z, o.ang), p = f(0.58, 0, 0);
-  m.box(p[0], p[2], 0.1, 0.5, o.ang, y + 0.62, y + 1.35, '#2f2f2e');
-  const q = f(0.72, 0, 0); m.prism(q[0], q[2], 0.13, 0.17, y + 0.6, y + 0.92, 14, '#9aa0a4');
-  const c = f(0, 0.56, 0);
-  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, b = a + Math.PI / 8; m.limb(f(Math.cos(a) * 0.25, 0.56, y + 1.2 + Math.sin(a) * 0.25), f(Math.cos(b) * 0.25, 0.56, y + 1.2 + Math.sin(b) * 0.25), 0.014, 0.014, W, 4); if (i % 4 === 0) m.limb([c[0], y + 1.2, c[2]], f(Math.cos(a) * 0.25, 0.56, y + 1.2 + Math.sin(a) * 0.25), 0.012, 0.012, W, 4); }
+  m.lathe(o.x, o.z, y + 1.55, [[0.47, 0], [0.4, 0.1], [0.12, 0.16], [0.02, 0.17]], 20, G); m.prism(o.x, o.z, 0.2, 0.2, y + 1.66, y + 1.73, 12, W); m.ball(o.x, y + 1.82, o.z, 0.095, 0.095, W, 10);
+  // the opening with a white edge, a sill and a pail on it
+  const H = [0.74, 0.92, 1.1, 1.28, 1.42], w = 0.46;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const a = -w + j * w / 2, b = a + w / 2; m.quad(at(a, H[i], 0.012), at(b, H[i], 0.012), at(b, H[i + 1], 0.012), at(a, H[i + 1], 0.012), '#2a2b2a'); }
+  for (const s of [-w, w]) for (let i = 0; i < 4; i++) m.limb(at(s, H[i], 0.02), at(s, H[i + 1], 0.02), 0.026, 0.026, W, 4);
+  for (let j = 0; j < 4; j++) m.limb(at(-w + j * w / 2, 1.42, 0.02), at(-w + (j + 1) * w / 2, 1.42, 0.02), 0.026, 0.026, W, 4);
+  const f = frame(o.x, o.z, o.ang), p = f(0.72, 0, 0), q = f(0.76, 0, 0);
+  m.box(p[0], p[2], 0.34, 0.62, o.ang, y + 0.66, y + 0.73, G);
+  m.prism(q[0], q[2], 0.1, 0.14, y + 0.73, y + 1.01, 14, '#9aa0a4');
+  const hub = f(0, -0.58, y + 1.22), ring = (r, a) => f(Math.cos(a) * r, -0.58, y + 1.22 + Math.sin(a) * r);   // wheel of the winch
+  m.limb(f(0, -0.4, y + 1.22), hub, 0.03, 0.03, W, 6);
+  for (let i = 0; i < 16; i++) m.limb(ring(0.25, i * Math.PI / 8), ring(0.25, (i + 1) * Math.PI / 8), 0.013, 0.013, W, 4);
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const a = i * Math.PI / 2 + Math.PI / 4; m.limb(hub, ring(0.15, a + s * 0.3), 0.011, 0.011, W, 4); m.limb(ring(0.15, a + s * 0.3), ring(0.25, a), 0.011, 0.011, W, 4); }
 }
 
 // The other well: a ring under a dark shingled roof on four posts.

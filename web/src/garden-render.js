@@ -1,6 +1,7 @@
 // Vegetable gardens: draped procedural crop-bed surfaces + spatial-LOD 3D instanced crops & boundaries.
 import * as THREE from 'three';
 import { Floats, relief, softened } from './mesher.js';
+import { layFlat } from './lay.js';
 import { vineMaterial, vineShade, vineRow } from './vine.js';
 import { LITE, LEVEL } from './device.js';
 
@@ -164,6 +165,7 @@ function createPlotMaterial() {
     polygonOffsetUnits: -1,
   });
   mat.onBeforeCompile = (shader) => {
+    layFlat(shader, '0.100'); // what is higher than that in the geometry keeps the sheets of a yard in order
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aPlot;\nvarying vec4 vPlot;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlot = aPlot / 256.0;');
@@ -178,10 +180,14 @@ function createPlotMaterial() {
 function buildDrapedSurfaces(data, height) {
   const pos = new Floats(), plotAttr = new Floats(), ground = new Floats();
 
-  const addDrapedRect = (cx, cz, L, W, ang, kind, rowAlongL, extraW, lift) => {
+  // how far the ground rises above a straight line between two points
+  const bulge = (ax, az, bx, bz) => height((ax + bx) / 2, (az + bz) / 2) - (height(ax, az) + height(bx, bz)) / 2;
+  const FOLD = 0.02;
+
+  const addDrapedRect = (cx, cz, L, W, ang, kind, rowAlongL, extraW, lift, finer = 1) => {
     const ca = Math.cos(ang), sa = Math.sin(ang);
-    const nu = Math.max(1, Math.min(12, Math.ceil(L / 6.0)));
-    const nv = Math.max(1, Math.min(6, Math.ceil(W / 6.0)));
+    const nu = Math.max(1, Math.min(12, Math.ceil(L / 6.0))) * finer;
+    const nv = Math.max(1, Math.min(6, Math.ceil(W / 6.0))) * finer;
     const hl = L * 0.5, hw = W * 0.5;
 
     const pt = (iu, iv) => {
@@ -202,6 +208,10 @@ function buildDrapedSurfaces(data, height) {
       for (let iv = 0; iv <= nv; iv++) row.push(pt(iu, iv));
       grid.push(row);
     }
+    if (finer < 4) for (let iu = 0; iu < nu; iu++) for (let iv = 0; iv < nv; iv++) {
+      const a = grid[iu][iv], b = grid[iu + 1][iv], c = grid[iu + 1][iv + 1], d = grid[iu][iv + 1];
+      if (Math.max(bulge(a.wx, a.wz, b.wx, b.wz), bulge(a.wx, a.wz, d.wx, d.wz), bulge(a.wx, a.wz, c.wx, c.wz)) > FOLD) { addDrapedRect(cx, cz, L, W, ang, kind, rowAlongL, extraW, lift, finer * 2); return; }
+    }
 
     const pushV = (p) => {
       pos.push(p.wx, p.wy, p.wz);
@@ -219,11 +229,11 @@ function buildDrapedSurfaces(data, height) {
     }
   };
 
-  // Garden beds (lift 0.13m, subtly varied to avoid coplanar overlap)
+  // Garden beds (subtly varied to avoid coplanar overlap)
   const gbeds = data.gbeds || [];
   for (let i = 0; i < gbeds.length; i++) {
     const [cx, cz, L, W, ang, crop, rowAlongL, seed] = gbeds[i];
-    addDrapedRect(cx, cz, L, W, ang, crop, rowAlongL, (seed & 255) / 255, 0.13 + (i % 4) * 0.004);
+    addDrapedRect(cx, cz, L, W, ang, crop, rowAlongL, (seed & 255) / 255, 0.104 + (i % 4) * 0.002);
   }
 
   // Garden boundary earth footpaths (style == 1)
@@ -234,7 +244,7 @@ function buildDrapedSurfaces(data, height) {
     const len = Math.hypot(x1 - x0, z1 - z0);
     if (len < 3) continue;
     const ang = Math.atan2(z1 - z0, x1 - x0);
-    addDrapedRect((x0 + x1) * 0.5, (z0 + z1) * 0.5, len, 0.72, ang, 11, 1, 0.36, 0.15);
+    addDrapedRect((x0 + x1) * 0.5, (z0 + z1) * 0.5, len, 0.72, ang, 11, 1, 0.36, 0.112);
   }
 
   // Yard concrete paths, earth paths, and courtyard aprons (lift slightly above beds)
@@ -242,8 +252,8 @@ function buildDrapedSurfaces(data, height) {
   for (let i = 0; i < ypaths.length; i++) {
     const [cx, cz, L, W, ang, style] = ypaths[i];
     const kind = style === 0 ? 10 : (style === 1 ? 11 : style === 3 ? 13 : 12);
-    const lift = style === 0 ? 0.19 : (style === 1 ? 0.16 : 0.15);
-    addDrapedRect(cx, cz, L, W, ang, kind, 1, W * 0.5, lift + (i % 3) * 0.003);
+    const lift = style === 0 ? 0.122 : (style === 1 ? 0.118 : 0.114);
+    addDrapedRect(cx, cz, L, W, ang, kind, 1, W * 0.5, lift + (i % 3) * 0.001);
   }
 
   // the hard ground of the yards, outlines from the picture (scripts/frontyards.py)
@@ -251,13 +261,14 @@ function buildDrapedSurfaces(data, height) {
     const c = Math.cos(ang), s = Math.sin(ang), all = rings.map((r) => Array.from({ length: r.length / 2 }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])));
     const seed = Math.abs(Math.sin(cx * 12.9 + cz * 78.2)), corner = (p) => {
       const x = cx + p.x, z = cz + p.y, y = height(x, z);
-      pos.push(x, y + (kind ? 0.1 : 0.125), z);
+      pos.push(x, y + (kind ? 0.1 : 0.106), z);
       ground.push(y);
       plotAttr.push(p.x * c + p.y * s, -p.x * s + p.y * c, 14 + kind, seed);
     };
     const lay = (p, q, r, deep) => { // long triangles are halved, so that the sheet follows the ground
       const a = p.distanceTo(q), b = q.distanceTo(r), d = r.distanceTo(p), m = Math.max(a, b, d);
-      if (m > 7 && deep < 6) {
+      const up = (k, l) => bulge(cx + k.x, cz + k.y, cx + l.x, cz + l.y);
+      if (deep < 6 && (m > 7 || (m > 1.5 && Math.max(up(p, q), up(q, r), up(r, p)) > FOLD))) {
         const [k, l, o] = m === a ? [p, q, r] : m === b ? [q, r, p] : [r, p, q], h = k.clone().add(l).multiplyScalar(0.5);
         lay(k, h, o, deep + 1); lay(h, l, o, deep + 1);
       } else { corner(p); corner(r); corner(q); }
@@ -271,7 +282,7 @@ function buildDrapedSurfaces(data, height) {
         const a = ring[(i + m - 1) % m], b = ring[(i + 1) % m], n = new THREE.Vector2(p.y - a.y, a.x - p.x).normalize().add(new THREE.Vector2(b.y - p.y, p.x - b.x).normalize());
         return n.setLength(0.55).add(p);
       });
-      const at = (p, e) => { const x = cx + p.x, z = cz + p.y, y = height(x, z); pos.push(x, y + (kind ? 0.1 : 0.12), z); ground.push(y); plotAttr.push(p.x * c + p.y * s, -p.x * s + p.y * c, 16 + kind, e); };
+      const at = (p, e) => { const x = cx + p.x, z = cz + p.y, y = height(x, z); pos.push(x, y + (kind ? 0.1 : 0.105), z); ground.push(y); plotAttr.push(p.x * c + p.y * s, -p.x * s + p.y * c, 16 + kind, e); };
       for (let i = 0; i < m; i++) { const j = (i + 1) % m; at(ring[i], 1); at(out[j], 0); at(out[i], 0); at(ring[i], 1); at(ring[j], 1); at(out[j], 0); }
     }
   }

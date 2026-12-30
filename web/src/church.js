@@ -13,7 +13,7 @@ const HN = 3.5, NV = 4.95, VA = 13.2, EAVE = 6.6, RISE = 1.45, OVER = 0.45;
 
 export function church(info, m, gold) {
   const ang = 0.32, o = frame(info.x, info.z, ang)(3.0, 1.3, 0);
-  const f = frame(o[0], o[2], ang), y0 = info.y + 0.5;
+  const f = frame(o[0], o[2], ang), y0 = info.y + 0.29;
   const at = (u, v, y) => f(u, v, y0 + y);
   m.gy = gold.gy = info.y;
   const quad = (a, b, c, d, col) => m.quad(at(...a), at(...b), at(...c), at(...d), col);

@@ -61,8 +61,11 @@ WALKS = [
     (at(*SQ2, (-30, -22), (-36, -5)), 1.6, 0), (at(*SQ2, (-13, -16), (-19, 0)), 1.6, 0),
     (at(*SQ2, (-38, -28), (-7, -17)), 2.6, 0),
     (at(*SQ2, (-35, 20), (-46, 48)), 2.0, 0),
-    (at(*CHURCH, (-25, 0), (-27, 17)), 1.2, 0), (at(*CHURCH, (-19, 2), (-22, 21)), 1.2, 0),
-    (at(*CHURCH, (-17, -16), (-10, -13), (2, -15), (12, -12)), 3.0, 0),
+    # church yard, traced on the picture of 2018 and checked on that of 2024; pavers as on the photos of 2010-2024
+    (at(*CHURCH, (-24.7, -0.2), (-25.5, 5), (-26.3, 10), (-26.9, 16.4)), 0.9, 6),
+    (at(*CHURCH, (-18.7, 1.9), (-19.8, 5.6), (-21.4, 9.8)), 1.2, 6), (at(*CHURCH, (-22.1, 14.2), (-21.9, 21), (-22.2, 26)), 1.2, 6),
+    (at(*CHURCH, (0.1, -13.4), (-3.2, -14.2)), 0.9, 6),                               # to the well (photo of 2010)
+    (at(*CHURCH, (0.5, -17.1), (12.9, -13.2)), 1.3, 0),                                # along the southern wall of the long house
     (beside(CAUSEWAY_N, 1.25), 1.9, 2), (beside(CAUSEWAY_S, -1.25), 1.9, 2),
     (at(*CHURCH, (-21, -41.3), (0.6, -33.4), (18.6, -27.4), (24, -25)), 1.7, 2),       # tiled pavement north of the church wall
 ]
@@ -79,8 +82,12 @@ AREAS = [
     (at(*PARK, (-43.5, -4.5), (-9, 5), (-11, 8), (-45, -0.8)), 4),                    # beds between the walks
     (at(*PARK, (5, 8.5), (72, 31.5), (112, 45), (110, 52), (72, 39), (3, 15)), 4),
     (at(*SQ2, (-36, -4.5), (-17.5, 1), (-20, 8.5), (-38.5, 2.5)), 1),                 # forecourt of the memorial
-    (at(*CHURCH, (-33, -12.6), (-19, -8.8), (-18, -15), (-8, -13), (-8.4, -8), (-17, -8), (-16.5, 1.5), (-31.4, -4.6)), 2),   # red and grey paving, gate to the church door
-    (at(*CHURCH, (-16.4, -7.8), (-8.4, -8), (-8, -13), (-5.6, -14.8), (2.5, -12.1), (-0.2, -3.9), (-7.6, -6.3), (-8, -5), (-13.1, -6.6)), 5),   # lawn between the paving and the church (film of 2025)
+    # from the gate to the church door and on to the long house (picture of 2018, photo of 2024)
+    (at(*CHURCH, (-33.0, -12.5), (-23, -9.3), (-21.2, -10.2), (-15.9, -20.2), (-14.9, -20.6), (-8.0, -19.6), (0.3, -17.0), (0.2, -15.6), (-3.0, -14.9), (-5.2, -12.6), (-8.0, -10.3), (-9.0, -9.2),
+        (-16.4, -7.8), (-16.4, 1.0), (-17.8, 3.0), (-20, 1.4), (-24.9, -0.4), (-27.2, -5.0), (-31.0, -7.0), (-34.0, -8.2)), 6),
+    (at(*CHURCH, (-16.4, 1.0), (-11, 2.6), (-3.4, 5.2), (-4.4, 7.2), (-8, 6.2), (-13, 4.5), (-17.8, 3.0)), 6),   # along the southern wall
+    (at(*CHURCH, (-16.4, -7.8), (-9.0, -9.2), (-8.0, -10.3), (-5.2, -12.6), (-3.0, -14.9), (0.2, -15.6), (4.2, -14.4), (4.6, -12.6), (2.5, -12.1), (-0.2, -3.9), (-7.6, -6.3), (-8, -5), (-13.1, -6.6)), 5),   # lawn between the paving and the church (film of 2025)
+    ([[round(x + 2.75 * math.cos(k * math.pi / 12), 2), round(z + 2.75 * math.sin(k * math.pi / 12), 2)] for x, z in at(*CHURCH, (-22.6, 12.0)) for k in range(24)], 6),   # round the fountain
     # beds with poppies and irises between the kerb and the church wall
     (at(*CHURCH, (-24.1, -40.6), (-28.5, -27.3), (-32.9, -14.9), (-35.0, -15.4), (-30.9, -27.9), (-26.3, -41.4)), 4),
     (at(*CHURCH, (-35.3, -5.6), (-38.7, 4.1), (-29.1, 16.7), (-31.0, 18.0), (-40.8, 4.5), (-37.1, -6.1)), 4),
@@ -149,7 +156,7 @@ OBJECTS = dict(
     circle=dict(p=at(*PARK, (-29.5, -22))[0], ang=0),
     kiosk=dict(p=at(*SQ1, (-42, 0.6))[0], ang=287),            # white kiosk at the corner of the lyceum park (photo of 2025)
 )
-OBJECTS['jugWell'] = dict(p=at(*CHURCH, (-10.2, 13.0))[0], ang=200)       # well shaped as a jug by the southern door (photo of 2010)
+OBJECTS['jugWell'] = dict(p=at(*CHURCH, (1.5, -13.0))[0], ang=14)        # well shaped as a jug by the northern door (camera of the photo of 2010 solved on the church; pale spot in 2024)
 OBJECTS['roofedWell'] = dict(p=at(*CHURCH, (-11.2, -20.2))[0], ang=17)    # by the parish house (photo of 2024)
 OBJECTS['kgYard'] = dict(p=at(46.0962, 29.7113, (0, 0))[0], ang=0)         # reference point of the kindergarten's yard (web/src/kindergarten.js)
 VINE_WALK = at(*CHURCH, (-31.6, -9.6), (-19.6, -5.8))
