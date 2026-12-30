@@ -369,6 +369,28 @@ class MiniBuilder {
     }
   }
 
+  // A bushy plant: leaves in whorls, each a bent blade that rises from the stem and droops at the tip.
+  bush(x, y, z, h, r, whorls, per, dark, light, turn = 0) {
+    for (let w = 0; w < whorls; w++) {
+      const t = (w + 0.5) / whorls, col = new THREE.Color(dark).lerp(new THREE.Color(light), t * 0.8), tip = new THREE.Color(light);
+      for (let k = 0; k < per; k++) {
+        const a = turn + w * 1.1 + k * Math.PI * 2 / per, cs = Math.cos(a), sn = Math.sin(a), l = r * (1.05 - 0.55 * t) * (0.85 + 0.3 * ((k * 7 + w * 3) % 3) / 2), q = l * 0.34, y0 = y + h * t * 0.8;
+        const at = (d, up, side) => [x + cs * d - sn * side, y0 + up, z + sn * d + cs * side];
+        const A = at(l * 0.08, 0, 0), L = at(l * 0.55, h * 0.2, -q), R_ = at(l * 0.55, h * 0.2, q), M = at(l * 0.6, h * 0.15, 0), T = at(l, h * 0.04, 0);
+        this.tri(A, M, L, col); this.tri(A, R_, M, col); this.tri(L, M, T, tip); this.tri(M, R_, T, col);
+      }
+    }
+  }
+
+  // Earth heaped along a row, flat at both ends.
+  ridge(l, h, w, hex) {
+    const col = new THREE.Color(hex), top = new THREE.Color(hex).multiplyScalar(1.12), e = l - h * 1.5;
+    for (const s of [-1, 1]) {
+      this.tri([-l, 0, s * w], [l, 0, s * w], [e, h, 0], col); this.tri([-l, 0, s * w], [e, h, 0], [-e, h, 0], top);
+      this.tri([s * l, 0, -w], [s * l, 0, w], [s * e, h, 0], col);
+    }
+  }
+
   toGeometry() {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -453,27 +475,20 @@ function buildTomatoSeg() {
   for (let i = 0; i < 5; i++) {
     const x = -1.3 + i * 0.65;
     const z = (i % 2 ? 0.05 : -0.05);
-    // Wooden stake
-    b.box(x, 0.62, z, 0.06, 1.28, 0.06, '#7a5c3e');
-    // Bushy dark-green tomato foliage
-    b.mound(x, 0.14, z, 0.28, 0.78 + (i % 2) * 0.12, 0.26, '#396126', '#4d7a32');
-    // Pops of ripe red tomatoes!
-    b.box(x + 0.14, 0.48 + (i % 2) * 0.12, z + 0.16, 0.09, 0.09, 0.09, '#cf3226');
-    b.box(x - 0.12, 0.34, z - 0.15, 0.08, 0.08, 0.08, '#d9442b');
+    b.box(x, 0.55, z, 0.028, 1.12, 0.028, '#8a7256');                                              // stake
+    b.bush(x, 0.06, z, 0.82 + (i % 2) * 0.12, 0.3, 5, 5, '#35591f', '#5d8a36', i);
+    for (let k = 0; k < 4; k++) { const a = i + k * 1.9, y = 0.24 + k * 0.13, q = [x + Math.cos(a) * 0.17, y, z + Math.sin(a) * 0.17], e = 0.034, col = new THREE.Color(k < 3 ? '#c5341f' : '#a9b03c'); // fruit
+      for (const [u, v] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { b.tri([q[0] + u * e, q[1], q[2] + v * e], [q[0] - v * e, q[1], q[2] + u * e], [q[0], q[1] + e, q[2]], col); b.tri([q[0] - v * e, q[1], q[2] + u * e], [q[0] + u * e, q[1], q[2] + v * e], [q[0], q[1] - e, q[2]], col); } }
   }
-  return softened(b.toGeometry());
+  return b.toGeometry();
 }
 
 // 4: Potato leafy mound ridge (3.4m long along X)
 function buildPotatoSeg() {
   const b = new MiniBuilder();
-  // Low worked soil ridge + 5 bushy green potato plants
-  b.box(0, 0.09, 0, 3.3, 0.18, 0.42, '#4f3b28', '#5c4630');
-  for (let i = 0; i < 5; i++) {
-    const x = -1.32 + i * 0.66;
-    b.mound(x, 0.15, (i % 2 ? 0.04 : -0.04), 0.36, 0.32 + (i % 2) * 0.08, 0.32, '#45712b', '#62903c');
-  }
-  return softened(b.toGeometry());
+  b.ridge(1.68, 0.12, 0.3, '#5a4632');
+  for (let i = 0; i < 5; i++) b.bush(-1.32 + i * 0.66, 0.12, i % 2 ? 0.03 : -0.03, 0.3 + (i % 2) * 0.05, 0.33, 3, 6, '#3f6a28', '#6a9a40', i * 0.8);
+  return b.toGeometry();
 }
 
 // 5: Cabbage rosette row (3.2m long along X)

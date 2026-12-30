@@ -107,8 +107,15 @@ export async function createWorld(data, terrain, sheet, part, show) {
       const p = f(a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8, 0);
       return [p[0], p[2]];
     }), w, lift, col, height);
-    line([-L / 2, 0], [L / 2, 0], W, RISE, L * W < 3000 ? '#3c7c41' : '#5c9a48');
-    for (const [a, b] of [[[-L / 2, -W / 2], [L / 2, -W / 2]], [[-L / 2, W / 2], [L / 2, W / 2]], [[-L / 2, -W / 2], [-L / 2, W / 2]], [[L / 2, -W / 2], [L / 2, W / 2]], [[0, -W / 2], [0, W / 2]]]) line(a, b, 0.3, RISE + 0.03, '#f4f4ee');
+    const small = L * W < 3000, white = small ? '#f4f4ee' : '#aeb58c', wide = small ? 0.12 : 0.3; // artificial turf; the village pitch is worn grass with faint lines
+    if (small) line([-L / 2, 0], [L / 2, 0], W, RISE, '#3c7c41');
+    const ringOf = (cx, r, a0, a1) => Array.from({ length: 13 }, (_, i) => a0 + (a1 - a0) * i / 12).slice(1).forEach((t, i, all) => { const p = i ? all[i - 1] : a0; line([cx + Math.cos(p) * r, Math.sin(p) * r], [cx + Math.cos(t) * r, Math.sin(t) * r], wide, RISE + 0.03, white); });
+    ringOf(0, small ? 3 : 9.15, 0, Math.PI * 2);
+    for (const s of [-1, 1]) {
+      if (small) ringOf(s * L / 2, 6, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2);
+      else for (const [d, h] of [[16.5, 20.15], [5.5, 9.15]]) for (const [a, b] of [[[s * L / 2, -h], [s * (L / 2 - d), -h]], [[s * (L / 2 - d), -h], [s * (L / 2 - d), h]], [[s * (L / 2 - d), h], [s * L / 2, h]]]) line(a, b, wide, RISE + 0.03, white);
+    }
+    for (const [a, b] of [[[-L / 2, -W / 2], [L / 2, -W / 2]], [[-L / 2, W / 2], [L / 2, W / 2]], [[-L / 2, -W / 2], [-L / 2, W / 2]], [[L / 2, -W / 2], [L / 2, W / 2]], [[0, -W / 2], [0, W / 2]]]) line(a, b, wide, RISE + 0.03, white);
   }
   const grass = lambert({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   grass.onBeforeCompile = (s) => layFlat(s);

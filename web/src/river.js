@@ -1,6 +1,7 @@
 // The river in its channel: water, reeds, road crossings, the concrete spillway and the dam of the reservoir.
 import * as THREE from 'three';
 import { Mesher, frame, lambert, relief } from './mesher.js';
+import { LITE } from './device.js';
 
 function resample(line, step) {
   const out = [line[0]];
@@ -27,6 +28,7 @@ function profiles(data, terrain) {
     y: st.y || st.p.map(([x, z]) => terrain.base(x, z) - ch.depth + 0.35),
     w: st.ws || st.p.map(() => ch.top * 2),
     r: st.r || st.p.map(() => ch.top - ch.bed),
+    reed: st.reed || st.p.map(() => 0.4), // 1: no open water, dry reeds from bank to bank (pictures of 2018 and 2024)
   }));
 }
 
@@ -57,12 +59,14 @@ class Ground {
 
 function water(lines, group) {
   const g = new Ground();
-  for (const { p, y, w, r } of lines) {
+  for (const { p, y, w, r, reed } of lines) {
     const edge = (i, s) => {
       const n = normalAt(p, i), top = w[i] / 2, half = top - Math.min(r[i], top - 0.6) + (r[i] < 1 ? 0 : 0.3);
-      return [p[i][0] + n[0] * s * half, y[i], p[i][1] + n[1] * s * half];
+      const open = half * (r[i] < 1 ? 1 : 1.02 - 0.55 * reed[i]);
+      return [p[i][0] + n[0] * s * open, y[i] - 0.12 * reed[i], p[i][1] + n[1] * s * open];
     };
-    for (let i = 0; i < p.length - 1; i++) g.quad(edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1), '#ffffff');
+    // the concrete chute of the dam is dry, and so is the bed where the reeds stand from bank to bank
+    for (let i = 0; i < p.length - 1; i++) if (r[i] >= 1 && r[i + 1] >= 1 && Math.min(reed[i], reed[i + 1]) < 0.8) g.quad(edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1), '#ffffff');
   }
   const material = new THREE.MeshPhongMaterial({ color: '#4d7373', shininess: 70, specular: '#88aab8', side: THREE.DoubleSide });
   Object.assign(material.userData, { ice: true, snow: '0.7 * smoothstep(0.35, 0.7, snNoise(snAt.xz * 0.16))' });
@@ -72,10 +76,12 @@ function water(lines, group) {
 // Tufts of reeds on the bed and the lower banks, as wide as the channel is.
 function reeds(data, lines, terrain, group) {
   const tuft = [];
-  for (let k = 0; k < 5; k++) {
-    const a = k * 2.4, r = 0.28 * (k % 3) / 2, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1 + 0.35 * ((k * 7) % 3) / 2;
-    const tx = Math.cos(a + 1.57) * 0.09, tz = Math.sin(a + 1.57) * 0.09;
-    tuft.push(x - tx, 0, z - tz, x + tx, 0, z + tz, x * 2.2, h, z * 2.2);
+  for (let k = 0; k < 14; k++) { // thin stems, leaning a little; every third carries a plume
+    const a = k * 2.4, r = 0.11 * Math.sqrt(k), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.15 + 0.6 * ((k * 0.618) % 1), lx = x * 1.5 + 0.1 * Math.sin(k), lz = z * 1.5 + 0.1 * Math.cos(k * 1.7);
+    const tx = Math.cos(a + 1.57) * 0.02, tz = Math.sin(a + 1.57) * 0.02;
+    tuft.push(x - tx, 0, z - tz, x + tx, 0, z + tz, lx, h, lz);
+    if (k % 2) tuft.push(x, h * 0.4, z, x + tx, h * 0.42, z + tz, x + Math.cos(a * 1.3) * 0.3, h * 0.74, z + Math.sin(a * 1.3) * 0.3);
+    if (k % 3 === 0) tuft.push(lx - tx * 1.1, h * 0.97, lz - tz * 1.1, lx + tx * 1.1, h * 0.97, lz + tz * 1.1, lx * 1.1, h * 1.13, lz * 1.1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(tuft, 3));
@@ -86,11 +92,15 @@ function reeds(data, lines, terrain, group) {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const spots = [];
-  for (const { p, w, r } of lines) for (let i = 0; i < p.length - 1; i++) {
+  for (const { p, w, r, reed } of lines) for (let i = 0; i < p.length - 1; i++) {
     if (r[i] < 1) continue; // concrete
     const top = w[i] / 2, bed = top - Math.min(r[i], top - 0.6);
     const len = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]), n = normalAt(p, i);
-    for (let k = 0; k < len / 1.6; k++) {
+    for (let k = 0; k < len * bed * reed[i] * (LITE ? 0.5 : 1.1); k++) { // the bed itself
+      const t = rnd(), s = (rnd() * 2 - 1) * (bed + 0.6);
+      spots.push([p[i][0] + (p[i + 1][0] - p[i][0]) * t + n[0] * s, p[i][1] + (p[i + 1][1] - p[i][1]) * t + n[1] * s]);
+    }
+    for (let k = 0; k < len / (LITE ? 1.6 : 0.8); k++) {
       const t = rnd();
       for (const side of [-1, 1]) {
         if (rnd() < 0.3) continue;
@@ -108,7 +118,10 @@ function reeds(data, lines, terrain, group) {
     blocks.get(k).push(s);
   }
   const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  const tints = ['#b59a5c', '#9c8650', '#8a8f46', '#c4ab6e', '#77833f'];
+  material.onBeforeCompile = (s) => { // thin things take the light of the sky from both sides
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
+  };
+  const tints = ['#a99a62', '#8f8a50', '#7d8a44', '#b5a66c', '#6c7d3c', '#64783a'];
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   for (const list of blocks.values()) {
     const mesh = new THREE.InstancedMesh(geo, material, list.length);
@@ -227,7 +240,8 @@ function spillway(data, lines, terrain, g) {
       g.quad(at(i, -half[i], y[i] + 0.05), at(i, half[i], y[i] + 0.05), at(i + 1, half[i + 1], y[i + 1] + 0.05), at(i + 1, -half[i + 1], y[i + 1] + 0.05), col);
       for (const s of [-1, 1]) {
         const top = (k) => y[k] + water + 1.3; // as high as the banks of the canal below
-        const a = top(i), b = top(i + 1), in0 = s * (half[i] - 0.05), in1 = s * (half[i + 1] - 0.05), out0 = s * (half[i] + 0.4), out1 = s * (half[i + 1] + 0.4);
+        const in0 = s * (half[i] - 1.1), in1 = s * (half[i + 1] - 1.1), out0 = s * (half[i] + 1.0), out1 = s * (half[i + 1] + 1.0); // wide enough to hide the steps of the ground
+        const crown = (k, o) => Math.max(top(k), ...[0.2, 0.6, 1].map((v) => { const q = at(k, half[k] * s + (o - half[k] * s) * v, 0); return terrain.height(q[0], q[2]) + 0.1; })), a = crown(i, out0), b = crown(i + 1, out1);
         g.quad(at(i, in0, y[i]), at(i + 1, in1, y[i + 1]), at(i + 1, in1, b), at(i, in0, a), '#a9a69c');
         g.quad(at(i, in0, a), at(i + 1, in1, b), at(i + 1, out1, b), at(i, out0, a), '#c9c6bc');
         g.quad(at(i, out0, y[i]), at(i + 1, out1, y[i + 1]), at(i + 1, out1, b), at(i, out0, a), '#a9a69c');

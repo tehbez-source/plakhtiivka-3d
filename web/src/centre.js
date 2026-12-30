@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { Mesher, frame, lambert } from './mesher.js';
 import { createPaving } from './paving.js';
-import { uprising, memorial, bust, fountain, churchFountain, jugWell, roofedWell, vineWalk } from './monuments.js';
+import { flower, uprising, memorial, bust, fountain, churchFountain, jugWell, roofedWell, vineWalk } from './monuments.js';
 import { entranceSign } from './entrance-sign.js';
 import { kindergartenYard } from './kindergarten.js';
+import { works } from './works.js';
 
 function lamp(m, x, z, y) {
   m.gy = y;
@@ -132,6 +133,7 @@ export function createCentre(data, height) {
   entranceSign(m, o.sign);
   kiosk(m, o.kiosk);
   kindergartenYard(m, o.kgYard, height, data.big);
+  works(m, water, data, height);
   for (const h of c.hedges) hedge(m, h, height);
 
   // flag of Ukraine on the tall pole of the park
@@ -164,8 +166,7 @@ export function createCentre(data, height) {
       if (!inside(ring, x, z)) continue;
       const y = height(x, z);
       m.gy = y;
-      m.prism(x, z, 0.2 * s, 0.05, y + 0.08, y + 0.08 + 0.42 * s, 5, ['#4f7a35', '#5f8a3f', '#466b30'][i % 3]);
-      if (rnd() < 0.55) m.ball(x, y + 0.08 + 0.45 * s, z, 0.09 * s, 0.08 * s, ['#d8443a', '#f0c93c', '#f1eee6', '#b0579c', '#e88a3a'][i % 5], 6);
+      flower(m, x, y, z, 1.1 * s, i, rnd() < 0.55 ? ['#d8443a', '#f0c93c', '#f1eee6', '#b0579c', '#e88a3a'][i % 5] : null);
     }
   }
   // round bed in front of the council
@@ -175,8 +176,7 @@ export function createCentre(data, height) {
   m.lathe(qx, qz, qy + 0.18, [[0.01, 0.1], [4.2, 0]], 28, '#4c5d30');
   for (let i = 0; i < 70; i++) {
     const r = 3.9 * Math.sqrt(i / 70), x = qx + Math.cos(i * 2.4) * r, z = qz + Math.sin(i * 2.4) * r;
-    m.prism(x, z, 0.2, 0.04, qy + 0.2, qy + 0.55, 5, '#547c38');
-    if (i % 2) m.ball(x, qy + 0.58, z, 0.08, 0.07, ['#f0c93c', '#d8443a', '#f1eee6'][i % 3], 6);
+    flower(m, x, qy + 0.2, z, 1, i, i % 2 ? ['#f0c93c', '#d8443a', '#f1eee6'][i % 3] : null);
   }
   for (const s of data.stops) busStop(m, s, height);
 

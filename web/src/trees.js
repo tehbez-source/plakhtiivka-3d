@@ -36,7 +36,7 @@ export function createTrees(data, height) {
   let seed = 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  const records = [];
+  const records = [], white = new Set((data.whitewashed || []).map((i) => data.trees[i]));
   for (const [key, list] of buckets) {
     const parts = key.split('|');
     const kind = +parts[0];
@@ -64,7 +64,7 @@ export function createTrees(data, height) {
       // Keep horizontal base scale compatible with roads.js whitewash (s * 0.85)
       const sx = s * (0.82 + rnd() * 0.07);
       // height from the canopy map, kept within shapes the model can take
-      const sy = THREE.MathUtils.clamp((h + 0.16) / tall[kind], s * 0.42, s * 2.2) * (0.96 + rnd() * 0.08);
+      const sy = THREE.MathUtils.clamp((h + 0.16) / tall[kind], s * 0.62, s * 2.2) * (0.96 + rnd() * 0.08);
       const sz = s * (0.82 + rnd() * 0.07);
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
@@ -73,6 +73,7 @@ export function createTrees(data, height) {
       // Base species palette tint + subtle natural HSL jitter
       color.set(palette[Math.floor(rnd() * palette.length)]);
       color.offsetHSL((rnd() - 0.5) * 0.025, (rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.06);
+      if (white.has(list[i])) color.r += 2; // whitewashed: tree-geom.js takes it off again and paints the foot of the trunk
       hiMesh.setColorAt(i, color);
 
       ground[i] = y;

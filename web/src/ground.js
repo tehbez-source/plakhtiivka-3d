@@ -71,7 +71,7 @@ export function groundHeights(data) {
     if (d >= top) return h;
     for (const [cx, cz, dx, dz, hw] of solid.at(x, z) || []) {
       const rx = x - cx, rz = z - cz;
-      if (Math.abs(rx * dx + rz * dz) < 16 && Math.abs(rz * dx - rx * dz) < hw + 1.2) return h;
+      if (Math.abs(rx * dx + rz * dz) < 16 && Math.abs(rz * dx - rx * dz) < hw + 2.75) return h; // up to the head walls (river.js)
     }
     const run = Math.min(near.ra + (near.rb - near.ra) * at, top - 0.6);
     const k = Math.min(1, (top - d) / run), slope = k * k * (3 - 2 * k);

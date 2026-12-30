@@ -77,6 +77,7 @@ export function createNearTrees(records, nKinds) {
   const bare = { value: leafTexture(true) };
   leaf.onBeforeCompile = (s) => {
     s.uniforms.uBare = bare;
+    s.vertexShader = s.vertexShader.replace('#include <color_vertex>', 'vColor = color.rgb * (instanceColor.rgb - vec3(2.0 * step(1.5, instanceColor.r), 0.0, 0.0)); // trees.js marks whitewashed ones');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uBare;')
       .replace('#include <map_fragment>', `bool gone = uSnow > 0.3 && vMapUv.y > 0.5;

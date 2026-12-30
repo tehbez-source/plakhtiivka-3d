@@ -24,11 +24,27 @@ const head = (k, u, y, v, skin, hair, tilt = 0) => {
   k.ball(u + tilt * 0.6, y + 0.245, v - 0.035, 0.135, 0.135, hair);
   k.ball(u + tilt * 1.4, y + 0.17, v + 0.135, 0.022, 0.03, skin, 6);
 };
+// A garden plant: narrow leaves bending outwards, and a few small blossoms on stems.
+export function flower(m, x, y, z, s, i, colour) {
+  const leaf = ['#5b7d38', '#6b8c42', '#4c6c30'][i % 3];
+  for (let k = 0; k < 6; k++) {
+    const a = i * 1.7 + k * 1.047, c = Math.cos(a), n = Math.sin(a), h = (0.2 + 0.07 * ((k * 5 + i) % 3)) * s, r = (0.13 + 0.03 * (k % 2)) * s, w = 0.022 * s;
+    const mid = [x + c * r * 0.55, y + h, z + n * r * 0.55], tip = [x + c * r * 1.25, y + h * 0.82, z + n * r * 1.25];
+    m.quad([x - n * w, y, z + c * w], [x + n * w, y, z - c * w], [mid[0] + n * w * 1.5, mid[1], mid[2] - c * w * 1.5], [mid[0] - n * w * 1.5, mid[1], mid[2] + c * w * 1.5], leaf);
+    m.tri([mid[0] - n * w * 1.5, mid[1], mid[2] + c * w * 1.5], [mid[0] + n * w * 1.5, mid[1], mid[2] - c * w * 1.5], tip, leaf);
+  }
+  if (!colour) return;
+  for (let k = 0; k < 3; k++) {
+    const a = i * 2.1 + k * 2.2, r = 0.075 * s, q = [x + Math.cos(a) * r, y + (0.3 + 0.05 * ((i + k) % 3)) * s, z + Math.sin(a) * r];
+    m.limb([x, y, z], q, 0.005, 0.004, leaf, 3);
+    m.ball(q[0], q[1], q[2], 0.034 * s, 0.026 * s, colour, 5);
+  }
+}
+
 export function plants(m, g, list, colours) {
   list.forEach(([u, y, v], i) => {
     const p = g.at(u, y, v);
-    m.prism(p[0], p[2], 0.15, 0.03, p[1], p[1] + 0.33, 5, ['#5f7c3c', '#6f8a46', '#50692f'][i % 3]);
-    if (i % 2) m.ball(p[0], p[1] + 0.35, p[2], 0.065, 0.055, colours[i % colours.length], 6);
+    flower(m, p[0], p[1], p[2], 0.8, i, i % 3 ? colours[i % colours.length] : null);
   });
 }
 

@@ -17,6 +17,7 @@ import seen_from_street
 import trees as T
 import roadfit
 import fences as FN
+import works
 import yards
 import streets
 import big_buildings
@@ -49,11 +50,14 @@ def resample(pts, step):
     return [ls.interpolate(i / n, normalized=True).coords[0] for i in range(n + 1)]
 
 
+WATER_SEEN = [Imagery('data/imagery/wayback2023'), Imagery()]
 roads, road_geo, streams, drives = [], [], [], []
 sampler = Sampler()
 # centre lines, widths, surfaces and driveways measured on the satellite references (measure_roads.py)
 measured = json.loads((ROOT / 'data/roads_measured.json').read_text(encoding='utf-8'))
 # class of road: 0 main street or highway, 1 village street, 2 track
+seen_tracks = json.loads((ROOT / 'data/tracks_seen.json').read_text(encoding='utf-8'))      # find_tracks.py
+not_there = [Point(x, z).buffer(r) for x, z, r in seen_tracks['drop']]
 CLASS = dict(trunk=0, secondary=0, tertiary=0, unclassified=1, residential=1, service=1, track=2, path=2)
 for wid, t, pts in ways:
     if len(pts) < 2:
@@ -72,6 +76,8 @@ for wid, t, pts in ways:
     samples = np.array(measured[wid]['p'])
     cls = 0 if 'Центральна' in t.get('name', '') else CLASS[hw]
     line = LineString(samples[:, :2]).intersection(box(X0, Z0, X1, Z1))
+    if hw in ('track', 'path', 'service', 'unclassified') and not t.get('name'):
+        line = line.difference(unary_union(not_there))
     for part in getattr(line, 'geoms', [line]):
         if part.length <= 3:
             continue
@@ -88,6 +94,19 @@ for wid, t, pts in ways:
                 road_geo.append((pp[start:i + 1], width))
                 start = i
 
+
+bed = unary_union([LineString(st['p']).buffer(8) for st in streams])                 # a track along the bank stays on the bank
+for q in seen_tracks['tracks']:
+    line = LineString(q['p']).difference(bed)
+    for part in getattr(line, 'geoms', [line]):
+        if part.length < 12:
+            continue
+        pp = resample(part.coords, 7)
+        roads.append(dict(w=q['w'], k=q['k'], c=2, ws=[q['w']] * len(pp), p=[[R(x), R(z)] for x, z in pp]))
+        road_geo.append((pp, q['w']))
+# driveways that end in the grass and do not go on in the picture
+nowhere = [Point(x, z) for x, z, kind in seen_tracks['dead'] if kind == 'drive']
+drives = [d for d in drives if not any(p.distance(Point(d[:2])) < 1.5 or p.distance(Point(d[2:4])) < 1.5 for p in nowhere)]
 
 # named streets, for the labels of the viewer
 named = {}
@@ -112,6 +131,20 @@ for wid, t, pts in ways:
 # the river bed, the graded streets and the dam are laid into the ground (relief.py); streams get their water heights
 CHANNEL, crossings = terrain.shape(roads, road_geo, streams, dam_line)
 river_lines = [LineString(st['p']) for st in streams]
+# where the bed holds reeds and mud and where water stands open: the darkest pixels across the channel in both pictures
+for st in streams:
+    q = np.array(st['p'], float)
+    d = np.gradient(q, axis=0)
+    d /= np.maximum(np.hypot(*d.T), 1e-6)[:, None]
+    wet = []
+    for im in WATER_SEEN:
+        c = np.stack([im.sample(q[:, 0] - d[:, 1] * o, q[:, 1] + d[:, 0] * o) for o in np.arange(-2.5, 2.6, 0.5)], 1)
+        dark, known = c.mean(-1) < 34, c.mean(-1).min(1) > 0          # reeds and mud are brown, open water nearly black
+        wet.append(np.where(known, (dark.mean(1) * 1.6).clip(0, 1), 0.3))
+    open_ = 0.7 * np.maximum(*wet) + 0.3 * np.minimum(*wet)
+    k = np.ones(5) / 5
+    st['reed'] = [round(float(v), 2) for v in 1 - np.convolve(np.pad(open_, 2, mode='edge'), k, 'valid')]
+print('channel under reeds: %.0f %%' % (100 * np.mean([v > 0.8 for st in streams for v in st['reed']])))
 river_zone = unary_union([g.buffer(CHANNEL['top']) for g in river_lines])
 shapely.prepare(river_zone)
 if water and dam_line:
@@ -146,10 +179,11 @@ elevator = [from_panel(1286, 722, *east)]
 # ---------------------------------------------------------------- buildings
 # roofs traced on the satellite reference (detect_roofs.py, fit_buildings.py) with the hand corrections on top
 parts_b = B.tidy(B.load_parts())
-parts_b = [p for p in parts_b if not any(B.poly(p).distance(Point(q)) < 2 for q in centre.NOT_BUILDINGS)]
+parts_b = [p for p in parts_b if not any(B.poly(p).distance(Point(q)) < 2 for q in centre.NOT_BUILDINGS)
+           and not any(x0 < p['x'] < x1 and z0 < p['z'] < z1 for x0, z0, x1, z1 in works.NOT_SHEDS)]
 foot = [B.poly(p) for p in parts_b]
 # the round silos as traced one by one; of the list above only the rusty tanks stay
-silos = [(x, z, r, 10 if r > 4 else 8.5, 0) for x, z, r in big_buildings.SILOS] + [s for s in silos if s[4]]
+silos = [(x, z, r, 10 if r > 4 else 8.5, 0) for x, z, r in big_buildings.SILOS] + [(x, z, r, 6.5, 0) for x, z, r in works.SILOS] + [s for s in silos if s[4]]
 # lanes that were measured a few metres off run into houses: such a stretch is moved over until it is clear of them
 ftree = STRtree(foot)
 moved = 0
@@ -216,7 +250,7 @@ dk_pt = Point(lm['dk']['x'], lm['dk']['z'])
 dk_fp = min((g for g in B.footprints(ways) if g.distance(dk_pt) < 25), key=lambda g: (g.area < 500, g.distance(dk_pt)))  # its axis and plan were checked against the picture
 silo_geo = unary_union([Point(x, z).buffer(r) for x, z, r, h, c in silos])
 
-imagery = [Imagery('data/imagery/wayback2023'), Imagery()]
+imagery = WATER_SEEN
 B.roof_tones(parts_b, *imagery)
 out_b, kept = [], []
 # footprints wrongly detected on the two monument plots
@@ -413,6 +447,11 @@ for pts, style, colour in centre.FENCES:
         for k in btree.query(run, predicate='intersects'):
             run = run.difference(kept[k])
         fences += [[*map(R2, q.coords[0]), *map(R2, q.coords[-1]), colour, style] for q in getattr(run, 'geoms', [run]) if q.length > 0.3]
+for walls_, style in ((works.WALLS, 11), (works.WHITE_WALLS, 7)):
+    for wall in walls_:
+        run = LineString(wall).difference(unary_union([e.buffer(0.6) for e in edges]))      # open where a road goes through
+        for q in getattr(run, 'geoms', [run]):
+            fences += [[*map(R2, a), *map(R2, b_), 0, style] for a, b_ in zip(q.coords, list(q.coords)[1:])]
 for wall in cemetery.WALLS:                             # high slabs; the side to the village is white with oval openings
     side = 13 if wall in cemetery.WHITE else 11
     fences += [[*map(R2, a), *map(R2, b_), 1, side] for a, b_ in zip(wall, wall[1:])]
@@ -466,8 +505,9 @@ keep_clear += [Point(*xz(46.09585, 29.71322)).buffer(3.5)] + [LineString(p).buff
 keep_clear += [LineString([p[:2], p[2:4]]).buffer(0.7) for p in fences] + [Point(*xz(46.094400, 29.719540)).buffer(8)] + paved
 keep_clear += [dk_fp, silo_geo.buffer(1.5)] + landuse('pitch', key='leisure')
 keep_clear += [Polygon(a['r'], a['h']).buffer(0.8) for a in road_areas]
+keep_clear += works.clear()
 church_fp = [g for g in foot if g.distance(church_pt) < 3]
-trees = T.build(kept + [dk_fp] + church_fp, [(p, max(r['ws'])) for r, (p, w) in zip(roads, road_geo)], water_polys, keep_clear)
+trees = T.build(kept + [dk_fp] + church_fp, [(p, max(r['ws'])) for r, (p, w) in zip(roads, road_geo)] + [([d[:2], d[2:4]], d[4] - 1.0) for d in drives], water_polys, keep_clear)
 trees = [[R(x), R(z), round(float(s), 2), k, R(h)] for x, z, s, k, h in trees if X0 + 5 < x < X1 - 5 and Z0 + 5 < z < Z1 - 5]
 
 
@@ -487,6 +527,10 @@ for r, (pts, w) in zip(roads, road_geo):
         t /= max(np.linalg.norm(t), 1e-6)
         nrm = np.array([-t[1], t[0]]) * side
         p = q + nrm * (w / 2 + 1.5)
+        for v_ in drives:                                                           # not in the way of a gate
+            if math.hypot(v_[0] - p[0], v_[1] - p[1]) < 25 and LineString([v_[:2], v_[2:4]]).distance(Point(p)) < v_[4] / 2 + 0.5:
+                p = p + t * (v_[4] + 1.2)
+                break
         pt = Point(p)
         if (not bound.contains(pt) or road_area.contains(pt) or squares.contains(pt) or river_zone.contains(pt) or any(kept[k].distance(pt) < 0.5 for k in btree.query(pt.buffer(1)))
                 or any(np.hypot(*(p - o)) < 14 for o in taken) or plots.distance(pt) < 4):
@@ -599,6 +643,25 @@ for g in landuse('pitch', key='leisure'):
     long_, short = (a, b) if math.hypot(*a) > math.hypot(*b) else (b, a)
     m = g.minimum_rotated_rectangle.centroid
     pitches.append([R(m.x), R(m.y), R(math.hypot(*long_)), R(math.hypot(*short)), round(math.atan2(long_[1], long_[0]), 3)])
+# a pylon stands beside a field track, not in it
+pylons = nodes('power', 'tower')
+moved = {}
+for q in pylons:
+    k = min(range(len(road_geo)), key=lambda i: LineString(road_geo[i][0]).distance(Point(q)))
+    line, need = LineString(road_geo[k][0]), road_geo[k][1] / 2 + 2.6
+    d = line.distance(Point(q))
+    if d < need:
+        s_ = line.project(Point(q))
+        a_, b_ = line.interpolate(max(s_ - 2, 0)), line.interpolate(min(s_ + 2, line.length))
+        n_ = math.hypot(b_.x - a_.x, b_.y - a_.y) or 1
+        ox_, oz_ = -(b_.y - a_.y) / n_, (b_.x - a_.x) / n_
+        if oz_ < 0:                                                      # to the south, as in the pictures
+            ox_, oz_ = -ox_, -oz_
+        foot = line.interpolate(s_)
+        old_ = tuple(q)
+        q[:] = [R(foot.x + ox_ * need), R(foot.y + oz_ * need)]
+        moved[old_] = q
+print('pylons moved off the tracks', len(moved))
 power = [[[R(x), R(z)] for x, z in p if X0 < x < X1 and Z0 < z < Z1] for _, t, p in ways if t.get('power') == 'line']
 church_fence = [[[R(x), R(z)] for x, z in p] for _, t, p in ways if t.get('landuse') == 'religious']
 
@@ -625,14 +688,14 @@ scene = dict(
                  h=base64.b64encode(np.round(H * 10).astype('<i2').tobytes()).decode()),
     textures=textures, drives=drives, roadAreas=road_areas, big=big, streets=street_names, buildings=out_b, roofs=B.ROOFS, walls=B.WALLS, trees=trees, roads=roads, streams=streams,
     water=water, fences=fences, silos=[[R(x), R(z), r, h, c] for x, z, r, h, c in silos],
-    elevator=[[R(x), R(z)] for x, z in elevator], towers=nodes('man_made', 'water_tower'),
-    mast=[list(map(R, xz(46.09255, 29.72528)))], fuel=[], stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES, vineWalk=centre.VINE_WALK,
+    elevator=[[R(x), R(z)] for x, z in elevator], towers=works.TOWERS,
+    mast=[list(map(R, xz(46.09255, 29.72528)))] + works.MASTS, works=works.scene(height), fuel=[], stops=stops, centre=dict(areas=centre.AREAS, walks=centre.WALKS, stands=centre.STANDS, lamps=centre.LAMPS, benches=centre.BENCHES, hedges=centre.HEDGES, vineWalk=centre.VINE_WALK,
         gate=centre.CHURCH_GATE, objects={k: dict(x=R2(o['p'][0]), z=R2(o['p'][1]), ang=round(math.radians(o['ang']), 4), y=R2(height(*o['p']))) for k, o in centre.OBJECTS.items()}),
-    pylons=nodes('power', 'tower'), power=power, graves=graves, graveGates=cemetery.GATES, pitches=pitches, churchFence=church_fence, plazas=plazas, channel=CHANNEL, crossings=crossings, dam=dam_line,
+    pylons=pylons, power=[[moved.get(tuple(q), q) for q in line] for line in power], graves=graves, graveGates=cemetery.GATES, pitches=pitches, churchFence=church_fence, plazas=plazas, channel=CHANNEL, crossings=crossings, dam=dam_line,
     range=[R(H.min()), R(H.max())], poles=poles, wires=wires, drops=drops, sidewalks=sidewalks, whitewashed=whitewashed, pergolas=pergolas, porches=porches, paths=paths, stones=stones, garden=garden,
     church=dict(x=R(lm['church']['x']), z=R(lm['church']['z']), y=R(height(lm['church']['x'], lm['church']['z']))),
     dk=dk, marks=marks, boundary=[[R(x), R(z)] for x, z in resample(list(bound.exterior.coords), 25)])
-scene.update(yards.build(sampler=sampler, bound=bound, footprints=kept, buildings=out_b, roads=road_geo,
+scene.update(yards.build(old=imagery[0], new=imagery[1], bound=bound, footprints=kept, buildings=out_b, roads=road_geo,
                          water=water_polys, trees=trees, height=height,
                          corridors=corridors + [Polygon(ring).buffer(0) for ring in centre.PLAZAS + centre.ZONES]))
 # walks from the houses end at the street fence

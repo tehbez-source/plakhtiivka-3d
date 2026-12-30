@@ -1,6 +1,7 @@
 """Stylised ground textures. Field/garden layout comes from the satellite reference,
 colours are replaced with a flat illustrative palette with subtle procedural furrow texture."""
 import math
+import cv2
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 from common import *
@@ -92,15 +93,33 @@ def stylise(rgb):
     for i in range(0, len(f), 500000):
         c = chroma(f[i:i + 500000])
         d = ((c[:, None, :] - cs[None]) ** 2).sum(-1)
-        k = np.exp(-(d - d.min(1, keepdims=True)) / 36.0)
+        k = np.exp(-(d - d.min(1, keepdims=True)) / 80.0)
         out[i:i + 500000] = (k @ dst) / k.sum(1, keepdims=True)
     return out.reshape(rgb.shape)
 
 
-def noise(h, w, cell, seed):
-    r = np.random.default_rng(seed)
-    small = (r.random((h // cell + 2, w // cell + 2)) * 255).astype(np.uint8)
-    return np.asarray(Image.fromarray(small).resize((w, h), Image.BILINEAR), np.float32) / 255 - 0.5
+def noise(x0, z0, step, h, w, cell, seed):
+    """Smooth noise tied to the ground, so that neighbouring pictures go on without a seam."""
+    c = cell * step
+    u, v = (x0 + (np.arange(w) + 0.5) * step - X0) / c + 8, (z0 + (np.arange(h) + 0.5) * step - Z0) / c + 8
+    iu, iv = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+    fu, fv = (u - iu).astype(np.float32)[None, :], (v - iv).astype(np.float32)[:, None]
+
+    def lattice(a, b):
+        q = (a[None, :] * 374761393 + b[:, None] * 668265263 + seed * 1274126177) & 0xffffffff
+        q = ((q ^ (q >> 13)) * 1103515245) & 0xffffffff
+        return ((q ^ (q >> 16)) & 0xffff).astype(np.float32) / 65535
+    return ((lattice(iu, iv) * (1 - fu) + lattice(iu + 1, iv) * fu) * (1 - fv) + (lattice(iu, iv + 1) * (1 - fu) + lattice(iu + 1, iv + 1) * fu) * fv) - 0.5
+
+
+def without_shadows(rgb):
+    """The shadows of walls, houses and trees are thin and dark: the ground round them takes their place."""
+    lum = rgb.astype(np.float32).mean(-1)
+    around = cv2.medianBlur(rgb, 25)
+    dark = (around.astype(np.float32).mean(-1) - lum > 8) & (lum < 56)
+    dark = cv2.dilate(dark.astype(np.uint8), np.ones((3, 3), np.uint8))
+    a = cv2.GaussianBlur(dark.astype(np.float32), (0, 0), 0.8)[..., None]
+    return (rgb * (1 - a) + around * a).astype(np.uint8)
 
 
 def box_blur(arr, radius):
@@ -153,31 +172,29 @@ def furrow_modulation(raw_rgb, X, Z):
 def chunk_texture(sampler, ci, cj, lines, verges=()):
     """verges: polygons of the street corridors (between the fences), painted as grass."""
     x0, z0 = X0 + ci * CHUNK_W, Z0 + cj * CHUNK_H
-    xs = x0 + (np.arange(TEX_W) + 0.5) * CHUNK_W / TEX_W
-    zs = z0 + (np.arange(TEX_H) + 0.5) * CHUNK_H / TEX_H
+    # a margin all round: the filters see what lies beyond the edge of the picture
+    M, step = 48, CHUNK_W / TEX_W
+    xs = x0 + (np.arange(-M, TEX_W + M) + 0.5) * CHUNK_W / TEX_W
+    zs = z0 + (np.arange(-M, TEX_H + M) + 0.5) * CHUNK_H / TEX_H
     X, Z = np.meshgrid(xs, zs)
-    # 3x3 median preserves crisp garden plot boundaries and paths while removing raw pixel noise
-    raw = Image.fromarray(sampler.sample(X, Z)).filter(ImageFilter.MedianFilter(3))
-    raw_arr = np.asarray(raw)
-    col = stylise(raw_arr)
-    # Add subtle directional crop/plough furrow texture on cultivated soil and gardens
-    furrow = furrow_modulation(raw_arr, X, Z)
-    col += furrow[..., None]
-    # Multi-scale organic ground grain
-    col += (
-        noise(TEX_H, TEX_W, 2, ci * 13 + cj * 5)[..., None] * 10.0
-        + noise(TEX_H, TEX_W, 9, ci * 9 + cj + 3)[..., None] * 11.0
-        + noise(TEX_H, TEX_W, 28, ci + cj * 7 + 11)[..., None] * 10.0
-    )
+    raw = without_shadows(np.asarray(Image.fromarray(sampler.sample(X, Z)).filter(ImageFilter.MedianFilter(3))))
+    # fields of one tone with straight edges: the grain of the picture would break up into blotches of the palette
+    even = cv2.pyrMeanShiftFiltering(raw, 6, 11, maxLevel=0)
+    col = stylise(even)
+    # subtle directional furrows on cultivated soil and gardens
+    col += furrow_modulation(raw, X, Z)[..., None]
+    col = col[M:-M, M:-M]
+    grain = lambda cell, seed: noise(x0, z0, step, TEX_H, TEX_W, cell, seed)[..., None]
+    col += grain(2, 1) * 10.0 + grain(9, 2) * 9.0 + grain(28, 3) * 7.0
     sx, sz = TEX_W / CHUNK_W, TEX_H / CHUNK_H
     mask = Image.new('L', (TEX_W, TEX_H), 0)
     md = ImageDraw.Draw(mask)
     for ring in verges:
         md.polygon([((x - x0) * sx, (z - z0) * sz) for x, z in ring], fill=255)
     a = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.2)), np.float32)[..., None] / 255
-    patch = noise(TEX_H, TEX_W, 14, 71 + ci * 3 + cj)[..., None]
+    patch = grain(14, 4)
     grass = (np.array([112, 134, 66], np.float32) + patch * np.array([70, 34, 30], np.float32)
-             + noise(TEX_H, TEX_W, 2, 5 + ci + cj * 11)[..., None] * 24)
+             + grain(2, 5) * 24)
     col = col * (1 - 0.88 * a) + grass * 0.88 * a
     im = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im, 'RGBA')

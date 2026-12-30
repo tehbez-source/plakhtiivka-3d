@@ -170,6 +170,7 @@ export function getTreeMaterial(near = false) {
     map,
     normalMap,
     normalScale: new THREE.Vector2(0.75, 0.75),
+    shadowSide: THREE.DoubleSide, // the crowns are open below: their far sides alone throw hollow rings
   });
   // Keep trunk/branch bark naturally brown-grey while tinting foliage per instance.
   if (near) mat.defines = { NEAR_TREES: '' };
@@ -187,16 +188,23 @@ export function getTreeMaterial(near = false) {
         '#include <color_vertex>',
         `vColor = color.rgb;
         #ifdef USE_INSTANCING_COLOR
-          vColor.rgb *= mix(mix(vec3(1.0), instanceColor.rgb, 0.14), instanceColor.rgb, step(0.5, aLeaf));
+          vec3 tone = instanceColor.rgb;
+          float wash = step(1.5, tone.r);
+          tone.r -= 2.0 * wash;
+          vColor.rgb *= mix(mix(vec3(1.0), tone, 0.14), tone, step(0.5, aLeaf));
+          vWash = wash > 0.5 && aLeaf < 0.5 ? position.y * length(instanceMatrix[1].xyz) - 0.16 : 99.0;
         #endif
         vEver = aLeaf;
         vCrown = position * 1.7;`,
       )
-      .replace('#include <common>', '#include <common>\nvarying float vEver;\nvarying vec3 vCrown;');
+      .replace('#include <common>', '#include <common>\nvarying float vEver, vWash;\nvarying vec3 vCrown;');
     // in winter the leaves are gone: what remains of a crown from afar is a grey haze of twigs
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vEver;\nvarying vec3 vCrown;')
+      .replace('#include <common>', '#include <common>\nvarying float vEver, vWash;\nvarying vec3 vCrown;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+          // lime wash: brushed on by hand, thin at the upper edge, the bark shows through
+          float lime = 1.0 - smoothstep(0.96, 1.08, vWash + 0.09 * sin(vCrown.x * 41.0 + vCrown.z * 33.0) + 0.05 * sin(vCrown.x * 97.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.77, 0.73) * (0.72 + 0.9 * dot(diffuseColor.rgb, vec3(0.33))), lime * 0.93);
         if (vEver > 0.95 && uSnow > 0.3) {
           #ifdef NEAR_TREES
             discard; // the boughs stand open, cards of twigs are in tree-near.js

@@ -62,17 +62,17 @@ BUILDINGS = [
     # flat white entrance canopy on 4 slim round white posts facing ESE courtyard.
     dict(id='lyceum', lat=46.095700, lon=29.712650, parts=[
         dict(x=-5.9, z=5.3, L=64.9, W=17.0, ang=107.8, eave=7.2, roof='hip', rise=2.55,
-             roofc='#1d6a5c', wallc='#cdc8bc', trimc='#f2f1ec', rmat='metal', mat='plaster',
-             plinthc='#706c65', plinthh=0.78, win='public', floors=2, pilasters=True, downpipes=True,
-             hip_ends='both', porch=dict(face='v-', t=1.5, w=9.8, d=2.1, style='canopy'),
+             roofc='#1d6a5c', wallc='#cfc5ae', trimc='#f2f1ec', rmat='metal', mat='plaster',
+             plinthc='#706c65', plinthh=0.78, win='public', floors=2, downpipes=True,
+             hip_ends='both', porch=dict(face='v-', t=1.5, w=4.2, d=1.5, style='slab', text='ШКОЛА'),
              chimneys=[[0.22, 0.18, False], [-0.28, 0.20, True]]),
         dict(x=16.1, z=-16.3, L=11.7, W=10.5, ang=17.8, eave=7.2, roof='hip', rise=2.50,
-             roofc='#1d6a5c', wallc='#cdc8bc', trimc='#f2f1ec', rmat='metal', mat='plaster',
-             plinthc='#706c65', plinthh=0.78, win='public', floors=2, pilasters=True, downpipes=True,
+             roofc='#1d6a5c', wallc='#cfc5ae', trimc='#f2f1ec', rmat='metal', mat='plaster',
+             plinthc='#706c65', plinthh=0.78, win='public', floors=2, downpipes=True,
              hip_ends=['u+'], join_u0=8.2, no_win=['u-']),
         dict(x=-0.3, z=35.5, L=12.2, W=10.7, ang=17.8, eave=7.2, roof='hip', rise=2.50,
-             roofc='#1d6a5c', wallc='#cdc8bc', trimc='#f2f1ec', rmat='metal', mat='plaster',
-             plinthc='#706c65', plinthh=0.78, win='public', floors=2, pilasters=True, downpipes=True,
+             roofc='#1d6a5c', wallc='#cfc5ae', trimc='#f2f1ec', rmat='metal', mat='plaster',
+             plinthc='#706c65', plinthh=0.78, win='public', floors=2, downpipes=True,
              hip_ends=['u+'], join_u0=8.2, no_win=['u-']),
         # Long 1-storey workshop/canteen outbuildings north of the Lyceum
         dict(x=4.0, z=-52.3, L=56.3, W=10.6, ang=16.7, eave=3.7, roof='gable', rise=2.0,
@@ -89,22 +89,22 @@ BUILDINGS = [
     # ------------------------------------------------------------------ Lyceum No. 2
     # Photo: found_buildings/lyceum2_soborna57_full_lshape.jpg — 2 storeys, grey pebble dash with flat pilasters between
     # the windows, white frames, white canopy on posts. (The yellow brick shown here before came from a photo that turned
-    # out to be the school of Yaroslavka.) Roof by the tender UA-2025-03-05-014524-a, completed in 2025: dark wine-red
-    # sheet RAL 3005, 2185.6 m2 (these four parts give 2190 m2 on the slope), 192 m of downpipes in 24 runs.
+    # out to be the school of Yaroslavka.) Roof of 2025: the tender UA-2025-03-05-014524-a asked for wine-red RAL 3005, but the
+    # photo of 04.09.2025 on the site of the community shows green metal tiles; 2185.6 m2 (these four parts give 2190 m2 on the slope), 192 m of downpipes in 24 runs.
     dict(id='school2', lat=46.086450, lon=29.717050, parts=[
         dict(x=-26.1, z=13.3, L=60.7, W=14.7, ang=14.5, eave=7.6, roof='hip', rise=2.45,
-             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             roofc='#2f6350', wallc='#aaa292', pilasters=True, rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
              win='public', floors=2, downpipes=True, hip_ends=['u-'], join_u1=6.2, no_win=['u+'],
-             porch=dict(face='v+', t=12.0, w=8.2, d=2.4, style='canopy'),
+             porch=dict(face='v+', t=12.0, w=8.2, d=2.4, style='canopy', low=True),
              chimneys=[[-0.20, -0.15, False], [0.18, -0.18, False]]),
         dict(x=7.8, z=26.7, L=43.9, W=12.1, ang=104.5, eave=7.6, roof='hip', rise=2.45,
-             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             roofc='#2f6350', wallc='#aaa292', pilasters=True, rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
              win='public', floors=2, downpipes=True, hip_ends=[], join_u0=5.2, join_u1=5.2, no_win=['u-', 'u+']),
         dict(x=19.8, z=1.1, L=31.7, W=11.0, ang=14.5, eave=7.6, roof='hip', rise=2.45,
-             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             roofc='#2f6350', wallc='#aaa292', pilasters=True, rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
              win='public', floors=2, downpipes=True, hip_ends='both'),
         dict(x=5.8, z=53.9, L=27.4, W=10.1, ang=14.5, eave=7.6, roof='hip', rise=2.45,
-             roofc='#5c2029', wallc='#97907f', rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
+             roofc='#2f6350', wallc='#aaa292', pilasters=True, rmat='metal', mat='plaster', plinthc='#79746a', plinthh=0.85,
              win='public', floors=2, downpipes=True, hip_ends='both', no_win=['u+']),
         # NE 1-storey school workshop/boiler building
         dict(x=35.2, z=-57.3, L=27.3, W=7.2, ang=11.1, eave=3.4, roof='gable', rise=1.6,
@@ -119,7 +119,7 @@ BUILDINGS = [
         dict(x=-22.7, z=-10.0, L=38.9, W=11.0, ang=104.4, eave=3.7, roof='hip', rise=2.4,
              roofc='#8e928a', wallc='#aaa293', rmat='slate', mat='plaster', plinthc='#7f7a70',
              win='public', floors=1, hip_ends='both',
-             porch=dict(face='v-', t=0.0, w=4.6, d=1.8, style='gabled'),
+             porch=dict(face='v-', t=0.0, w=4.6, d=1.4, style='portal', col='#4da3c2'),
              chimneys=[[0.25, 0.15, False], [-0.25, 0.15, False]]),
         # Long east wing / classroom-workshop building + west annex
         dict(x=73.0, z=-3.2, L=51.7, W=9.3, ang=13.9, eave=3.5, roof='gable', rise=1.9,
@@ -300,10 +300,8 @@ BUILDINGS = [
              roofc='#8b8e89', wallc='#eedfd3', rmat='metal', mat='plaster', plinthc='#9c4450', plinthh=0.55,
              visor=dict(face='v+', col='#7c2d35'),
              win='shop', floors=1, porch=dict(face='v+', t=4.6, w=2.4, d=1.0, style='awning')),
-        # East-side dark-roofed shop/kiosk on the square
-        dict(x=50.9, z=5.4, L=18.1, W=5.4, ang=109.9, eave=3.2, roof='gable', rise=1.2,
-             roofc='#4c585e', wallc='#e8e6df', rmat='metal', mat='plaster',
-             win='shop', floors=1, porch=dict(face='v+', t=0.0, w=5.0, d=1.2, style='awning')),
+        # what stood here as a shop is the summer stage (photos of 01.06.2023): web/src/works.js
+        dict(x=50.9, z=5.4, L=20.0, W=8.6, ang=108.6, eave=3.0, roof='flat', rise=0.2, roofc='#6a747b', wallc='#e7e6e0', rmat='metal', mat='plaster', win='none', floors=1, by_hand=True),
     ]),
 
     # ------------------------------------------------------------------ West Grain Elevator Sheds

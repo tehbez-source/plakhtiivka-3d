@@ -4,7 +4,7 @@
   gbeds:     [cx, cz, L, W, ang, crop, rowAlongL, seed]
              crop: 0=worked soil, 1=potatoes, 2=vineyard, 3=maize,
                    4=sunflowers, 5=tomatoes on stakes, 6=cabbage, 7=onions/carrots
-  gborders:  [x0, z0, x1, z1, style]  (0=wooden posts+wire, 1=earth path/balk)
+  gborders:  [x0, z0, x1, z1, style]  (0=wooden posts+wire, 1=earth path/balk); none now: they were guessed
   ypaths:    [cx, cz, L, W, ang, style] (0=concrete with curb, 1=earth path, 2=yard apron)
   ypergolas: [cx, cz, L, W, ang, variant]
   yprops:    [cx, cz, ang, kind, variant]
@@ -20,6 +20,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
 from common import *
+import gardens
 from landmarks import LANDMARKS
 
 R = lambda v: round(float(v), 1)
@@ -57,6 +58,8 @@ def load_exclusions():
         if len(pts) > 3:
             if t.get('landuse') in ('cemetery', 'religious', 'farmyard', 'industrial', 'orchard'):
                 polys.append(Polygon(pts).buffer(2.0))
+            if t.get('amenity') in ('school', 'kindergarten', 'hospital', 'clinic', 'doctors'):
+                polys.append(Polygon(pts).buffer(0))
             if t.get('leisure') in ('pitch', 'stadium'):
                 polys.append(Polygon(pts).buffer(4.0))
     # Two open squares in the centre + park + monuments
@@ -210,7 +213,7 @@ def classify_bed(sub_rgb, bed_idx, n_beds, near_house, rng):
             return 0  # worked soil strip
 
 
-def build(sampler, bound, footprints, buildings, roads, water, trees, height, corridors=()):
+def build(old, new, bound, footprints, buildings, roads, water, trees, height, corridors=()):
     rng = np.random.default_rng(42)
     exclusions, streams = load_exclusions()
     inner = prep(bound)
@@ -356,153 +359,34 @@ def build(sampler, bound, footprints, buildings, roads, water, trees, height, co
         ga = math.atan2(gz, gx)
         house_info.append((b, ga, gx, gz, px, pz, back_edge, front_edge, side_half, dist_road, rw, end_facing, near_pt))
 
-    for b, ga, gx, gz, px, pz, back_edge, front_edge, side_half, dist_road, rw, end_facing, near_pt in house_info:
-        cx, cz, L, W, ang = b[:5]
-        # Probe behind the house; if a small rear shed blocks the immediate yard, skip past it (up to +18m)
-        # and also try slight lateral shifts so real gardens behind sheds are never missed!
-        best_span = None
-        for v_shift in (0.0, 5.0, -5.0):
-            base_u = back_edge + rng.uniform(5.0, 8.0)
-            # Find first open stretch starting between base_u and base_u + 18m
-            span_start = None
-            span_end = None
-            for u in np.arange(base_u, base_u + 102.0, 2.0):
-                blocked_rays = 0
-                for dv in (-2.5, 0.0, 2.5):
-                    qx = cx + u * gx + (v_shift + dv) * px
-                    qz = cz + u * gz + (v_shift + dv) * pz
-                    if gmask.is_blocked(qx, qz, mask=3):
-                        blocked_rays += 1
-                if blocked_rays < 2:
-                    if span_start is None:
-                        if u > base_u + 18.0:
-                            break
-                        span_start = u
-                    span_end = u
-                else:
-                    if span_start is not None:
-                        if span_end - span_start >= 13.0:
-                            break
-                        # Short false start before a shed; reset and keep searching up to +18m
-                        span_start = None
-                        span_end = None
-            if span_start is not None and span_end is not None:
-                d_len = span_end - span_start
-                if d_len >= 13.0 and (best_span is None or d_len > best_span[2]):
-                    best_span = (span_start, v_shift, d_len)
-                    if v_shift == 0.0 and d_len >= 28.0:
-                        break
+    # The plots themselves come from the pictures (gardens.py): soil that was worked in 2018 or 2024, cut along its balks.
+    houses_xy = np.array([(h[0][0], h[0][1]) for h in house_info])
+    houses_ga = np.array([h[1] for h in house_info])
 
-        if best_span is None:
+    def away(x, z, reach=130):
+        d = np.hypot(houses_xy[:, 0] - x, houses_xy[:, 1] - z)
+        k = int(d.argmin())
+        return float(houses_ga[k]) if d[k] < reach else None
+
+    def blocked(X, Z):
+        i = np.clip(((X - gmask.x0) / GCELL).astype(int), 0, gmask.w - 1)
+        j = np.clip(((Z - gmask.z0) / GCELL).astype(int), 0, gmask.h - 1)
+        return gmask.grid[j, i] > 0
+
+    plots = gardens.beds(old, new, blocked, away, bound.bounds)
+    for cx, cz, L, W, ga in plots:
+        if not inner.contains(Point(cx, cz)):
             continue
-
-        start_u, v_base, depth = best_span
-        # Trim rear slightly so we leave a clean margin
-        depth = min(depth - 1.0, 94.0)
-        u_mid = start_u + depth * 0.5
-
-        # Expand plot width left/right around v_base to meet neighbouring plots cleanly
-        v_neg = v_base - 3.0
-        for v in np.arange(v_base - 4.0, v_base - 14.0, -1.5):
-            hits = 0
-            for frac in (0.15, 0.4, 0.65, 0.88):
-                u = start_u + depth * frac
-                if gmask.is_blocked(cx + u * gx + v * px, cz + u * gz + v * pz, mask=3):
-                    hits += 1
-            if hits >= 2:
-                break
-            v_neg = v
-
-        v_pos = v_base + 3.0
-        for v in np.arange(v_base + 4.0, v_base + 14.0, 1.5):
-            hits = 0
-            for frac in (0.15, 0.4, 0.65, 0.88):
-                u = start_u + depth * frac
-                if gmask.is_blocked(cx + u * gx + v * px, cz + u * gz + v * pz, mask=3):
-                    hits += 1
-            if hits >= 2:
-                break
-            v_pos = v
-
-        plot_w = v_pos - v_neg - 1.0  # leave ~1.0m strip for boundary balk/path between neighbours
-        if plot_w < 7.5:
-            continue
-        v_mid = (v_pos + v_neg) * 0.5
-        plot_cx = cx + u_mid * gx + v_mid * px
-        plot_cz = cz + u_mid * gz + v_mid * pz
-
-        if not inner.contains(Point(plot_cx, plot_cz)):
-            continue
-
-        # Sample satellite reference inside the plot to verify it is cultivated/garden ground
-        sat_rgb = sample_plot_sat(sampler, plot_cx, plot_cz, depth, plot_w, ga)
-        mean_lum = float(sat_rgb.mean())
-        if mean_lum > 134.0:
-            # Looks like bright concrete/gravel rather than a garden plot
-            continue
-
-        # Reserve plot in mask (with 0.6m margin so adjacent plots stay cleanly separated)
-        gmask.mark_rect(plot_cx, plot_cz, depth, plot_w, ga, pad=0.6, val=2)
-
-        row_along_L = detect_row_along_L(sat_rgb)
-
-        # Divide plot along its length into 2..5 varied crop beds separated by narrow earth footpaths
-        n_beds = max(2, min(5, int(round(depth / rng.uniform(13.0, 21.0)))))
-        # Randomize bed length proportions slightly for organic realism
-        weights = rng.uniform(0.65, 1.45, size=n_beds)
-        weights /= weights.sum()
-
-        path_gap = 0.7
-        usable_L = depth - path_gap * (n_beds - 1)
-        cur_u = -depth * 0.5
-        prev_crop = -1
-        for bi in range(n_beds):
-            bl = float(usable_L * weights[bi])
-            if bl < 3.5:
-                cur_u += bl + path_gap
-                continue
-            bu = cur_u + bl * 0.5
-            # Slice satellite RGB for this sub-bed
-            i0 = int(max(0, math.floor((cur_u + depth * 0.5) / depth * sat_rgb.shape[1])))
-            i1 = int(min(sat_rgb.shape[1], max(i0 + 1, math.ceil((cur_u + bl + depth * 0.5) / depth * sat_rgb.shape[1]))))
-            sub_rgb = sat_rgb[:, i0:i1, :]
-            near_house = (bi == 0)
-            crop = classify_bed(sub_rgb, bi, n_beds, near_house, rng)
-            # Encourage visual contrast between adjacent beds
-            if crop == prev_crop and rng.random() < 0.72:
-                alts = [c for c in (0, 1, 2, 3, 4, 5, 6, 7) if c != crop]
-                crop = int(rng.choice(alts))
-            prev_crop = crop
-
-            # Occasionally split a wide bed (>13m) into two side-by-side beds!
-            if plot_w > 13.5 and bi < 2 and rng.random() < 0.42:
-                w1 = plot_w * rng.uniform(0.42, 0.56) - 0.35
-                w2 = plot_w - w1 - 0.7
-                for side_off, bw, alt_c in (
-                    (-plot_w * 0.5 + w1 * 0.5, w1, crop),
-                    (plot_w * 0.5 - w2 * 0.5, w2, int(rng.choice([c for c in (0, 1, 2, 5, 6, 7) if c != crop]))),
-                ):
-                    bcx = plot_cx + bu * gx + side_off * px
-                    bcz = plot_cz + bu * gz + side_off * pz
-                    gbeds.append([R(bcx), R(bcz), R(bl), R(bw), RA(ga), alt_c, row_along_L, int(rng.integers(0, 255))])
-            else:
-                # Leave a subtle 0.55m earth footpath on one side of the plot
-                bw = plot_w - 0.55
-                bcx = plot_cx + bu * gx - 0.27 * px
-                bcz = plot_cz + bu * gz - 0.27 * pz
-                gbeds.append([R(bcx), R(bcz), R(bl), R(bw), RA(ga), crop, row_along_L, int(rng.integers(0, 255))])
-            cur_u += bl + path_gap
-
-        # Emit a clean neighbour boundary divider along one side of the plot
-        if rng.random() < 0.78:
-            side_v = plot_w * 0.5 + 0.35
-            x0 = plot_cx - depth * 0.48 * gx + side_v * px
-            z0 = plot_cz - depth * 0.48 * gz + side_v * pz
-            x1 = plot_cx + depth * 0.48 * gx + side_v * px
-            z1 = plot_cz + depth * 0.48 * gz + side_v * pz
-            # Style 0 = low wooden/wire posts, Style 1 = trodden earth boundary footpath
-            b_style = 0 if rng.random() < 0.58 else 1
-            gborders.append([R(x0), R(z0), R(x1), R(z1), b_style])
+        rgb = sample_plot_sat(old, cx, cz, L, W, ga)
+        near = float(np.hypot(houses_xy[:, 0] - cx, houses_xy[:, 1] - cz).min()) - L / 2 < 16
+        if L * W > 900:                                      # a field crop rather than a kitchen garden
+            crop = int(rng.choice([0, 1, 3, 4, 7], p=[0.26, 0.24, 0.26, 0.16, 0.08]))
+        else:
+            crop = classify_bed(rgb, 0, 1, near and L * W < 350, rng)
+        # rows run along the longer side
+        gbeds.append([R(cx), R(cz), R(L), R(W), RA(ga), crop, int(L >= W), int(rng.integers(0, 255))])
+        gmask.mark_rect(cx, cz, L, W, ga, pad=0.0, val=2)
+    print('gardens from the pictures', len(plots), 'ha', round(sum(q[2] * q[3] for q in gbeds) / 1e4, 1))
 
     # ---------------------------------------------------------------
     # PART 2: Residential Yard Details (pergolas, paths, wells, benches,

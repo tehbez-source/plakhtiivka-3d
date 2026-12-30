@@ -94,6 +94,8 @@ def load_parts(refined=True, checked=True):
     for a in man.get('add', []):
         p = from_ring(a['ring'], a.get('roof', 'gable'), hand=1)
         p['now'] = a.get('now', 0)
+        if 'paint' in a:
+            p['paint'] = a['paint']
         g = poly(p)
         gone |= {int(k) for k in tree.query(g) if polys[k].intersection(g).area > 0.4 * min(polys[k].area, g.area)}
         added.append(p)
@@ -378,7 +380,7 @@ def roof_tones(parts, im18, im24):
     slate = index < 0
     centres, near = kmeans(np.clip(t[slate], 60, 212), len(SLATE))
     for place, c in zip(SLATE, centres):
-        ROOFS[place] = '#%02x%02x%02x' % tuple(int(v) for v in c * 0.72 + np.array([150, 144, 132]) * 0.28 * (c.mean() / 142))
+        ROOFS[place] = '#%02x%02x%02x' % tuple(int(min(v, 235)) for v in (c * 0.72 + np.array([150, 144, 132]) * 0.28 * (c.mean() / 142)) * 1.1)   # four inspectors found the slate too dark
     place = index.copy()
     place[slate] = np.array(SLATE)[near]
     for m, hex_ in METAL.items():                               # three shades of every kind of sheet, as measured
@@ -393,7 +395,9 @@ def roof_tones(parts, im18, im24):
         parts[k]['rc' if half < 2 else 'rc2'] = int(q)
     for p in parts:
         p.setdefault('rc', SLATE[len(SLATE) // 2])
-        if 'paint' in p:
+        if p.get('paint') == 'slate':                           # looks like sheet in one of the pictures, is slate
+            p['rc'], p['split'] = SLATE[int(p['x'] * 7 + p['z']) % len(SLATE)], None
+        elif 'paint' in p:
             if p['paint'] not in ROOFS[64:]:
                 ROOFS.append(p['paint'])
             p['rc'], p['split'] = 64 + ROOFS[64:].index(p['paint']), None

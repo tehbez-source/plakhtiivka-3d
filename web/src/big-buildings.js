@@ -2,6 +2,8 @@
 // Multi-wing public buildings, church plot buildings, schools, kindergartens, clinic, market-square shops, granaries, and farm barns.
 import { Mesher, frame } from './mesher.js';
 import { getHouseMaterials, GLASS_UV } from './house-textures.js';
+import { wallPlanes } from './plane.js';
+import { lettering, textWidth } from './works.js';
 import {
   UV_SCALE, tint, facePoint, faceQuad, faceLedge,
   addWindow, addDoor, addChimney, addVeranda,
@@ -363,7 +365,7 @@ function addBigPorch(m, f, ang, face, baseCoord, porch, y0, floor, e, roofCol, s
     return;
   }
 
-  const yStoop = floor + 0.48;
+  const yStoop = floor + (porch.low ? 0.16 : 0.48), stepCol = style === 'slab' ? '#a0463c' : plinthCol;
   const yCanopy = Math.min(e - 0.25, floor + 3.22);
 
   // Double glazed public entrance doors
@@ -371,10 +373,27 @@ function addBigPorch(m, f, ang, face, baseCoord, porch, y0, floor, e, roofCol, s
 
   // Masonry platform + 3 wide front steps
   const plat = pt(t, d * 0.5, 0);
-  m.masonry.boxUV(plat[0], plat[2], w + 0.4, d, faceAng, y0, yStoop, plinthCol, '#c6c2b8', UV_SCALE.masonryU, UV_SCALE.masonryV);
+  m.masonry.boxUV(plat[0], plat[2], w + 0.4, d, faceAng, y0, yStoop, stepCol, '#c6c2b8', UV_SCALE.masonryU, UV_SCALE.masonryV);
   for (let i = 1; i <= 3; i++) {
     const sp = pt(t, d + i * 0.32 - 0.16, 0);
-    m.masonry.boxUV(sp[0], sp[2], Math.min(w * 0.72, 4.4), 0.34, faceAng, y0, yStoop - i * (0.48 / 3.4), plinthCol, '#cbc7be', UV_SCALE.masonryU, UV_SCALE.masonryV);
+    m.masonry.boxUV(sp[0], sp[2], Math.min(w * 0.72, 4.4), 0.34, faceAng, y0, yStoop - i * (0.48 / 3.4), stepCol, '#cbc7be', UV_SCALE.masonryU, UV_SCALE.masonryV);
+  }
+
+  if (style === 'slab') { // a small flat canopy hung on the wall, red steps between white blocks, gilt letters (photos of 2021)
+    const cp = pt(t, d * 0.45, 0), P = wallPlanes(m.detail, (u, v, h) => { const q = pt(t + u, v, 0); return [q[0], floor + h, q[2]]; })(0, 0.03, Math.PI / 2), H = 0.34;
+    m.trim.box(cp[0], cp[2], w * 0.82, d * 0.9, faceAng, floor + 2.75, floor + 2.92, '#f1f0ea', '#c9c7be');
+    for (const s of [-1, 1]) { const b = pt(t + s * (hw - 0.1), d * 0.8, 0); m.trim.box(b[0], b[2], 0.45, d * 1.3, faceAng, y0, floor + 0.12, '#efeee8', '#f6f5f0'); }
+    lettering(m.detail, P, porch.text, -textWidth(porch.text, H) / 2, 2.93, H, d * 0.8, d * 0.8 + 0.05, '#d9a92c', '#b98a1e');
+    return;
+  }
+  if (style === 'portal') { // plastered portal standing out of the wall, a steep boarded gable above it (photo of 2021)
+    const P = wallPlanes(m.detail, (u, v, h) => { const q = pt(t + u, v, 0); return [q[0], floor + h, q[2]]; })(0, 0, Math.PI / 2), col = porch.col || trimCol, top = e - floor + 0.1;
+    P.bar(-hw * 0.62, -0.75, -0.6, top, 0, 0.5, '#aaa293'); P.bar(0.75, hw * 0.62, -0.6, top, 0, 0.5, '#aaa293'); P.bar(-0.75, 0.75, 2.5, top, 0, 0.5, '#aaa293');
+    P.slab([[-hw * 0.78, top], [hw * 0.78, top], [0, top + 2.1]], 0, 0.62, col);
+    for (const s of [-1, 1]) m.detail.limb(P.p(s * hw * 0.86, top - 0.12, 0.66), P.p(0, top + 2.25, 0.66), 0.07, 0.07, col, 5);
+    P.rect(-0.75, 0.75, top + 0.35, top + 1.05, 0.63, '#dfe6e8');
+    for (const s of [-1, 1]) P.bar(s * (hw * 0.62 + 0.5) - 0.45, s * (hw * 0.62 + 0.5) + 0.45, -0.3, 0.55, 0.2, 1.0, '#3f8f86');
+    return;
   }
 
   if (style === 'canopy') {

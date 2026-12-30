@@ -176,7 +176,7 @@ export function createFences(data, height) {
       const p = nodes[i], q = nodes[i + 1], u0 = L * i / n, u1 = L * (i + 1) / n;
       solid.gy = (p[2] + q[2]) / 2;
       if (style === 11) {                                             // plain slabs, stained by rain
-        wall(p, q, -0.7, h, 0.09, 0.09, i % 3 ? '#a8987c' : '#b3a488', '#8a7d66');
+        wall(p, q, -0.7, h, 0.09, 0.09, c ? (i % 3 ? '#a8987c' : '#b3a488') : (i % 3 ? '#b6b3a8' : '#c0bdb2'), c ? '#8a7d66' : '#a5a297');
       } else if (style === 13) {
         wall(p, q, -0.7, 0.3, 0.2, 0.19, '#a9bbcf', '#b9c8d8');
         const s = 0.06 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), nx = -(q[1] - p[1]) * s, nz = (q[0] - p[0]) * s;
@@ -235,7 +235,7 @@ export function createFences(data, height) {
       if (style === 16) post(nodes[i], ang, 0.06, -0.4, h + 0.03, PAINT[c]);
       else if (style === 17) post(nodes[i], ang, 0.13, -0.5, h + 0.06, POST, '#d8d3c6');
       else if (style === 12) post(nodes[i], ang, 0.24, -0.6, h + 0.1, c > 5 ? WALL[c] : '#b9b5a8', '#cfcbbf');
-      else if (style === 11) post(nodes[i], ang, 0.14, -0.6, h, '#94866d');
+      else if (style === 11) post(nodes[i], ang, 0.14, -0.6, h, c ? '#94866d' : '#a8a599');
       else if (style === 0) post(nodes[i], ang, 0.2, -0.6, h + 0.06, '#d5cfc0');
       else if (style === 4) post(nodes[i], ang, 0.24, -0.6, h + 0.12, POST, '#cbc5b6');
       else if (style === 8) post(nodes[i], ang, 0.34, -0.7, h + 0.22, '#d5d0c3', '#e6e2d6');

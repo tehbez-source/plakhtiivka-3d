@@ -17,6 +17,7 @@ from common import *
 from contour import outline
 from measure_fences import gaps, rect
 import centre
+import works
 import fence_evidence as EV
 
 R1, R2, RA = lambda v: round(float(v), 1), lambda v: round(float(v), 2), lambda v: round(float(v), 3)
@@ -79,7 +80,7 @@ def only_seen(pl, im):
     """Fences that the picture does not show are taken out: between the yards all that do not stand out, along the streets
     those where the ground lies open and no line runs. Hand-traced ones, gates and the walls of the cemetery stay."""
     F = pl.d['fences']
-    traced = unary_union([LineString(q).buffer(0.6) for q, _, _ in centre.FENCES])
+    traced = unary_union([LineString(q).buffer(0.6) for q, _, _ in centre.FENCES] + [LineString(q).buffer(0.6) for q in works.WALLS + works.WHITE_WALLS])
     runs, cur = [], None
     for i, f in enumerate(F):
         t = math.atan2(f[3] - f[1], f[2] - f[0])
@@ -285,7 +286,7 @@ def drop_scraps(pl):
     out = set()
     for c in chains.values():
         size = sum(pl.line[i].length for i in c)
-        if (all(F[i][5] == 14 for i in c) and size < 14 or all(F[i][5] in (0, 1, 2, 3, 4, 5) for i in c) and size < 6.5) and min(pl.all[pl.walls.nearest(pl.line[i])].distance(pl.line[i]) for i in c) > 1.0:
+        if (all(F[i][5] == 14 for i in c) and size < 14 or all(F[i][5] in (0, 1, 2, 3, 4, 5) for i in c) and size < 22) and min(pl.all[pl.walls.nearest(pl.line[i])].distance(pl.line[i]) for i in c) > (1.0 if size < 6.5 or all(F[i][5] == 14 for i in c) else 7.0):
             out.update(c)
     pl.d['fences'] = [f for i, f in enumerate(F) if i not in out]
     pl.fences()
@@ -295,7 +296,7 @@ def drop_scraps(pl):
 def courts(pl, im):
     """The hard ground of the yards as it lies in the picture: [kind, angle, x, z, ring, holes...], kind 0 concrete, 1 bare earth."""
     d, out = pl.d, []
-    homes = [(g, b) for g, b in zip(pl.house, d['buildings']) if b[9] in (1, 2, 3) and b[2] * b[3] > 38]
+    homes = [(g, b) for g, b in zip(pl.house, d['buildings']) if b[9] in (1, 3) and 38 < b[2] * b[3] < 420]           # round barns grass and earth come up to the walls
     tree = STRtree([g for g, _ in homes])
     beds = [rect(*q[:5]).buffer(0.3) for q in d['gbeds']] + [rect(*q[:5]) for q in d['ybeds']] + [rect(q[0], q[1], q[2], q[3] + 0.3, q[4]) for q in d['ypaths'] if q[5] == 3]
     btree = STRtree(beds)
