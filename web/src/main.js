@@ -524,7 +524,7 @@ info.addEventListener('click', (e) => {
 });
 
 // ------------------------------------------------------------- panel
-const DAY = new THREE.Color(), DUSK = new THREE.Color('#ff9a4d'), sky = new THREE.Color();
+const DAY = new THREE.Color(), NIGHT_SNOW = new THREE.Color('#2a3140'), DUSK = new THREE.Color('#ff9a4d'), sky = new THREE.Color();
 let dusk = 0, clouds = 0; // clouds: 0 clear .. 1 snowing hard
 function setSun(hour) {
   const S = THREE.MathUtils.smoothstep, t = THREE.MathUtils.clamp((hour - 6) / 14, 0.015, 0.985); // 6:00 .. 20:00
@@ -542,7 +542,7 @@ function setSun(hour) {
   hemi.color.set('#dfeeff').lerp(DAY.set('#42587f'), night);
   hemi.groundColor.set('#7c6a4e').lerp(DAY.set('#a9b0ba'), WINTER.cover.value * 0.8).lerp(DAY.set('#1d2536'), night);
   hemi.intensity = (1.55 + 0.25 * clouds) * (1 - night) + (1.1 + 0.5 * WINTER.cover.value) * night;
-  sky.set('#bcd6ea').lerp(DAY.set('#f0b98c'), warm).lerp(DAY.set('#c3cbd3'), clouds * 0.9).lerp(DAY.set(clouds > 0.5 ? '#2a3140' : '#131d33'), night);
+  sky.set('#bcd6ea').lerp(DAY.set('#f0b98c'), warm).lerp(DAY.set('#c3cbd3'), clouds * 0.9).lerp(DAY.set('#39445f').lerp(NIGHT_SNOW, clouds), night);
   scene.background.copy(sky);
   scene.fog.color.copy(sky);
   $('dayNight').textContent = hour > 18.5 || hour < 6.5 ? T().toDay : T().toNight;
@@ -691,6 +691,12 @@ else if (hash.startsWith('cam_')) {
 } else centre(true);
 if (wanted) { wanted.select(); flight.t = 0.999; }
 if (hash === 'bus' || hash === 'cabin') { centre(true); controls.update(); if (hash === 'cabin') bus.setView('cabin'); rideBus(); }
+if (hash === 'stars') { // the night sky over the western square, where the picture was taken
+  $('time').value = 21; setSun(21);
+  nav.start('walk', { x: -644, z: 446, yaw: -2.26, pitch: 0.405 });
+  camera.fov = 67.5;
+  camera.updateProjectionMatrix();
+}
 if (['walk', 'drone', 'free'].includes(hash)) { centre(true); controls.update(); startMove(hash); }
 
 // Sharper edges where the machine has time to spare, fewer pixels where it has not.
@@ -777,7 +783,7 @@ renderer.setAnimationLoop(() => {
   updateWinter(dt);
   // stoves are lit when it is winter on the map
   smoke.userData.update(dt, reliefMode ? 0 : Math.max(clouds, Math.min(1, winter.cover * 3)), WINTER.night.value, dusk, exaggeration, scene.fog);
-  skyDome.userData.update(dt, camera, scene.fog.color, sun, WINTER.night.value, dusk, clouds);
+  skyDome.userData.update(dt, camera, scene.fog.color, sun, WINTER.night.value, dusk, clouds, +$('time').value, renderer.domElement.height);
   grass.userData.update(dt, camera, exaggeration, reliefMode ? 1 : WINTER.cover.value, camera.position.y - ground(camera.position.x, camera.position.z));
   const pixels = renderer.domElement.height;
   snowfall.userData.update(dt, camera, reliefMode ? 0 : clouds, pixels, bus.active && bus.view === 'cabin' ? 6 : 0.6, 1 - 0.55 * WINTER.night.value);

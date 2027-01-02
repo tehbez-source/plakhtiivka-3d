@@ -49,6 +49,7 @@
   - GEDTM30, © OpenGeoHub, CC BY 4.0.
   - Лазерні висоти ICESat-2 (ATL03), NASA / NSIDC.
 - Дерева, їхнє місце й висота: High Resolution Canopy Height Maps v2 (CHMv2), Meta та World Resources Institute, CC BY 4.0; змінено: виділено окремі крони.
+- Зорі: Yale Bright Star Catalogue, 5-те видання, суспільне надбання. Нічне небо над західною площею: [#stars](https://tehbez-source.github.io/plakhtiivka-3d/#stars).
 - Супутникові знімки Esri World Imagery (Esri, Maxar) використано лише як зразок для звірки, у карту їх не вбудовано.
 - Покриття вулиць: закупівлі сільради на [Prozorro](https://prozorro.gov.ua/).
 
